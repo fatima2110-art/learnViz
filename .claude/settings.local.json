@@ -7,7 +7,17 @@
       "Bash(npm run *)",
       "Bash(curl -s -o /dev/null -w \"HTTP %{http_code} | %{size_download} bytes\\\\n\" http://localhost:5173/)",
       "Bash(curl -s http://localhost:5173/)",
-      "Bash(curl -s \"http://localhost:5173/src/index.css\")"
+      "Bash(curl -s \"http://localhost:5173/src/index.css\")",
+      "Bash(curl -s -o /dev/null -w \"/ → %{http_code}\\\\n\" http://localhost:5174/)",
+      "Bash(curl -s -o /dev/null -w \"/login → %{http_code}\\\\n\" http://localhost:5174/login)",
+      "Bash(curl -s -o /dev/null -w \"/register → %{http_code}\\\\n\" http://localhost:5174/register)",
+      "Bash(curl -s -o /dev/null -w \"main.jsx → %{http_code}\\\\n\" http://localhost:5174/src/main.jsx)",
+      "Bash(curl -s -o /dev/null -w \"App.jsx → %{http_code}\\\\n\" http://localhost:5174/src/App.jsx)",
+      "Bash(curl -s -o /dev/null -w \"Login.jsx → %{http_code}\\\\n\" \"http://localhost:5174/src/pages/Login.jsx\")",
+      "Bash(curl -s -o /dev/null -w \"Register.jsx → %{http_code}\\\\n\" \"http://localhost:5174/src/pages/Register.jsx\")",
+      "Bash(curl -s -o /dev/null -w \"AuthIllustration → %{http_code}\\\\n\" \"http://localhost:5174/src/components/auth/AuthIllustration.jsx\")",
+      "Bash(curl -s -o /dev/null -w \"supabase.js → %{http_code}\\\\n\" \"http://localhost:5174/src/lib/supabase.js\")",
+      "Bash(curl -s -o /dev/null -w \"authStore.js → %{http_code}\\\\n\" \"http://localhost:5174/src/store/authStore.js\")"
     ]
   }
 }
