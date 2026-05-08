@@ -3,7 +3,6 @@ import { Check } from 'lucide-react';
 import { Card, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Logo } from '@/components/Logo';
 
 const plans = [
   {
@@ -45,62 +44,53 @@ const plans = [
 
 export default function Pricing() {
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Logo />
-        <Link to="/login">
-          <Button variant="ghost" size="sm">Sign in</Button>
-        </Link>
-      </header>
+    <div className="mx-auto max-w-6xl px-6 py-16">
+      <div className="mx-auto max-w-2xl text-center">
+        <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
+          Simple, fair pricing
+        </h1>
+        <p className="mt-4 text-lg text-ink-muted">
+          Free for the first three topics of every chapter. Upgrade when you want everything.
+        </p>
+      </div>
 
-      <main className="mx-auto max-w-6xl px-6 py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
-            Simple, fair pricing
-          </h1>
-          <p className="mt-4 text-lg text-ink-muted">
-            Free for the first three topics of every chapter. Upgrade when you want everything.
-          </p>
-        </div>
+      <div className="mt-12 grid gap-6 md:grid-cols-3">
+        {plans.map((plan) => (
+          <Card key={plan.name} className="flex flex-col">
+            <div className="mb-4 flex items-center justify-between">
+              <CardTitle>{plan.name}</CardTitle>
+              {plan.badge && <Badge variant="premium">{plan.badge}</Badge>}
+            </div>
+            <p className="font-display text-4xl font-semibold tracking-tight text-ink">
+              {plan.price}
+              <span className="ml-2 text-base font-normal text-ink-muted">/ {plan.cadence}</span>
+            </p>
+            <CardDescription className="mt-3">{plan.description}</CardDescription>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {plans.map((plan) => (
-            <Card key={plan.name} className="flex flex-col">
-              <div className="mb-4 flex items-center justify-between">
-                <CardTitle>{plan.name}</CardTitle>
-                {plan.badge && <Badge variant="premium">{plan.badge}</Badge>}
-              </div>
-              <p className="font-display text-4xl font-semibold tracking-tight text-ink">
-                {plan.price}
-                <span className="ml-2 text-base font-normal text-ink-muted">/ {plan.cadence}</span>
-              </p>
-              <CardDescription className="mt-3">{plan.description}</CardDescription>
+            <CardContent className="mt-6 flex-1">
+              <ul className="space-y-3 text-sm">
+                {plan.features.map((f) => (
+                  <li key={f} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-premium" />
+                    <span dangerouslySetInnerHTML={{ __html: f }} />
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
 
-              <CardContent className="mt-6 flex-1">
-                <ul className="space-y-3 text-sm">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-premium" />
-                      <span dangerouslySetInnerHTML={{ __html: f }} />
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-
-              <CardFooter>
-                <Link to="/register" className="w-full">
-                  <Button
-                    variant={plan.badge ? 'primary' : 'secondary'}
-                    className="w-full"
-                  >
-                    {plan.cta}
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      </main>
+            <CardFooter>
+              <Link to="/register" className="w-full">
+                <Button
+                  variant={plan.badge ? 'primary' : 'secondary'}
+                  className="w-full"
+                >
+                  {plan.cta}
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

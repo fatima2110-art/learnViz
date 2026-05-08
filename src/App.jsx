@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '@/components/AuthProvider';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Toaster } from '@/components/ui/Toaster';
+import { PublicLayout } from '@/components/layout/PublicLayout';
 
 import LandingPage from '@/pages/LandingPage';
 import Login from '@/pages/Login';
@@ -28,11 +29,15 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Public */}
-          <Route path="/" element={<LandingPage />} />
+          {/* Public — wrapped in PublicLayout (Navbar + Footer) */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/pricing" element={<Pricing />} />
+          </Route>
+
+          {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/pricing" element={<Pricing />} />
 
           {/* Protected — student */}
           <Route
