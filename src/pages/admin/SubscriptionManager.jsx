@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/lib/cn';
 import { getAllSubscriptions, createSubscription, updateSubscription, searchUsers } from '@/lib/queries/admin';
+import { logEvent } from '@/lib/analytics';
 
 const STATUS_TABS = ['All', 'active', 'expired', 'cancelled'];
 const PLAN_TYPES = ['monthly', 'yearly'];
@@ -140,7 +141,11 @@ function AddModal({ onClose, onSaved }) {
     });
     setSaving(false);
     if (error) toast.error(error.message);
-    else { toast.success('Subscription added'); onSaved(); }
+    else {
+      toast.success('Subscription added');
+      logEvent('subscription_upgraded', { user_id: user.id, plan_type: plan });
+      onSaved();
+    }
   }
 
   return (

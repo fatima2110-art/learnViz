@@ -1,6 +1,47 @@
 import { supabase } from '@/lib/supabase';
 
 /**
+ * Mark a topic as read for a user (idempotent upsert).
+ */
+export async function markTopicRead(userId, topicId) {
+  const { data, error } = await supabase
+    .from('user_progress')
+    .upsert(
+      { user_id: userId, topic_id: topicId, read: true },
+      { onConflict: 'user_id,topic_id' },
+    )
+    .select()
+    .single();
+
+  if (error) {
+    console.error(
+      `[queries.progress] markTopicRead(user=${userId}, topic=${topicId}) failed:`,
+      error.message,
+    );
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
+
+/**
+ * Fetch topic ids (and their chapter_id) for a list of chapter UUIDs.
+ * Used to compute subject/chapter-level progress percentages client-side.
+ */
+export async function getTopicIdsByChapters(chapterIds) {
+  if (!chapterIds?.length) return { data: [], error: null };
+  const { data, error } = await supabase
+    .from('topics')
+    .select('id, chapter_id')
+    .in('chapter_id', chapterIds);
+
+  if (error) {
+    console.error('[queries.progress] getTopicIdsByChapters failed:', error.message);
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
+
+/**
  * Fetch all progress rows for a given user.
  * @param {string} userId UUID of the user
  * @returns {Promise<{ data: Array<object> | null, error: Error | null }>}

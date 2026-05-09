@@ -5,6 +5,7 @@ import { useChapter } from '@/hooks/useChapters';
 import { useTopicsByChapter } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
+import { useProgress } from '@/hooks/useProgress';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { TopicCard, TopicCardSkeleton } from '@/components/content/TopicCard';
@@ -46,6 +47,7 @@ function ChapterViewInner({ chapter }) {
   const { topics, loading, error } = useTopicsByChapter(chapter.id);
   const { canView } = useAccess();
   const isAdmin = useAuthStore((s) => s.isAdmin);
+  const { progressMap } = useProgress();
   const subject = chapter.subject ?? null;
   const subjectKey = getSubjectKey(subject?.name);
   const pillClass = SUBJECT_PILL[subjectKey] ?? SUBJECT_PILL.cs;
@@ -149,6 +151,7 @@ function ChapterViewInner({ chapter }) {
                   topic={topic}
                   subjectName={subject?.name}
                   canView={canView(topic)}
+                  watched={progressMap[topic.id]?.watched === true}
                 />
               </motion.div>
             ))}

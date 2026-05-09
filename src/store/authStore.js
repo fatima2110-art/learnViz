@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
+import { logEvent } from '@/lib/analytics';
 
 function deriveIsAdmin(profile) {
   return profile?.role === 'admin';
@@ -34,6 +35,7 @@ export const useAuthStore = create((set, get) => ({
       return { error };
     }
     await get().refreshSession();
+    logEvent('login', {});
     return { error: null };
   },
 

@@ -1,10 +1,13 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/components/AuthProvider';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Toaster } from '@/components/ui/Toaster';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AppLayout } from '@/components/layout/AppLayout';
 import AdminLayout from '@/pages/admin/AdminLayout';
+import { logEvent } from '@/lib/analytics';
 
 import LandingPage from '@/pages/LandingPage';
 import Login from '@/pages/Login';
@@ -26,59 +29,103 @@ import UserManager from '@/pages/admin/UserManager';
 import SubscriptionManager from '@/pages/admin/SubscriptionManager';
 import AnalyticsPanel from '@/pages/admin/AnalyticsPanel';
 
+// ── Offline banner ────────────────────────────────────────────────────────────
+
+function OfflineBanner() {
+  const [offline, setOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const goOffline = () => setOffline(true);
+    const goOnline = () => setOffline(false);
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+  }, []);
+
+  if (!offline) return null;
+
+  return (
+    <div
+      role="alert"
+      className="fixed inset-x-0 top-0 z-[200] bg-accent-warm px-4 py-2 text-center text-sm font-medium text-white shadow-md"
+    >
+      You're offline. Some features may not work.
+    </div>
+  );
+}
+
+// ── Page-view analytics tracker ───────────────────────────────────────────────
+
+function RouteTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    logEvent('page_view', { path: location.pathname });
+  }, [location.pathname]);
+  return null;
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          {/* Public — wrapped in PublicLayout (Navbar + Footer) */}
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/pricing" element={<Pricing />} />
-          </Route>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <OfflineBanner />
+          <Routes>
+            {/* Public — wrapped in PublicLayout (Navbar + Footer) */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/pricing" element={<Pricing />} />
+            </Route>
 
-          {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+            {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
 
-          {/* Protected — student app shell (Sidebar + Outlet) */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <AppLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/progress" element={<Progress />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/subject/:id" element={<SubjectView />} />
-            <Route path="/chapter/:id" element={<ChapterView />} />
-            <Route path="/topic/:id" element={<TopicView />} />
-          </Route>
+            {/* Protected — student app shell (Sidebar + Outlet) */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/progress" element={<Progress />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/subject/:id" element={<SubjectView />} />
+              <Route path="/chapter/:id" element={<ChapterView />} />
+              <Route path="/topic/:id" element={<TopicView />} />
+            </Route>
 
-          {/* Protected — admin shell */}
-          <Route
-            element={
-              <ProtectedRoute requireAdmin>
-                <AdminLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/content/subjects" element={<SubjectManager />} />
-            <Route path="/admin/content/chapters" element={<ChapterManager />} />
-            <Route path="/admin/content/topics" element={<TopicEditor />} />
-            <Route path="/admin/users" element={<UserManager />} />
-            <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
-            <Route path="/admin/analytics" element={<AnalyticsPanel />} />
-          </Route>
+            {/* Protected — admin shell */}
+            <Route
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/content/subjects" element={<SubjectManager />} />
+              <Route path="/admin/content/chapters" element={<ChapterManager />} />
+              <Route path="/admin/content/topics" element={<TopicEditor />} />
+              <Route path="/admin/users" element={<UserManager />} />
+              <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
+              <Route path="/admin/analytics" element={<AnalyticsPanel />} />
+            </Route>
 
-          {/* 404 */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <Toaster />
-      </AuthProvider>
-    </BrowserRouter>
+            {/* 404 */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <RouteTracker />
+          <Toaster />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

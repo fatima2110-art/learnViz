@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -15,6 +15,8 @@ import {
 import { getSubjectById } from '@/lib/queries/subjects';
 import { useChaptersBySubject } from '@/hooks/useChapters';
 import { useAuthStore } from '@/store/authStore';
+import { useProgress } from '@/hooks/useProgress';
+import { getTopicIdsByChapters } from '@/lib/queries/progress';
 import { Button } from '@/components/ui/Button';
 import { ChapterCard, ChapterCardSkeleton } from '@/components/content/ChapterCard';
 import { getSubjectKey } from '@/components/content/SubjectCard';
@@ -61,12 +63,38 @@ function Breadcrumb({ subjectName }) {
 function SubjectViewInner({ subject }) {
   const { chapters, loading, error } = useChaptersBySubject(subject.id);
   const isAdmin = useAuthStore((s) => s.isAdmin);
+  const { progressMap } = useProgress();
   const key = getSubjectKey(subject.name);
   const Icon = SUBJECT_ICON[key] ?? Code2;
   const headerBg = HEADER_BG[key] ?? HEADER_BG.cs;
   const iconColor = ICON_TINT[key] ?? ICON_TINT.cs;
 
   const totalChapters = chapters?.length ?? 0;
+
+  // Load topic IDs per chapter for progress computation
+  const [topicsByChapter, setTopicsByChapter] = useState({});
+
+  useEffect(() => {
+    if (!chapters.length) return;
+    const chapterIds = chapters.map((c) => c.id);
+    getTopicIdsByChapters(chapterIds).then(({ data }) => {
+      const map = {};
+      (data ?? []).forEach((t) => {
+        if (!map[t.chapter_id]) map[t.chapter_id] = [];
+        map[t.chapter_id].push(t.id);
+      });
+      setTopicsByChapter(map);
+    });
+  }, [chapters]);
+
+  // Derive watched count per chapter from progressMap
+  const watchedByChapter = useMemo(() => {
+    const result = {};
+    Object.entries(topicsByChapter).forEach(([chapterId, topicIds]) => {
+      result[chapterId] = topicIds.filter((id) => progressMap[id]?.watched).length;
+    });
+    return result;
+  }, [topicsByChapter, progressMap]);
 
   return (
     <div className="-mx-6 -my-8">
@@ -166,7 +194,12 @@ function SubjectViewInner({ subject }) {
                   delay: i * 0.06,
                 }}
               >
-                <ChapterCard chapter={chapter} subjectName={subject.name} />
+                <ChapterCard
+                  chapter={chapter}
+                  subjectName={subject.name}
+                  totalTopics={topicsByChapter[chapter.id]?.length ?? 0}
+                  watchedTopics={watchedByChapter[chapter.id] ?? 0}
+                />
               </motion.li>
             ))}
           </ol>

@@ -1,6 +1,25 @@
 import { supabase } from '@/lib/supabase';
 
 /**
+ * Fetch id + subject_id for a list of subject UUIDs (active chapters only).
+ * Used for computing subject-level progress percentages in the Dashboard.
+ */
+export async function getChaptersBySubjects(subjectIds) {
+  if (!subjectIds?.length) return { data: [], error: null };
+  const { data, error } = await supabase
+    .from('chapters')
+    .select('id, subject_id')
+    .in('subject_id', subjectIds)
+    .eq('is_active', true);
+
+  if (error) {
+    console.error('[queries.chapters] getChaptersBySubjects failed:', error.message);
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
+
+/**
  * Fetch all active chapters belonging to a subject, ordered by order_index.
  * @param {string} subjectId UUID of the subject
  * @returns {Promise<{ data: Array<object> | null, error: Error | null }>}

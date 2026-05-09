@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BookOpen,
@@ -9,8 +10,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import { Badge } from '@/components/ui/Badge';
 import { useSubjects } from '@/hooks/useSubjects';
+import { useProgress } from '@/hooks/useProgress';
+
+import { getChaptersBySubjects } from '@/lib/queries/chapters';
+import { getTopicIdsByChapters } from '@/lib/queries/progress';
+import { Badge } from '@/components/ui/Badge';
 import { SubjectCard, SubjectCardSkeleton } from '@/components/content/SubjectCard';
 
 function getGreeting() {
@@ -20,13 +25,6 @@ function getGreeting() {
   return 'Good evening';
 }
 
-const STATS = [
-  { key: 'watched', label: 'Topics watched', value: 0, suffix: '', Icon: PlayCircle, tint: 'math' },
-  { key: 'time', label: 'Time spent', value: 0, suffix: ' hrs', Icon: Clock, tint: 'bio' },
-  { key: 'streak', label: 'Current streak', value: 0, suffix: ' days', Icon: Flame, tint: 'chem' },
-  { key: 'completion', label: 'Completion', value: 0, suffix: '%', Icon: CheckCircle2, tint: 'phys' },
-];
-
 const STAT_TINT = {
   math: { bg: 'bg-subject-math/10', text: 'text-subject-math' },
   bio: { bg: 'bg-subject-bio/10', text: 'text-subject-bio' },
@@ -34,27 +32,42 @@ const STAT_TINT = {
   phys: { bg: 'bg-subject-phys/10', text: 'text-subject-phys' },
 };
 
-function StatCard({ stat }) {
-  const t = STAT_TINT[stat.tint];
+function StatCard({ Icon, label, value, suffix, tint, loading }) {
+  const t = STAT_TINT[tint];
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
       <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${t.bg} ${t.text}`}>
-        <stat.Icon className="h-5 w-5" />
+        <Icon className="h-5 w-5" />
       </div>
-      <p className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
-        {stat.value}
-        <span className="text-base font-normal text-ink-muted">{stat.suffix}</span>
-      </p>
-      <p className="mt-1 text-sm text-ink-muted">{stat.label}</p>
+      {loading ? (
+        <div className="mt-4 animate-pulse space-y-2">
+          <div className="h-8 w-16 rounded bg-ink/5" />
+          <div className="h-4 w-24 rounded bg-ink/5" />
+        </div>
+      ) : (
+        <>
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
+            {value}
+            <span className="text-base font-normal text-ink-muted">{suffix}</span>
+          </p>
+          <p className="mt-1 text-sm text-ink-muted">{label}</p>
+        </>
+      )}
     </div>
   );
 }
 
-function StatsStrip() {
+function StatsStrip({ watched, completionPct, loading }) {
+  const stats = [
+    { key: 'watched', label: 'Topics watched', value: watched, suffix: '', Icon: PlayCircle, tint: 'math' },
+    { key: 'time', label: 'Time spent', value: 0, suffix: ' hrs', Icon: Clock, tint: 'bio' },
+    { key: 'streak', label: 'Current streak', value: 0, suffix: ' days', Icon: Flame, tint: 'chem' },
+    { key: 'completion', label: 'Completion', value: completionPct, suffix: '%', Icon: CheckCircle2, tint: 'phys' },
+  ];
   return (
     <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {STATS.map((s) => (
-        <StatCard key={s.key} stat={s} />
+      {stats.map((s) => (
+        <StatCard key={s.key} {...s} loading={loading} />
       ))}
     </section>
   );
@@ -100,8 +113,8 @@ function ContinueLearning() {
   );
 }
 
-function YourSubjects() {
-  const { subjects, loading, classLevel } = useSubjects();
+function YourSubjects({ subjects, subjectsLoading, bySubject, progressLoading }) {
+  const classLevel = useAuthStore((s) => s.profile?.class_level ?? null);
 
   return (
     <section id="subjects" className="mb-12 scroll-mt-24">
@@ -121,7 +134,7 @@ function YourSubjects() {
         )}
       </motion.div>
 
-      {loading ? (
+      {subjectsLoading ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <SubjectCardSkeleton key={i} />
@@ -141,9 +154,21 @@ function YourSubjects() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {subjects.map((subject, i) => (
-            <SubjectCard key={subject.id} subject={subject} index={i} />
-          ))}
+          {subjects.map((subject, i) => {
+            const stats = bySubject[subject.id];
+            const pct = stats && stats.total > 0
+              ? Math.round((stats.watched / stats.total) * 100)
+              : 0;
+            return (
+              <SubjectCard
+                key={subject.id}
+                subject={subject}
+                index={i}
+                progressPercent={progressLoading ? 0 : pct}
+                chapterCount={stats?.chapterCount ?? 0}
+              />
+            );
+          })}
         </div>
       )}
     </section>
@@ -176,6 +201,83 @@ export default function Dashboard() {
   const firstName = profile?.full_name?.split(' ')[0] ?? 'there';
   const greeting = getGreeting();
 
+  const { subjects, loading: subjectsLoading } = useSubjects();
+  const { progressMap, loading: progressLoading } = useProgress();
+
+  // topology: subject + chapter → topic ID mapping (for progress %)
+  const [topology, setTopology] = useState(null);
+  const [topologyLoading, setTopologyLoading] = useState(true);
+
+  useEffect(() => {
+    if (!subjects.length) {
+      setTopologyLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setTopologyLoading(true);
+
+    const subjectIds = subjects.map((s) => s.id);
+    getChaptersBySubjects(subjectIds).then(({ data: chapters }) => {
+      if (cancelled) return;
+      if (!chapters?.length) {
+        setTopology({ topicMeta: [], chaptersBySubject: {} });
+        setTopologyLoading(false);
+        return;
+      }
+
+      // build subject → chapters count for card subtitle
+      const chaptersBySubject = {};
+      chapters.forEach((c) => {
+        chaptersBySubject[c.subject_id] = (chaptersBySubject[c.subject_id] ?? 0) + 1;
+      });
+
+      const chapterIds = chapters.map((c) => c.id);
+      const chapterToSubject = {};
+      chapters.forEach((c) => { chapterToSubject[c.id] = c.subject_id; });
+
+      getTopicIdsByChapters(chapterIds).then(({ data: topicRows }) => {
+        if (cancelled) return;
+        const topicMeta = (topicRows ?? []).map((t) => ({
+          id: t.id,
+          subjectId: chapterToSubject[t.chapter_id],
+        }));
+        setTopology({ topicMeta, chaptersBySubject });
+        setTopologyLoading(false);
+      });
+    });
+
+    return () => { cancelled = true; };
+  }, [subjects]);
+
+  // Derived: per-subject { total, watched, chapterCount }
+  const bySubject = useMemo(() => {
+    if (!topology) return {};
+    const result = {};
+    subjects.forEach((s) => {
+      result[s.id] = {
+        total: 0,
+        watched: 0,
+        chapterCount: topology.chaptersBySubject[s.id] ?? 0,
+      };
+    });
+    topology.topicMeta.forEach(({ id, subjectId }) => {
+      if (!result[subjectId]) return;
+      result[subjectId].total++;
+      if (progressMap[id]?.watched) result[subjectId].watched++;
+    });
+    return result;
+  }, [topology, progressMap, subjects]);
+
+  const totalWatched = useMemo(
+    () => Object.values(progressMap).filter((r) => r.watched).length,
+    [progressMap],
+  );
+
+  const totalTopics = topology?.topicMeta.length ?? 0;
+  const completionPct = totalTopics > 0 ? Math.round((totalWatched / totalTopics) * 100) : 0;
+
+  const statsLoading = progressLoading || topologyLoading;
+
   return (
     <div>
       <motion.header
@@ -195,11 +297,20 @@ export default function Dashboard() {
       </motion.header>
 
       <div className="mb-12">
-        <StatsStrip />
+        <StatsStrip
+          watched={totalWatched}
+          completionPct={completionPct}
+          loading={statsLoading}
+        />
       </div>
 
       <ContinueLearning />
-      <YourSubjects />
+      <YourSubjects
+        subjects={subjects}
+        subjectsLoading={subjectsLoading}
+        bySubject={bySubject}
+        progressLoading={statsLoading}
+      />
       <RecentActivity />
     </div>
   );

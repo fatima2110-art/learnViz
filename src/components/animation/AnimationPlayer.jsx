@@ -12,7 +12,7 @@ const SPEEDS = [
 
 const DEFAULT_STEP_MS = 3000;
 
-export function AnimationPlayer({ animationJson, onComplete }) {
+export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
@@ -58,19 +58,23 @@ export function AnimationPlayer({ animationJson, onComplete }) {
   }, []);
 
   function togglePlay() {
-    // If stopped at the last step, pressing play restarts from the beginning.
     if (!isPlaying && currentStep >= totalSteps - 1) {
+      // Replay after completion
       setCurrentStep(0);
       setIsPlaying(true);
+      onReplay?.();
       return;
     }
+    if (!isPlaying) onStart?.();
     setIsPlaying((p) => !p);
   }
 
   function restart() {
+    const wasCompleted = !isPlaying && currentStep >= totalSteps - 1;
     setCurrentStep(0);
     setIsPlaying(false);
     setResetKey((k) => k + 1);
+    if (wasCompleted) onReplay?.();
   }
 
   function toggleFullscreen() {

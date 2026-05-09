@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
@@ -13,7 +13,8 @@ import {
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
-import { markTopicWatched } from '@/lib/queries/progress';
+import { markTopicWatched, markTopicRead } from '@/lib/queries/progress';
+import { logEvent } from '@/lib/analytics';
 import { toast } from '@/store/toastStore';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -50,8 +51,6 @@ function Breadcrumb({ subject, chapter, topicTitle }) {
   );
 }
 
-// Shown instead of AnimationPlayer when the topic is premium and the user
-// has not unlocked it — preserves the paywall experience.
 function LockedAnimationCard() {
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-surface">
@@ -106,7 +105,33 @@ function MarkdownBody({ children, urdu = false }) {
   );
 }
 
-function ExplanationPanel({ topic, canView }) {
+function ExplanationPanel({ topic, canView, onRead }) {
+  const bottomRef = useRef(null);
+  const firedRef = useRef(false);
+
+  // Reset fired flag when topic changes
+  useEffect(() => {
+    firedRef.current = false;
+  }, [topic.id]);
+
+  // IntersectionObserver: fire onRead when the bottom sentinel enters the viewport
+  useEffect(() => {
+    if (!onRead || !canView) return undefined;
+    const el = bottomRef.current;
+    if (!el) return undefined;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !firedRef.current) {
+          firedRef.current = true;
+          onRead();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [onRead, canView]);
+
   if (topic.is_premium && !canView) {
     return <PaywallCard />;
   }
@@ -137,7 +162,13 @@ function ExplanationPanel({ topic, canView }) {
     ),
   });
 
-  return <Tabs tabs={tabs} />;
+  return (
+    <>
+      <Tabs tabs={tabs} />
+      {/* Sentinel: becomes visible when user scrolls to bottom of the panel */}
+      <div ref={bottomRef} aria-hidden="true" className="h-px" />
+    </>
+  );
 }
 
 function RelatedTopicsRail({ chapterId, currentTopicId, subjectName, canViewFn }) {
@@ -190,6 +221,11 @@ function TopicViewInner({ topic }) {
   const allowed = canView(topic);
   const completed = progress?.watched === true;
 
+  // Fire topic_opened analytics on mount
+  useEffect(() => {
+    logEvent('topic_opened', { topic_id: topic.id });
+  }, [topic.id]);
+
   async function handleMarkComplete() {
     if (!userId) return;
     setMarking(true);
@@ -199,9 +235,15 @@ function TopicViewInner({ topic }) {
       toast.error("Couldn't save progress. Please try again.");
       return;
     }
+    logEvent('animation_completed', { topic_id: topic.id });
     toast.success('Marked as complete');
     refreshProgress();
   }
+
+  const handleRead = useCallback(async () => {
+    if (!userId || progress?.read) return;
+    await markTopicRead(userId, topic.id);
+  }, [userId, topic.id, progress?.read]);
 
   function handleBack() {
     if (chapter) navigate(`/chapter/${chapter.id}`);
@@ -276,6 +318,8 @@ function TopicViewInner({ topic }) {
               <AnimationPlayer
                 animationJson={topic.animation_json}
                 onComplete={handleMarkComplete}
+                onStart={() => logEvent('animation_started', { topic_id: topic.id })}
+                onReplay={() => logEvent('animation_replayed', { topic_id: topic.id })}
               />
             ) : (
               <LockedAnimationCard />
@@ -299,7 +343,7 @@ function TopicViewInner({ topic }) {
             )}
 
             <div className="mt-6">
-              <ExplanationPanel topic={topic} canView={allowed} />
+              <ExplanationPanel topic={topic} canView={allowed} onRead={handleRead} />
             </div>
           </motion.div>
         </div>
