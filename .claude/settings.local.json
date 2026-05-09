@@ -17,7 +17,9 @@
       "Bash(curl -s -o /dev/null -w \"Register.jsx → %{http_code}\\\\n\" \"http://localhost:5174/src/pages/Register.jsx\")",
       "Bash(curl -s -o /dev/null -w \"AuthIllustration → %{http_code}\\\\n\" \"http://localhost:5174/src/components/auth/AuthIllustration.jsx\")",
       "Bash(curl -s -o /dev/null -w \"supabase.js → %{http_code}\\\\n\" \"http://localhost:5174/src/lib/supabase.js\")",
-      "Bash(curl -s -o /dev/null -w \"authStore.js → %{http_code}\\\\n\" \"http://localhost:5174/src/store/authStore.js\")"
+      "Bash(curl -s -o /dev/null -w \"authStore.js → %{http_code}\\\\n\" \"http://localhost:5174/src/store/authStore.js\")",
+      "Bash(npm view *)",
+      "Bash(npm list *)"
     ]
   }
 }

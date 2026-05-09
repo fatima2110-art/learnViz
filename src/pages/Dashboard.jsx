@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   PlayCircle,
   ArrowDown,
+  Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { Badge } from '@/components/ui/Badge';
@@ -99,26 +100,26 @@ function ContinueLearning() {
   );
 }
 
-const cardEnter = {
-  hidden: { opacity: 0, y: 12 },
-  visible: (i) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: i * 0.06 },
-  }),
-};
-
 function YourSubjects() {
   const { subjects, loading, classLevel } = useSubjects();
 
   return (
     <section id="subjects" className="mb-12 scroll-mt-24">
-      <div className="mb-4 flex items-center gap-3">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mb-5 flex items-center gap-3"
+      >
         <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
           Your Subjects
         </h2>
-        {classLevel && <Badge variant="subtle">Class {classLevel}</Badge>}
-      </div>
+        {classLevel && (
+          <Badge variant="subtle">
+            <Sparkles className="h-3 w-3" /> Class {classLevel}
+          </Badge>
+        )}
+      </motion.div>
 
       {loading ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,15 +142,7 @@ function YourSubjects() {
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {subjects.map((subject, i) => (
-            <motion.div
-              key={subject.id}
-              custom={i}
-              variants={cardEnter}
-              initial="hidden"
-              animate="visible"
-            >
-              <SubjectCard subject={subject} />
-            </motion.div>
+            <SubjectCard key={subject.id} subject={subject} index={i} />
           ))}
         </div>
       )}

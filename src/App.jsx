@@ -12,23 +12,11 @@ import Pricing from '@/pages/Pricing';
 import Dashboard from '@/pages/Dashboard';
 import Progress from '@/pages/Progress';
 import Settings from '@/pages/Settings';
+import SubjectView from '@/pages/SubjectView';
+import ChapterView from '@/pages/ChapterView';
+import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
 import AdminPlaceholder from '@/pages/admin/AdminPlaceholder';
-
-// Phase-5A placeholder for routes wired ahead of their pages — replaced in Phase 5B.
-function ComingSoon({ title }) {
-  return (
-    <div className="rounded-3xl border border-border bg-surface p-12 text-center">
-      <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">Coming soon</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">
-        {title}
-      </h1>
-      <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-        This view ships in Phase 5B with full content and animations.
-      </p>
-    </div>
-  );
-}
 
 export default function App() {
   return (
@@ -56,9 +44,9 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/progress" element={<Progress />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/subject/:id" element={<ComingSoon title="Subject view" />} />
-            <Route path="/chapter/:id" element={<ComingSoon title="Chapter view" />} />
-            <Route path="/topic/:id" element={<ComingSoon title="Topic view" />} />
+            <Route path="/subject/:id" element={<SubjectView />} />
+            <Route path="/chapter/:id" element={<ChapterView />} />
+            <Route path="/topic/:id" element={<TopicView />} />
           </Route>
 
           {/* Protected — admin */}

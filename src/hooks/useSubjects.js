@@ -1,18 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { getSubjectsByClass } from '@/lib/queries/subjects';
 
-/**
- * Loads the active subjects for the current user's class_level.
- * Auto-binds to profile.class_level — re-fetches if it changes.
- */
 export function useSubjects() {
   const classLevel = useAuthStore((s) => s.profile?.class_level ?? null);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const lastClassRef = useRef(null);
 
   useEffect(() => {
     if (classLevel == null) {
@@ -20,8 +15,6 @@ export function useSubjects() {
       setSubjects([]);
       return undefined;
     }
-    if (lastClassRef.current === classLevel) return undefined;
-    lastClassRef.current = classLevel;
 
     let cancelled = false;
     setLoading(true);

@@ -19,3 +19,22 @@ export async function getSubjectsByClass(classLevel) {
   }
   return { data, error: null };
 }
+
+/**
+ * Fetch a single subject by id with its full descriptive payload.
+ * @param {string} id UUID of the subject
+ * @returns {Promise<{ data: object | null, error: Error | null }>}
+ */
+export async function getSubjectById(id) {
+  const { data, error } = await supabase
+    .from('subjects')
+    .select('id, name, name_ur, class_level, color_hex, icon_url, description, order_index, is_active')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) {
+    console.error(`[queries.subjects] getSubjectById(${id}) failed:`, error.message);
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
