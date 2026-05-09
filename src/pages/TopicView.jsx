@@ -7,7 +7,6 @@ import {
   ChevronRight,
   CheckCircle2,
   Lock,
-  PlayCircle,
   Sparkles,
   AlertCircle,
 } from 'lucide-react';
@@ -22,24 +21,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Tabs } from '@/components/ui/Tabs';
 import { TopicCard, TopicCardSkeleton } from '@/components/content/TopicCard';
 import { getSubjectKey } from '@/components/content/SubjectCard';
+import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 
-const PLAYER_GRADIENT = {
-  math: 'from-subject-math/30 via-subject-math/10 to-subject-math/[0.04]',
-  bio: 'from-subject-bio/30 via-subject-bio/10 to-subject-bio/[0.04]',
-  chem: 'from-subject-chem/30 via-subject-chem/10 to-subject-chem/[0.04]',
-  phys: 'from-subject-phys/30 via-subject-phys/10 to-subject-phys/[0.04]',
-  cs: 'from-subject-cs/30 via-subject-cs/10 to-subject-cs/[0.04]',
-  eng: 'from-subject-eng/30 via-subject-eng/10 to-subject-eng/[0.04]',
-};
-
-const SUBJECT_ACCENT = {
-  math: 'text-subject-math',
-  bio: 'text-subject-bio',
-  chem: 'text-subject-chem',
-  phys: 'text-subject-phys',
-  cs: 'text-subject-cs',
-  eng: 'text-subject-eng',
-};
 
 function Breadcrumb({ subject, chapter, topicTitle }) {
   return (
@@ -67,39 +50,24 @@ function Breadcrumb({ subject, chapter, topicTitle }) {
   );
 }
 
-function AnimationPlayer({ subjectKey, locked, durationSecs }) {
-  const gradient = PLAYER_GRADIENT[subjectKey] ?? PLAYER_GRADIENT.cs;
-  const accent = SUBJECT_ACCENT[subjectKey] ?? SUBJECT_ACCENT.cs;
-
+// Shown instead of AnimationPlayer when the topic is premium and the user
+// has not unlocked it — preserves the paywall experience.
+function LockedAnimationCard() {
   return (
-    <div className="relative">
-      <div
-        className={`relative aspect-video overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${gradient}`}
-      >
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-          <span
-            className={`inline-flex h-20 w-20 items-center justify-center rounded-full bg-surface/90 backdrop-blur-sm shadow-soft ${accent}`}
-          >
-            {locked ? <Lock className="h-9 w-9" /> : <PlayCircle className="h-10 w-10" />}
-          </span>
-          <p className="mt-5 font-display text-xl font-semibold tracking-tight text-ink">
-            {locked ? 'Premium animation' : 'Animation Player'}
-          </p>
-          <p className="mt-1 text-sm text-ink-muted">
-            {locked
-              ? 'Upgrade to unlock this animation.'
-              : 'Coming in Phase 6 — the JSON-driven engine.'}
-          </p>
-        </div>
-
-        {locked && <div className="absolute inset-0 bg-canvas/40 backdrop-blur-[2px]" />}
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-surface shadow-soft text-ink-muted">
+          <Lock className="h-9 w-9" />
+        </span>
+        <p className="font-display text-xl font-semibold tracking-tight text-ink">Premium animation</p>
+        <p className="text-sm text-ink-muted">Upgrade to unlock this animation.</p>
+        <Link to="/pricing" className="mt-2">
+          <Button variant="primary" size="sm">
+            <Sparkles className="h-4 w-4" /> Upgrade Now
+          </Button>
+        </Link>
       </div>
-
-      {!!durationSecs && !locked && (
-        <p className="mt-2 text-xs text-ink-muted">
-          Animation duration: {durationSecs} sec
-        </p>
-      )}
+      <div className="absolute inset-0 bg-canvas/40 backdrop-blur-[2px]" />
     </div>
   );
 }
@@ -304,11 +272,14 @@ function TopicViewInner({ topic }) {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-3 lg:order-1"
           >
-            <AnimationPlayer
-              subjectKey={subjectKey}
-              locked={!allowed}
-              durationSecs={topic.duration_secs}
-            />
+            {allowed ? (
+              <AnimationPlayer
+                animationJson={topic.animation_json}
+                onComplete={handleMarkComplete}
+              />
+            ) : (
+              <LockedAnimationCard />
+            )}
           </motion.div>
 
           {/* Right — title + explanation */}

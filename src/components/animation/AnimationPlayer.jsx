@@ -17,6 +17,9 @@ export function AnimationPlayer({ animationJson, onComplete }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Incremented on Restart so templates fully remount and re-animate from step 0.
+  // NOT keyed on currentStep — templates handle their own per-step transitions.
+  const [resetKey, setResetKey] = useState(0);
   const containerRef = useRef(null);
 
   const steps = animationJson?.steps ?? [];
@@ -67,6 +70,7 @@ export function AnimationPlayer({ animationJson, onComplete }) {
   function restart() {
     setCurrentStep(0);
     setIsPlaying(false);
+    setResetKey((k) => k + 1);
   }
 
   function toggleFullscreen() {
@@ -117,7 +121,7 @@ export function AnimationPlayer({ animationJson, onComplete }) {
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentStep}
+            key={`${animationJson?.type ?? 'none'}-${resetKey}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
