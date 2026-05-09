@@ -19,7 +19,13 @@
       "Bash(curl -s -o /dev/null -w \"supabase.js → %{http_code}\\\\n\" \"http://localhost:5174/src/lib/supabase.js\")",
       "Bash(curl -s -o /dev/null -w \"authStore.js → %{http_code}\\\\n\" \"http://localhost:5174/src/store/authStore.js\")",
       "Bash(npm view *)",
-      "Bash(npm list *)"
+      "Bash(npm list *)",
+      "Bash(Get-ChildItem -Path \"e:\\\\Simulation Project\" -Recurse -Directory)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Sort-Object)",
+      "Bash(awk ' *)",
+      "Bash(node -e \"const p = require\\('./package.json'\\); console.log\\(JSON.stringify\\({deps: p.dependencies, devDeps: p.devDependencies}, null, 2\\)\\)\")",
+      "Bash(node -e \"require\\('recharts'\\); require\\('papaparse'\\); console.log\\('both installed ok'\\)\")"
     ]
   }
 }

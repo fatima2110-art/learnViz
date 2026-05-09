@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  LayoutDashboard, BookOpen, List, FileText, Users, CreditCard,
+  BarChart2, LogOut, ExternalLink, ChevronRight, Shield,
+} from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
+import { toast } from '@/store/toastStore';
+import { Logo } from '@/components/Logo';
+import { cn } from '@/lib/cn';
+
+function AdminNavLink({ to, end = false, icon: Icon, children, indent = false }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+          indent && 'text-xs pl-4',
+          isActive
+            ? 'bg-accent/10 text-accent'
+            : 'text-ink-muted hover:text-ink hover:bg-ink/5'
+        )
+      }
+    >
+      <Icon className={cn('h-4 w-4 shrink-0', indent && 'h-3.5 w-3.5')} />
+      {children}
+    </NavLink>
+  );
+}
+
+function AdminSidebar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const profile = useAuthStore((s) => s.profile);
+  const signOut = useAuthStore((s) => s.signOut);
+  const [contentOpen, setContentOpen] = useState(
+    location.pathname.startsWith('/admin/content')
+  );
+
+  async function handleSignOut() {
+    const { error } = await signOut();
+    if (error) toast.error(error.message);
+    else navigate('/');
+  }
+
+  return (
+    <aside className="w-56 h-full flex flex-col border-r border-border bg-surface">
+      {/* Logo */}
+      <div className="flex items-center gap-2 px-4 py-3.5 border-b border-border">
+        <Logo />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-accent-warm bg-accent-warm/10 px-1.5 py-0.5 rounded">
+          Admin
+        </span>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto p-2.5 space-y-0.5">
+        <AdminNavLink to="/admin" end icon={LayoutDashboard}>
+          Dashboard
+        </AdminNavLink>
+
+        {/* Content group */}
+        <button
+          type="button"
+          onClick={() => setContentOpen((v) => !v)}
+          className={cn(
+            'w-full flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+            location.pathname.startsWith('/admin/content')
+              ? 'text-accent bg-accent/10'
+              : 'text-ink-muted hover:text-ink hover:bg-ink/5'
+          )}
+        >
+          <BookOpen className="h-4 w-4 shrink-0" />
+          <span className="flex-1 text-left">Content</span>
+          <ChevronRight
+            className={cn(
+              'h-3.5 w-3.5 transition-transform duration-200',
+              contentOpen && 'rotate-90'
+            )}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {contentOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="ml-3 pl-2.5 border-l border-border space-y-0.5 py-1">
+                <AdminNavLink to="/admin/content/subjects" icon={BookOpen} indent>
+                  Subjects
+                </AdminNavLink>
+                <AdminNavLink to="/admin/content/chapters" icon={List} indent>
+                  Chapters
+                </AdminNavLink>
+                <AdminNavLink to="/admin/content/topics" icon={FileText} indent>
+                  Topics
+                </AdminNavLink>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AdminNavLink to="/admin/users" icon={Users}>
+          Users
+        </AdminNavLink>
+        <AdminNavLink to="/admin/subscriptions" icon={CreditCard}>
+          Subscriptions
+        </AdminNavLink>
+        <AdminNavLink to="/admin/analytics" icon={BarChart2}>
+          Analytics
+        </AdminNavLink>
+      </nav>
+
+      {/* Footer */}
+      <div className="border-t border-border p-2.5 space-y-0.5">
+        <Link
+          to="/dashboard"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-ink-muted hover:text-ink hover:bg-ink/5 transition-colors"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          Student App
+        </Link>
+        <div className="px-3 py-1.5">
+          <p className="text-xs font-medium text-ink truncate">
+            {profile?.full_name ?? 'Admin'}
+          </p>
+          <p className="text-[11px] text-ink-muted truncate">{profile?.email}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-ink-muted hover:text-red-600 hover:bg-red-50 transition-colors"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+export default function AdminLayout() {
+  return (
+    <div className="h-screen overflow-hidden flex bg-canvas">
+      <div className="hidden lg:block shrink-0 h-full">
+        <AdminSidebar />
+      </div>
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-6xl px-6 py-6">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

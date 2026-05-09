@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Toaster } from '@/components/ui/Toaster';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AppLayout } from '@/components/layout/AppLayout';
+import AdminLayout from '@/pages/admin/AdminLayout';
 
 import LandingPage from '@/pages/LandingPage';
 import Login from '@/pages/Login';
@@ -16,7 +17,14 @@ import SubjectView from '@/pages/SubjectView';
 import ChapterView from '@/pages/ChapterView';
 import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
-import AdminPlaceholder from '@/pages/admin/AdminPlaceholder';
+
+import AdminDashboard from '@/pages/admin/AdminDashboard';
+import SubjectManager from '@/pages/admin/content/SubjectManager';
+import ChapterManager from '@/pages/admin/content/ChapterManager';
+import TopicEditor from '@/pages/admin/content/TopicEditor';
+import UserManager from '@/pages/admin/UserManager';
+import SubscriptionManager from '@/pages/admin/SubscriptionManager';
+import AnalyticsPanel from '@/pages/admin/AnalyticsPanel';
 
 export default function App() {
   return (
@@ -49,15 +57,22 @@ export default function App() {
             <Route path="/topic/:id" element={<TopicView />} />
           </Route>
 
-          {/* Protected — admin */}
+          {/* Protected — admin shell */}
           <Route
-            path="/admin/*"
             element={
               <ProtectedRoute requireAdmin>
-                <AdminPlaceholder />
+                <AdminLayout />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/content/subjects" element={<SubjectManager />} />
+            <Route path="/admin/content/chapters" element={<ChapterManager />} />
+            <Route path="/admin/content/topics" element={<TopicEditor />} />
+            <Route path="/admin/users" element={<UserManager />} />
+            <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
+            <Route path="/admin/analytics" element={<AnalyticsPanel />} />
+          </Route>
 
           {/* 404 */}
           <Route path="*" element={<NotFound />} />
