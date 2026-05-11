@@ -24,6 +24,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const HeroScene = lazy(() => import('@/components/landing/HeroScene'));
 
@@ -112,7 +113,7 @@ function HeroHeadline() {
 }
 
 function Hero() {
-  const isLg = useMediaQuery('(min-width: 1024px)');
+  const isLg = useMediaQuery('(min-width: 768px)');
 
   function handleWatchDemo() {
     const target = document.getElementById('features');
@@ -179,9 +180,11 @@ function Hero() {
             className="relative"
           >
             {isLg ? (
-              <Suspense fallback={<HeroSceneFallback />}>
-                <HeroScene />
-              </Suspense>
+              <ErrorBoundary fallback={<HeroSceneFallback />}>
+                <Suspense fallback={<HeroSceneFallback />}>
+                  <HeroScene />
+                </Suspense>
+              </ErrorBoundary>
             ) : (
               <HeroSceneFallback />
             )}

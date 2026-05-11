@@ -28,9 +28,9 @@ function Modal({ title, onClose, onSave, saving, children }) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-surface rounded-3xl border border-border shadow-lift w-full max-w-md flex flex-col">
+      <div className="relative bg-surface sm:rounded-3xl border border-border shadow-lift w-full sm:max-w-md flex flex-col h-full sm:h-auto overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="font-display text-base font-semibold tracking-tight text-ink">{title}</h2>
           <button type="button" onClick={onClose} className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-canvas">
@@ -61,10 +61,10 @@ function ConfirmDialog({ message, onConfirm, onCancel }) {
   }, [onCancel]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
       <div
-        className="relative bg-surface rounded-3xl border border-border shadow-lift p-8 max-w-sm w-full text-center"
+        className="relative bg-surface sm:rounded-3xl border border-border shadow-lift p-8 sm:max-w-sm w-full text-center h-full sm:h-auto flex flex-col items-center justify-center"
         onClick={(e) => e.stopPropagation()}
       >
         <AlertTriangle className="h-8 w-8 text-accent-warm mx-auto mb-3" />

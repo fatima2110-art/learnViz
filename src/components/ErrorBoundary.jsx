@@ -18,6 +18,8 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.hasError) return this.props.children;
 
+    if (this.props.fallback) return this.props.fallback;
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
         <div className="w-full max-w-md text-center">

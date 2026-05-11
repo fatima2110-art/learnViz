@@ -140,7 +140,7 @@ export function Sidebar({ onNavigate }) {
         <button
           type="button"
           onClick={handleSignOut}
-          className="mt-4 inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:text-ink"
+          className="mt-4 inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           <LogOut className="h-3.5 w-3.5" /> Sign out
         </button>

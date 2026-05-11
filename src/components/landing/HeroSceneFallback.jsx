@@ -1,90 +1,43 @@
-import { motion, useReducedMotion } from 'framer-motion';
-
-const NODES = [
-  { id: 'top', cx: 250, cy: 90, color: '#3B82F6' },
-  { id: 'left', cx: 110, cy: 230, color: '#10B981' },
-  { id: 'right', cx: 390, cy: 230, color: '#F59E0B' },
-  { id: 'bottom', cx: 250, cy: 370, color: '#8B5CF6' },
+const TILES = [
+  { symbol: 'H',  number: 1,  color: '#3B82F6' },
+  { symbol: 'O',  number: 8,  color: '#EF4444' },
+  { symbol: 'C',  number: 6,  color: '#6B7280' },
+  { symbol: 'N',  number: 7,  color: '#8B5CF6' },
+  { symbol: 'Na', number: 11, color: '#F59E0B' },
+  { symbol: 'Cl', number: 17, color: '#10B981' },
+  { symbol: 'Fe', number: 26, color: '#F97316' },
+  { symbol: 'Ca', number: 20, color: '#06B6D4' },
+  { symbol: 'Mg', number: 12, color: '#84CC16' },
+  { symbol: 'K',  number: 19, color: '#EC4899' },
+  { symbol: 'S',  number: 16, color: '#EAB308' },
+  { symbol: 'Cu', number: 29, color: '#14B8A6' },
 ];
 
-const CENTER = { x: 250, y: 230 };
-
 export function HeroSceneFallback() {
-  const reduced = useReducedMotion();
-
   return (
-    <div className="relative w-full h-[320px] sm:h-[400px] flex items-center justify-center">
-      <motion.svg
-        viewBox="0 0 500 460"
-        className="w-full max-w-md h-full"
-        aria-hidden="true"
-        animate={reduced ? undefined : { rotate: [0, 360] }}
-        transition={
-          reduced
-            ? undefined
-            : { duration: 60, ease: 'linear', repeat: Infinity }
-        }
-        style={{ transformOrigin: 'center' }}
-      >
-        <defs>
-          {NODES.map((node) => (
-            <radialGradient
-              key={node.id}
-              id={`grad-${node.id}`}
-              cx="35%"
-              cy="35%"
-              r="70%"
+    <div
+      className="relative w-full flex items-center justify-center py-8"
+      aria-hidden="true"
+    >
+      <div className="grid grid-cols-4 gap-3 sm:gap-4">
+        {TILES.map((tile) => (
+          <div
+            key={tile.symbol}
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl border-2 bg-surface flex flex-col items-start justify-between p-1.5 sm:p-2 shadow-soft"
+            style={{ borderColor: tile.color }}
+          >
+            <span className="text-[9px] sm:text-[10px] text-ink-muted font-medium leading-none">
+              {tile.number}
+            </span>
+            <span
+              className="font-display text-2xl sm:text-3xl font-bold leading-none w-full text-center"
+              style={{ color: tile.color }}
             >
-              <stop offset="0%" stopColor={node.color} stopOpacity="1" />
-              <stop offset="100%" stopColor={node.color} stopOpacity="0.7" />
-            </radialGradient>
-          ))}
-          <filter id="soft-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="6" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        {/* Bonds */}
-        {NODES.map((node) => (
-          <line
-            key={`bond-${node.id}`}
-            x1={CENTER.x}
-            y1={CENTER.y}
-            x2={node.cx}
-            y2={node.cy}
-            stroke="#1A1A1F"
-            strokeOpacity="0.18"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
+              {tile.symbol}
+            </span>
+          </div>
         ))}
-
-        {/* Center node */}
-        <circle cx={CENTER.x} cy={CENTER.y} r="14" fill="#1A1A1F" opacity="0.22" />
-
-        {/* Spheres */}
-        {NODES.map((node) => (
-          <g key={node.id} filter="url(#soft-glow)">
-            <circle
-              cx={node.cx}
-              cy={node.cy}
-              r="46"
-              fill={`url(#grad-${node.id})`}
-            />
-            <circle
-              cx={node.cx - 14}
-              cy={node.cy - 14}
-              r="12"
-              fill="white"
-              opacity="0.35"
-            />
-          </g>
-        ))}
-      </motion.svg>
+      </div>
     </div>
   );
 }

@@ -61,6 +61,7 @@ function AvatarDropdown() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +69,14 @@ function AvatarDropdown() {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     }
     function onKey(e) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') { setOpen(false); return; }
+      if (!menuRef.current) return;
+      const items = Array.from(menuRef.current.querySelectorAll('[role="menuitem"]'));
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(idx + 1, items.length - 1)]?.focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(idx - 1, 0)]?.focus(); }
+      if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
+      if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
     }
     document.addEventListener('mousedown', onClickOutside);
     document.addEventListener('keydown', onKey);
@@ -76,6 +84,17 @@ function AvatarDropdown() {
       document.removeEventListener('mousedown', onClickOutside);
       document.removeEventListener('keydown', onKey);
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      const t = setTimeout(() => {
+        const items = menuRef.current?.querySelectorAll('[role="menuitem"]');
+        items?.[0]?.focus();
+      }, 40);
+      return () => clearTimeout(t);
+    }
+    return undefined;
   }, [open]);
 
   async function handleSignOut() {
@@ -116,6 +135,7 @@ function AvatarDropdown() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             role="menu"
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -134,7 +154,7 @@ function AvatarDropdown() {
                 to="/dashboard"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:bg-canvas"
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
                 <LayoutDashboard className="h-4 w-4 text-ink-muted" /> Dashboard
               </Link>
@@ -142,7 +162,7 @@ function AvatarDropdown() {
                 to="/profile"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:bg-canvas"
+                className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
                 <User className="h-4 w-4 text-ink-muted" /> Profile
               </Link>
@@ -152,7 +172,7 @@ function AvatarDropdown() {
                 type="button"
                 role="menuitem"
                 onClick={handleSignOut}
-                className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:bg-canvas"
+                className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
                 <LogOut className="h-4 w-4 text-ink-muted" /> Sign out
               </button>
