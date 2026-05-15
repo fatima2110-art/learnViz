@@ -9,6 +9,7 @@ import {
   Lock,
   Sparkles,
   AlertCircle,
+  Lightbulb,
 } from 'lucide-react';
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
@@ -27,11 +28,11 @@ import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 
 function Breadcrumb({ subject, chapter, topicTitle }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-stone-500">
       {subject && (
         <Link
           to={`/subject/${subject.id}`}
-          className="hover:text-ink transition-colors truncate max-w-[10rem]"
+          className="hover:text-stone-900 transition-colors truncate max-w-[10rem]"
         >
           {subject.name}
         </Link>
@@ -40,47 +41,114 @@ function Breadcrumb({ subject, chapter, topicTitle }) {
       {chapter && (
         <Link
           to={`/chapter/${chapter.id}`}
-          className="hover:text-ink transition-colors truncate max-w-[10rem]"
+          className="hover:text-stone-900 transition-colors truncate max-w-[10rem]"
         >
           {chapter.title}
         </Link>
       )}
       <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-      <span className="text-ink truncate">{topicTitle}</span>
+      <span className="text-stone-900 truncate">{topicTitle}</span>
     </nav>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <p className="text-xs font-semibold uppercase tracking-widest text-stone-400">{children}</p>
+  );
+}
+
+function FormulaBox({ formula }) {
+  // animation_json.formula = { expression: string, symbols?: [{sym, meaning}] }
+  if (!formula || typeof formula !== 'object' || !formula.expression) return null;
+  return (
+    <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+      <SectionLabel>🧮 Formula</SectionLabel>
+      <div className="mt-3 inline-block rounded-lg bg-amber-900 px-3 py-1.5 font-mono text-lg font-bold text-amber-50">
+        {formula.expression}
+      </div>
+      {Array.isArray(formula.symbols) && formula.symbols.length > 0 && (
+        <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+          {formula.symbols.map((s, i) => (
+            <div key={i} className="flex items-start gap-2">
+              <dt className="shrink-0 font-mono text-sm font-bold text-amber-800">
+                {s.sym}
+              </dt>
+              <dd className="text-sm text-amber-900/80 leading-snug">{s.meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function RealLifeCallout({ text }) {
+  if (!text) return null;
+  return (
+    <section className="rounded-r-xl border-l-4 border-green-500 bg-green-50 px-5 py-4">
+      <div className="flex items-start gap-3">
+        <Lightbulb className="h-5 w-5 shrink-0 text-green-600 mt-0.5" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-widest text-green-700">🌍 Real-life example</p>
+          <p className="mt-1 text-sm text-green-900 leading-relaxed">{text}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function KeyPointsGrid({ points }) {
+  if (!Array.isArray(points) || points.length === 0) return null;
+  return (
+    <section>
+      <SectionLabel>⭐ Key Points — Quick Recall</SectionLabel>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {points.map((p, i) => (
+          <div
+            key={i}
+            className="flex gap-3 rounded-xl border border-stone-200 border-l-4 border-l-violet-400 bg-white p-4 shadow-sm"
+          >
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700">
+              {i + 1}
+            </span>
+            <span className="text-sm text-stone-700 leading-snug">{p}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
 function LockedAnimationCard() {
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-surface shadow-soft text-ink-muted">
+        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-stone-100 text-stone-400 shadow-sm">
           <Lock className="h-9 w-9" />
         </span>
-        <p className="font-display text-xl font-semibold tracking-tight text-ink">Premium animation</p>
-        <p className="text-sm text-ink-muted">Upgrade to unlock this animation.</p>
+        <p className="font-display text-xl font-semibold tracking-tight text-stone-900">Premium animation</p>
+        <p className="text-sm text-stone-500">Upgrade to unlock this animation.</p>
         <Link to="/pricing" className="mt-2">
           <Button variant="primary" size="sm">
             <Sparkles className="h-4 w-4" /> Upgrade Now
           </Button>
         </Link>
       </div>
-      <div className="absolute inset-0 bg-canvas/40 backdrop-blur-[2px]" />
     </div>
   );
 }
 
 function PaywallCard() {
   return (
-    <div className="rounded-2xl border border-border bg-gradient-to-br from-accent/5 via-surface to-accent-warm/5 p-8">
-      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/15 text-accent-warm">
+    <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
+      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
         <Lock className="h-6 w-6" />
       </div>
-      <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink">
+      <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight text-stone-900">
         This is a Premium topic
       </h3>
-      <p className="mt-2 text-base text-ink-muted">
+      <p className="mt-2 text-base text-stone-500">
         Upgrade to unlock all topics, animations, and Urdu explanations.
       </p>
       <Link to="/pricing" className="mt-5 inline-block">
@@ -95,13 +163,51 @@ function PaywallCard() {
 function MarkdownBody({ children, urdu = false }) {
   return (
     <div
-      className={`prose prose-ink max-w-none prose-headings:font-display prose-headings:tracking-tight prose-p:text-ink prose-p:leading-relaxed prose-li:text-ink prose-strong:text-ink ${
+      className={`prose prose-stone max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:text-stone-900 prose-p:text-stone-700 prose-p:leading-relaxed prose-li:text-stone-700 prose-strong:text-stone-900 ${
         urdu ? 'font-urdu prose-headings:font-urdu' : ''
       }`}
       dir={urdu ? 'rtl' : 'ltr'}
     >
       <ReactMarkdown>{children ?? ''}</ReactMarkdown>
     </div>
+  );
+}
+
+function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
+  const { topics } = useRelatedTopics(chapterId, currentTopicId, 100);
+  if (!Array.isArray(topics) || topics.length === 0) return null;
+  const sorted = [...topics].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  const prev = [...sorted].reverse().find((t) => (t.order_index ?? 0) < currentOrderIndex);
+  const next = sorted.find((t) => (t.order_index ?? 0) > currentOrderIndex);
+  return (
+    <nav className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-stretch sm:justify-between">
+      {prev ? (
+        <Link
+          to={`/topic/${prev.id}`}
+          className="group flex-1 rounded-xl border border-stone-200 bg-white p-4 transition hover:border-stone-300 hover:shadow-md"
+        >
+          <span className="flex items-center gap-1 text-xs font-medium text-stone-400">
+            <ArrowLeft className="h-3 w-3" /> Previous
+          </span>
+          <p className="mt-1 truncate text-sm font-semibold text-stone-900">{prev.title}</p>
+        </Link>
+      ) : (
+        <div className="flex-1" />
+      )}
+      {next ? (
+        <Link
+          to={`/topic/${next.id}`}
+          className="group flex-1 rounded-xl border border-stone-200 bg-white p-4 text-right transition hover:border-stone-300 hover:shadow-md"
+        >
+          <span className="flex items-center justify-end gap-1 text-xs font-medium text-stone-400">
+            Next <ChevronRight className="h-3 w-3" />
+          </span>
+          <p className="mt-1 truncate text-sm font-semibold text-stone-900">{next.title}</p>
+        </Link>
+      ) : (
+        <div className="flex-1" />
+      )}
+    </nav>
   );
 }
 
@@ -136,35 +242,26 @@ function ExplanationPanel({ topic, canView, onRead }) {
     return <PaywallCard />;
   }
 
-  const tabs = [
-    {
-      id: 'explanation',
-      label: 'Explanation',
-      content: <MarkdownBody>{topic.explanation}</MarkdownBody>,
-    },
-  ];
-
-  if (topic.explanation_ur) {
-    tabs.push({
-      id: 'urdu',
-      label: 'اردو',
-      content: <MarkdownBody urdu>{topic.explanation_ur}</MarkdownBody>,
-    });
-  }
-
-  tabs.push({
-    id: 'notes',
-    label: 'Notes',
-    content: (
-      <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
-        <p className="text-sm text-ink-muted">Personal notes coming soon.</p>
-      </div>
-    ),
-  });
+  // If an Urdu translation exists, expose a small tab toggle; otherwise just render the markdown.
+  const hasUrdu = !!topic.explanation_ur;
+  const tabs = hasUrdu
+    ? [
+        {
+          id: 'explanation',
+          label: 'English',
+          content: <MarkdownBody>{topic.explanation}</MarkdownBody>,
+        },
+        {
+          id: 'urdu',
+          label: 'اردو',
+          content: <MarkdownBody urdu>{topic.explanation_ur}</MarkdownBody>,
+        },
+      ]
+    : null;
 
   return (
     <>
-      <Tabs tabs={tabs} />
+      {tabs ? <Tabs tabs={tabs} /> : <MarkdownBody>{topic.explanation}</MarkdownBody>}
       {/* Sentinel: becomes visible when user scrolls to bottom of the panel */}
       <div ref={bottomRef} aria-hidden="true" className="h-px" />
     </>
@@ -250,70 +347,103 @@ function TopicViewInner({ topic }) {
     else navigate(-1);
   }
 
+  const hasAnimation = !!topic.animation_json?.type && Array.isArray(topic.animation_json?.steps) && topic.animation_json.steps.length > 0;
+  const hasFormula = !!topic.animation_json?.formula?.expression;
+
   return (
-    <div className="-mx-6 -my-8">
-      {/* Sticky top bar */}
-      <div className="sticky top-0 lg:top-0 z-10 border-b border-border bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-4xl px-6 py-8 space-y-6"
+      >
+        {/* ① Header — breadcrumb / back / title / badges / mark complete */}
+        <header className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={handleBack}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-ink-muted hover:text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-stone-500 hover:text-stone-900 hover:bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             >
               <ArrowLeft className="h-4 w-4" /> Back
-            </button>
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Back"
-              className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="hidden sm:block min-w-0 flex-1">
               <Breadcrumb subject={subject} chapter={chapter} topicTitle={topic.title} />
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {topic.is_premium && <Badge variant="premium">Premium</Badge>}
-            {!allowed ? null : completed ? (
-              <Badge variant="premium" className="px-3 py-1">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Completed
-              </Badge>
-            ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleMarkComplete}
-                disabled={marking}
-              >
-                {marking ? (
-                  <Spinner size="sm" className="border-white/30 border-t-white" />
-                ) : (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Mark Complete
-                  </>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 leading-tight">
+                {topic.title}
+              </h1>
+              {topic.title_ur && (
+                <p className="mt-1 font-urdu text-lg text-stone-500" dir="rtl">
+                  {topic.title_ur}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {subject && (
+                  <span className={`subject-${subjectKey} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold`}>
+                    {subject.name}
+                  </span>
                 )}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+                {hasAnimation && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
+                    🎬 Animated Reaction
+                  </span>
+                )}
+                {topic.is_premium && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
+                    <Sparkles className="h-3 w-3" /> Premium
+                  </span>
+                )}
+              </div>
+            </div>
 
-      {/* Main content */}
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          {/* Left — animation player */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-3 lg:order-1"
-          >
+            <div className="shrink-0">
+              {!allowed ? null : completed ? (
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-sm font-semibold text-green-700 border border-green-200">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Completed
+                </span>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleMarkComplete}
+                  disabled={marking}
+                >
+                  {marking ? (
+                    <Spinner size="sm" className="border-white/30 border-t-white" />
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-4 w-4" />
+                      Mark as Completed
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* ② Explanation card */}
+        <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+          <SectionLabel>📖 Explanation</SectionLabel>
+          <div className="mt-3">
+            <ExplanationPanel topic={topic} canView={allowed} onRead={handleRead} />
+          </div>
+        </section>
+
+        {/* ③ Formula card (chemistry topics only when formula is set) */}
+        {allowed && <FormulaBox formula={topic.animation_json?.formula} />}
+
+        {/* ④ Animated reaction */}
+        {(hasAnimation || !allowed) && (
+          <section className="space-y-3">
+            <SectionLabel>🎬 Animated Reaction</SectionLabel>
             {allowed ? (
               <AnimationPlayer
                 animationJson={topic.animation_json}
@@ -324,39 +454,24 @@ function TopicViewInner({ topic }) {
             ) : (
               <LockedAnimationCard />
             )}
-          </motion.div>
+          </section>
+        )}
 
-          {/* Right — title + explanation */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-2 lg:order-2"
-          >
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink leading-snug">
-              {topic.title}
-            </h1>
-            {topic.title_ur && (
-              <p className="mt-1 font-urdu text-lg text-ink-muted" dir="rtl">
-                {topic.title_ur}
-              </p>
-            )}
+        {/* ⑤ Real-life example callout */}
+        {allowed && <RealLifeCallout text={topic.animation_json?.real_life_example} />}
 
-            <div className="mt-6">
-              <ExplanationPanel topic={topic} canView={allowed} onRead={handleRead} />
-            </div>
-          </motion.div>
-        </div>
+        {/* ⑥ Key points cards */}
+        {allowed && <KeyPointsGrid points={topic.animation_json?.key_points} />}
 
+        {/* ⑦ Prev / Next navigation */}
         {chapter && (
-          <RelatedTopicsRail
+          <PrevNextNav
             chapterId={chapter.id}
             currentTopicId={topic.id}
-            subjectName={subject?.name}
-            canViewFn={canView}
+            currentOrderIndex={topic.order_index ?? 0}
           />
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -367,20 +482,19 @@ export default function TopicView() {
 
   if (loading) {
     return (
-      <div className="-mx-6 -my-8">
-        <div className="border-b border-border bg-surface/95 backdrop-blur-md">
-          <div className="mx-auto max-w-7xl px-6 py-4 animate-pulse">
-            <div className="h-5 w-1/2 rounded bg-ink/5" />
+      <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+        <div className="mx-auto max-w-4xl px-6 py-8 animate-pulse space-y-6">
+          <div className="h-4 w-1/3 rounded bg-stone-200" />
+          <div className="space-y-3">
+            <div className="h-8 w-3/4 rounded bg-stone-200" />
+            <div className="h-4 w-1/4 rounded bg-stone-200" />
           </div>
-        </div>
-        <div className="mx-auto max-w-7xl px-6 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 animate-pulse">
-            <div className="lg:col-span-3 aspect-video rounded-2xl bg-ink/5" />
-            <div className="lg:col-span-2 space-y-3">
-              <div className="h-7 w-3/4 rounded bg-ink/5" />
-              <div className="h-5 w-1/2 rounded bg-ink/5" />
-              <div className="h-32 w-full rounded bg-ink/5" />
-            </div>
+          <div className="h-40 w-full rounded-2xl bg-stone-200" />
+          <div className="aspect-video w-full rounded-2xl bg-stone-200" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="h-20 rounded-xl bg-stone-200" />
+            <div className="h-20 rounded-xl bg-stone-200" />
+            <div className="h-20 rounded-xl bg-stone-200" />
           </div>
         </div>
       </div>
@@ -389,14 +503,14 @@ export default function TopicView() {
 
   if (error || !topic) {
     return (
-      <div className="rounded-3xl border border-border bg-surface p-12 text-center">
-        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/10 text-accent-warm">
+      <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
+        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-ink">
+        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
           Topic not found
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+        <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
           This topic may have been removed or the link is incorrect.
         </p>
         <Link to="/dashboard" className="mt-6 inline-block">
