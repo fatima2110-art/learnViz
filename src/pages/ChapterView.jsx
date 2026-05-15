@@ -7,30 +7,30 @@ import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
 import { useProgress } from '@/hooks/useProgress';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { TopicCard, TopicCardSkeleton } from '@/components/content/TopicCard';
 import { getSubjectKey } from '@/components/content/SubjectCard';
 
+// Soft tinted background for the subject chip (matches ChapterCard / SubjectCard).
 const SUBJECT_PILL = {
-  math: 'bg-subject-math/10 text-subject-math',
-  bio: 'bg-subject-bio/10 text-subject-bio',
-  chem: 'bg-subject-chem/10 text-subject-chem',
-  phys: 'bg-subject-phys/10 text-subject-phys',
-  cs: 'bg-subject-cs/10 text-subject-cs',
-  eng: 'bg-subject-eng/10 text-subject-eng',
+  math: 'bg-blue-100 text-blue-700 border-blue-200',
+  bio: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+  chem: 'bg-rose-100 text-rose-700 border-rose-200',
+  phys: 'bg-violet-100 text-violet-700 border-violet-200',
+  cs: 'bg-slate-100 text-slate-700 border-slate-200',
+  eng: 'bg-amber-100 text-amber-700 border-amber-200',
 };
 
 function Breadcrumb({ subject, chapter }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-ink-muted">
-      <Link to="/dashboard" className="hover:text-ink transition-colors">
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-stone-500">
+      <Link to="/dashboard" className="hover:text-stone-900 transition-colors">
         Dashboard
       </Link>
       <ChevronRight className="h-3.5 w-3.5" />
       {subject ? (
         <Link
           to={`/subject/${subject.id}`}
-          className="hover:text-ink transition-colors truncate max-w-[12rem]"
+          className="hover:text-stone-900 transition-colors truncate max-w-[12rem]"
         >
           {subject.name}
         </Link>
@@ -38,7 +38,7 @@ function Breadcrumb({ subject, chapter }) {
         <span className="truncate max-w-[12rem]">Subject</span>
       )}
       <ChevronRight className="h-3.5 w-3.5" />
-      <span className="text-ink truncate">{chapter.title}</span>
+      <span className="text-stone-900 truncate">{chapter.title}</span>
     </nav>
   );
 }
@@ -53,112 +53,112 @@ function ChapterViewInner({ chapter }) {
   const pillClass = SUBJECT_PILL[subjectKey] ?? SUBJECT_PILL.cs;
 
   return (
-    <>
-      {/* Header */}
-      <header className="py-8">
-        <Breadcrumb subject={subject} chapter={chapter} />
-        <div className="mt-6">
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {chapter.title}
-          </h1>
-          {chapter.title_ur && (
-            <p className="mt-1.5 font-urdu text-lg text-ink-muted" dir="rtl">
-              {chapter.title_ur}
-            </p>
-          )}
-          {chapter.description && (
-            <p className="mt-4 max-w-3xl text-base text-ink-muted">
-              {chapter.description}
-            </p>
-          )}
-          {subject && (
-            <div className="mt-4">
+    <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+      <div className="mx-auto max-w-6xl px-6 py-8 space-y-8">
+        {/* Header */}
+        <header>
+          <Breadcrumb subject={subject} chapter={chapter} />
+          <div className="mt-5">
+            {subject && (
               <Link
                 to={`/subject/${subject.id}`}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${pillClass} hover:opacity-80 transition-opacity`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border ${pillClass} hover:opacity-80 transition-opacity`}
               >
                 <Sparkles className="h-3 w-3" />
                 {subject.name}
                 {subject.class_level ? ` · Class ${subject.class_level}` : ''}
               </Link>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Topics */}
-      <section className="py-8">
-        <h2 className="mb-6 font-display text-xl font-semibold tracking-tight text-ink">
-          Topics in this chapter
-        </h2>
-
-        {loading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <TopicCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/10 text-accent-warm">
-              <AlertCircle className="h-6 w-6" />
-            </div>
-            <p className="mt-4 font-display text-lg font-semibold tracking-tight text-ink">
-              Couldn't load the topics
-            </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-4"
-              onClick={() => window.location.reload()}
-            >
-              Reload
-            </Button>
-          </div>
-        ) : topics.length === 0 ? (
-          <div className="rounded-3xl border border-border bg-surface p-12 text-center">
-            <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-ink/5 text-ink-muted">
-              <BookOpen className="h-8 w-8" />
-            </div>
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-ink">
-              Topics for this chapter are on the way
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-              We're preparing the content. Check back soon.
-            </p>
-            {isAdmin && (
-              <Link to="/admin" className="mt-6 inline-block">
-                <Button variant="primary" size="sm">
-                  Add topics →
-                </Button>
-              </Link>
+            )}
+            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+              {chapter.title}
+            </h1>
+            {chapter.title_ur && (
+              <p className="mt-1 font-urdu text-lg text-stone-500" dir="rtl">
+                {chapter.title_ur}
+              </p>
+            )}
+            {chapter.description && (
+              <p className="mt-3 max-w-3xl text-sm text-stone-500 leading-relaxed">
+                {chapter.description}
+              </p>
             )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {topics.map((topic, i) => (
-              <motion.div
-                key={topic.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.45,
-                  ease: [0.22, 1, 0.36, 1],
-                  delay: i * 0.06,
-                }}
+        </header>
+
+        {/* Topics */}
+        <section>
+          <h2 className="mb-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+            Topics in this chapter
+          </h2>
+
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <TopicCardSkeleton key={i} />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+              <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+                <AlertCircle className="h-6 w-6" />
+              </div>
+              <p className="mt-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+                Couldn't load the topics
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-4"
+                onClick={() => window.location.reload()}
               >
-                <TopicCard
-                  topic={topic}
-                  subjectName={subject?.name}
-                  canView={canView(topic)}
-                  watched={progressMap[topic.id]?.watched === true}
-                />
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </section>
-    </>
+                Reload
+              </Button>
+            </div>
+          ) : topics.length === 0 ? (
+            <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
+              <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
+                <BookOpen className="h-8 w-8" />
+              </div>
+              <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+                Topics for this chapter are on the way
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
+                We're preparing the content. Check back soon.
+              </p>
+              {isAdmin && (
+                <Link to="/admin" className="mt-6 inline-block">
+                  <Button variant="primary" size="sm">
+                    Add topics →
+                  </Button>
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {topics.map((topic, i) => (
+                <motion.div
+                  key={topic.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.4,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: i * 0.04,
+                  }}
+                >
+                  <TopicCard
+                    topic={topic}
+                    subjectName={subject?.name}
+                    canView={canView(topic)}
+                    watched={progressMap[topic.id]?.watched === true}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -168,16 +168,18 @@ export default function ChapterView() {
 
   if (loading) {
     return (
-      <div className="py-8">
-        <div className="space-y-3 animate-pulse">
-          <div className="h-4 w-64 rounded bg-ink/5" />
-          <div className="h-10 w-72 rounded bg-ink/5" />
-          <div className="h-5 w-96 rounded bg-ink/5" />
-        </div>
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <TopicCardSkeleton key={i} />
-          ))}
+      <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+        <div className="mx-auto max-w-6xl px-6 py-8">
+          <div className="space-y-3 animate-pulse">
+            <div className="h-4 w-64 rounded bg-stone-200" />
+            <div className="h-8 w-72 rounded bg-stone-200" />
+            <div className="h-4 w-96 rounded bg-stone-200" />
+          </div>
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <TopicCardSkeleton key={i} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -185,14 +187,14 @@ export default function ChapterView() {
 
   if (error || !chapter) {
     return (
-      <div className="rounded-3xl border border-border bg-surface p-12 text-center">
-        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/10 text-accent-warm">
+      <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
+        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-ink">
+        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
           Chapter not found
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+        <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
           This chapter may have been removed or the link is incorrect.
         </p>
         <Link to="/dashboard" className="mt-6 inline-block">
