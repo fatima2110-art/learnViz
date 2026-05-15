@@ -33,14 +33,29 @@ function NavItem({ item, onNavigate }) {
       to={item.to}
       end={item.end}
       onClick={onNavigate}
+      style={({ isActive }) => {
+        const claim = item.hashMatch ? false : isActive;
+        return {
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: '10px 14px',
+          borderRadius: '10px',
+          fontSize: '14px',
+          textDecoration: 'none',
+          transition: 'background .15s, color .15s',
+          background: claim ? '#F0EDFF' : 'transparent',
+          color: claim ? '#7B5EA7' : '#6B7280',
+          fontWeight: claim ? 600 : 500,
+          borderRight: claim ? '3px solid #A78BFA' : '3px solid transparent',
+        };
+      }}
       className={({ isActive }) => {
         const claim = item.hashMatch ? false : isActive;
         return cn(
-          'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-200',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white',
-          claim
-            ? 'bg-rose-50 text-rose-700 font-semibold'
-            : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900',
+          'group relative',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400',
+          !claim && 'hover:!bg-[#F9FAFB]',
         );
       }}
     >
@@ -48,13 +63,10 @@ function NavItem({ item, onNavigate }) {
         const claim = item.hashMatch ? false : isActive;
         return (
           <>
-            {claim && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 top-1.5 bottom-1.5 w-[3px] rounded-l bg-rose-500"
-              />
-            )}
-            <item.Icon className={cn('h-5 w-5 shrink-0', claim ? 'text-rose-600' : 'text-slate-400 group-hover:text-slate-700')} />
+            <item.Icon
+              className="h-5 w-5 shrink-0"
+              style={{ color: claim ? '#7B5EA7' : '#9CA3AF' }}
+            />
             <span>{item.label}</span>
           </>
         );
