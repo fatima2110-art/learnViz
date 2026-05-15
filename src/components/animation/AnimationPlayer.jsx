@@ -18,21 +18,17 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  // Incremented on Restart so templates fully remount and re-animate from step 0.
-  // NOT keyed on currentStep — templates handle their own per-step transitions.
   const [resetKey, setResetKey] = useState(0);
   const containerRef = useRef(null);
 
   const steps = animationJson?.steps ?? [];
   const totalSteps = steps.length;
 
-  // Interactive sliders: initialise from animation_json.interactive.params defaults.
   const interactiveParams = animationJson?.interactive?.params ?? [];
   const [paramValues, setParamValues] = useState(() =>
     Object.fromEntries((interactiveParams ?? []).map((p) => [p.id, p.default ?? 0])),
   );
 
-  // Reset slider state whenever a new animation_json arrives.
   useEffect(() => {
     setParamValues(
       Object.fromEntries((interactiveParams ?? []).map((p) => [p.id, p.default ?? 0])),
@@ -40,8 +36,6 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animationJson]);
 
-  // Auto-advance: schedules next step after current step's duration / speed.
-  // Cancelled automatically when currentStep, isPlaying, or speed changes.
   useEffect(() => {
     if (!isPlaying || totalSteps === 0) return;
     const step = steps[currentStep];
@@ -57,13 +51,11 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     return () => clearTimeout(id);
   }, [isPlaying, currentStep, playbackSpeed, steps, totalSteps, onComplete]);
 
-  // Reset to step 0 whenever a new animation is loaded.
   useEffect(() => {
     setCurrentStep(0);
     setIsPlaying(false);
   }, [animationJson]);
 
-  // Mirror the browser fullscreen state into local state.
   useEffect(() => {
     function onFsChange() {
       setIsFullscreen(!!document.fullscreenElement);
@@ -74,7 +66,6 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
 
   function togglePlay() {
     if (!isPlaying && currentStep >= totalSteps - 1) {
-      // Replay after completion
       setCurrentStep(0);
       setIsPlaying(true);
       onReplay?.();
@@ -100,22 +91,20 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     }
   }
 
-  const progress =
-    totalSteps <= 1 ? (totalSteps === 1 ? 100 : 0) : (currentStep / (totalSteps - 1)) * 100;
   const playState = isPlaying ? 'playing' : currentStep === 0 ? 'idle' : 'paused';
 
   // ── Empty state ─────────────────────────────────────────────────────────────
   if (!animationJson || totalSteps === 0) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-white shadow-card">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
             <Layers className="h-8 w-8" />
           </div>
-          <p className="font-display text-lg font-semibold tracking-tight text-stone-900">
+          <p className="font-display text-lg font-semibold tracking-tight text-slate-800">
             Animation coming soon for this topic
           </p>
-          <p className="max-w-xs text-sm text-stone-500">
+          <p className="max-w-xs text-sm text-slate-500">
             We're crafting an interactive animation for this concept. Check back soon.
           </p>
         </div>
@@ -127,7 +116,7 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
   return (
     <div
       ref={containerRef}
-      className="relative w-full select-none overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
+      className="relative w-full select-none overflow-hidden rounded-2xl bg-white shadow-card"
     >
       {/* Viewport with subtle dot-grid on white */}
       <div
@@ -157,14 +146,14 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
         </AnimatePresence>
       </div>
 
-      {/* Sliders strip — only when the animation declares interactive params. */}
+      {/* Sliders strip — only when the animation declares interactive params */}
       {interactiveParams.length > 0 && (
-        <div className="border-t border-stone-200 bg-white px-4 py-2.5 space-y-1.5">
+        <div className="bg-slate-50 border-t border-slate-200 px-4 py-2.5 space-y-1.5">
           {interactiveParams.map((p) => (
             <div key={p.id} className="flex items-center gap-3">
               <label
                 htmlFor={`anim-slider-${p.id}`}
-                className="w-32 shrink-0 text-xs font-medium text-stone-500"
+                className="w-32 shrink-0 text-xs font-medium text-slate-500"
               >
                 {p.label}
               </label>
@@ -180,7 +169,7 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
                 }
                 className="flex-1 accent-rose-500"
               />
-              <span className="w-14 shrink-0 text-right text-xs tabular-nums text-stone-900">
+              <span className="w-14 shrink-0 text-right text-xs tabular-nums text-slate-700">
                 {Number(paramValues[p.id] ?? p.default ?? 0).toFixed(
                   (p.step ?? 1) < 1 ? 1 : 0,
                 )}
@@ -191,16 +180,24 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
         </div>
       )}
 
-      {/* Controls bar with embedded clickable step-progress bar */}
-      <div className="flex items-center gap-3 border-t border-stone-200 bg-white px-4 py-3">
-        {/* Play / Pause */}
+      {/* Dark controls bar with embedded clickable step-progress bar */}
+      <div className="flex items-center gap-3 bg-slate-800 px-4 py-3">
+        {/* Play / Pause — with text */}
         <button
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? 'Pause' : 'Play'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white shadow-sm transition-colors hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-800"
         >
-          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {isPlaying ? (
+            <>
+              <Pause className="h-4 w-4" /> Pause
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4" /> Play
+            </>
+          )}
         </button>
 
         {/* Restart */}
@@ -208,12 +205,12 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
           type="button"
           onClick={restart}
           aria-label="Restart"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-300 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-700 text-slate-200 transition-colors hover:bg-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-800"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
 
-        {/* Clickable step-progress bar with dots */}
+        {/* Clickable step dots with connecting rail */}
         <div
           className="relative h-6 flex-1 cursor-pointer"
           onClick={(e) => {
@@ -228,12 +225,14 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
             setCurrentStep(target);
           }}
         >
-          {/* Track */}
-          <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-stone-200" />
-          {/* Fill */}
+          {/* Rail */}
+          <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-slate-700" />
+          {/* Filled portion */}
           <motion.div
-            className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-rose-500"
-            animate={{ width: `${progress}%` }}
+            className="absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-rose-400"
+            animate={{
+              width: totalSteps <= 1 ? '0%' : `${(currentStep / (totalSteps - 1)) * 100}%`,
+            }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
           />
           {/* Dots */}
@@ -258,10 +257,10 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
                   className={cn(
                     'block rounded-full transition-all',
                     isCurrent
-                      ? 'h-3.5 w-3.5 bg-rose-600 ring-2 ring-rose-100'
+                      ? 'h-3 w-3 bg-white scale-125 shadow-[0_0_0_2px_rgba(244,63,94,0.5)]'
                       : isPast
-                        ? 'h-2.5 w-2.5 bg-stone-300'
-                        : 'h-2.5 w-2.5 border-2 border-stone-300 bg-white',
+                        ? 'h-2.5 w-2.5 bg-rose-400'
+                        : 'h-2.5 w-2.5 bg-slate-600 hover:bg-slate-400',
                   )}
                 />
               </button>
@@ -270,12 +269,12 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
         </div>
 
         {/* Step counter */}
-        <span className="shrink-0 text-xs tabular-nums text-stone-500">
+        <span className="shrink-0 text-xs tabular-nums text-slate-400">
           Step {currentStep + 1} of {totalSteps}
         </span>
 
         {/* Speed pills */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 rounded-lg bg-slate-700/50 p-0.5">
           {SPEEDS.map((s) => (
             <button
               key={s.value}
@@ -283,10 +282,10 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
               onClick={() => setPlaybackSpeed(s.value)}
               aria-label={`Playback speed ${s.label}`}
               className={cn(
-                'rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-colors',
+                'rounded-md px-2 py-1 text-xs font-semibold tabular-nums transition-colors',
                 playbackSpeed === s.value
-                  ? 'bg-rose-100 text-rose-700'
-                  : 'bg-stone-100 text-stone-500 hover:text-stone-700',
+                  ? 'bg-rose-500 text-white shadow-sm'
+                  : 'text-slate-400 hover:bg-slate-600 hover:text-slate-200',
               )}
             >
               {s.label}
@@ -299,7 +298,7 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
           type="button"
           onClick={toggleFullscreen}
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-300 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-700 text-slate-200 transition-colors hover:bg-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-800"
         >
           {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>

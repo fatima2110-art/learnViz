@@ -1,17 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import {
-  ChevronRight,
-  BookOpen,
-  Calculator,
-  Sprout,
-  FlaskConical,
-  Atom,
-  Code2,
-  BookType,
-  AlertCircle,
-} from 'lucide-react';
+import { ChevronRight, BookOpen, AlertCircle } from 'lucide-react';
 import { getSubjectById } from '@/lib/queries/subjects';
 import { useChaptersBySubject } from '@/hooks/useChapters';
 import { useAuthStore } from '@/store/authStore';
@@ -19,43 +9,16 @@ import { useProgress } from '@/hooks/useProgress';
 import { getTopicIdsByChapters } from '@/lib/queries/progress';
 import { Button } from '@/components/ui/Button';
 import { ChapterCard, ChapterCardSkeleton } from '@/components/content/ChapterCard';
-import { getSubjectKey } from '@/components/content/SubjectCard';
-
-const SUBJECT_ICON = {
-  math: Calculator,
-  bio: Sprout,
-  chem: FlaskConical,
-  phys: Atom,
-  cs: Code2,
-  eng: BookType,
-};
-
-const HEADER_BG = {
-  math: 'bg-subject-math/[0.08]',
-  bio: 'bg-subject-bio/[0.08]',
-  chem: 'bg-subject-chem/[0.08]',
-  phys: 'bg-subject-phys/[0.08]',
-  cs: 'bg-subject-cs/[0.08]',
-  eng: 'bg-subject-eng/[0.08]',
-};
-
-const ICON_TINT = {
-  math: 'text-subject-math',
-  bio: 'text-subject-bio',
-  chem: 'text-subject-chem',
-  phys: 'text-subject-phys',
-  cs: 'text-subject-cs',
-  eng: 'text-subject-eng',
-};
+import { getSubjectTheme } from '@/components/content/SubjectCard';
 
 function Breadcrumb({ subjectName }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-stone-500">
-      <Link to="/dashboard" className="hover:text-stone-900 transition-colors">
+    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-white/80">
+      <Link to="/dashboard" className="hover:text-white transition-colors">
         Dashboard
       </Link>
       <ChevronRight className="h-3.5 w-3.5" />
-      <span className="text-stone-900">{subjectName}</span>
+      <span className="text-white font-medium">{subjectName}</span>
     </nav>
   );
 }
@@ -64,14 +27,10 @@ function SubjectViewInner({ subject }) {
   const { chapters, loading, error } = useChaptersBySubject(subject.id);
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const { progressMap } = useProgress();
-  const key = getSubjectKey(subject.name);
-  const Icon = SUBJECT_ICON[key] ?? Code2;
-  const headerBg = HEADER_BG[key] ?? HEADER_BG.cs;
-  const iconColor = ICON_TINT[key] ?? ICON_TINT.cs;
+  const theme = getSubjectTheme(subject.name);
 
   const totalChapters = chapters?.length ?? 0;
 
-  // Load topic IDs per chapter for progress computation
   const [topicsByChapter, setTopicsByChapter] = useState({});
 
   useEffect(() => {
@@ -87,7 +46,6 @@ function SubjectViewInner({ subject }) {
     });
   }, [chapters]);
 
-  // Derive watched count per chapter from progressMap
   const watchedByChapter = useMemo(() => {
     const result = {};
     Object.entries(topicsByChapter).forEach(([chapterId, topicIds]) => {
@@ -96,7 +54,6 @@ function SubjectViewInner({ subject }) {
     return result;
   }, [topicsByChapter, progressMap]);
 
-  // Overall progress across the subject (sum of watched / sum of total).
   const overallTotal = useMemo(
     () => Object.values(topicsByChapter).reduce((sum, arr) => sum + arr.length, 0),
     [topicsByChapter],
@@ -107,66 +64,78 @@ function SubjectViewInner({ subject }) {
   );
   const overallPct = overallTotal > 0 ? Math.round((overallWatched / overallTotal) * 100) : 0;
 
-  // Solid subject color for the overall progress bar fill.
-  const BAR_BG = {
-    math: 'bg-subject-math',
-    bio: 'bg-subject-bio',
-    chem: 'bg-subject-chem',
-    phys: 'bg-subject-phys',
-    cs: 'bg-subject-cs',
-    eng: 'bg-subject-eng',
-  };
-  const overallBarBg = BAR_BG[key] ?? BAR_BG.cs;
-
   return (
-    <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
-      {/* Header band */}
-      <header className={`px-6 pt-10 pb-8 ${headerBg}`}>
-        <div className="mx-auto max-w-4xl">
+    <div className="-mx-6 -my-8">
+      {/* Gradient banner header */}
+      <header
+        className="relative overflow-hidden px-6 pt-8 pb-12"
+        style={{ background: theme.gradient }}
+      >
+        {/* Faded emoji decoration */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -bottom-10 text-[14rem] leading-none opacity-15 select-none"
+        >
+          {theme.emoji}
+        </div>
+
+        <div className="relative mx-auto max-w-5xl">
           <Breadcrumb subjectName={subject.name} />
-          <div className="mt-5 flex items-center gap-4">
-            <div
-              aria-hidden="true"
-              className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm"
-            >
-              <Icon className={`h-7 w-7 ${iconColor}`} strokeWidth={1.75} />
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur text-3xl shadow-card"
+              >
+                {theme.emoji}
+              </span>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl drop-shadow-sm">
+                  {subject.name}
+                </h1>
+                <p className="mt-1 text-sm text-white/80">
+                  Class {subject.class_level} · Punjab Board ·{' '}
+                  {totalChapters} {totalChapters === 1 ? 'chapter' : 'chapters'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-                {subject.name}
-              </h1>
-              <p className="mt-1 text-sm text-stone-500">
-                Class {subject.class_level} · Punjab Board ·{' '}
-                {totalChapters} {totalChapters === 1 ? 'chapter' : 'chapters'}
-              </p>
-            </div>
+
+            {overallTotal > 0 && (
+              <div className="hidden sm:block text-right shrink-0">
+                <div className="font-display text-4xl font-bold text-white drop-shadow-sm tabular-nums">
+                  {overallPct}%
+                </div>
+                <p className="text-xs text-white/80 uppercase tracking-wider">complete</p>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-4xl px-6 py-8">
-        {/* Overall progress */}
+      <div className="mx-auto max-w-5xl px-6 py-8">
+        {/* Overall progress card */}
         {overallTotal > 0 && (
-          <div className="mb-8 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+          <div className="-mt-8 mb-8 rounded-2xl bg-white p-5 shadow-card">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-stone-700">
-                <span className="font-semibold text-stone-900">{overallWatched}</span> of{' '}
-                <span className="font-semibold text-stone-900">{overallTotal}</span> topics
-                completed
+              <p className="text-sm text-slate-700">
+                <span className="font-bold text-slate-900">{overallWatched}</span> of{' '}
+                <span className="font-bold text-slate-900">{overallTotal}</span> topics completed
               </p>
-              <span className="text-sm font-semibold tabular-nums text-stone-900">{overallPct}%</span>
+              <span className="text-sm font-bold tabular-nums" style={{ color: theme.solid }}>
+                {overallPct}%
+              </span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-stone-100">
+            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
-                className={`h-full ${overallBarBg} transition-[width] duration-500`}
-                style={{ width: `${overallPct}%` }}
+                className="h-full transition-[width] duration-500"
+                style={{ width: `${overallPct}%`, background: theme.gradient }}
               />
             </div>
           </div>
         )}
 
         {/* Chapters list */}
-        <h2 className="mb-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+        <h2 className="mb-4 font-display text-lg font-bold tracking-tight text-slate-800">
           Chapters
         </h2>
 
@@ -177,14 +146,14 @@ function SubjectViewInner({ subject }) {
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+          <div className="rounded-2xl bg-white p-8 text-center shadow-card">
             <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
               <AlertCircle className="h-6 w-6" />
             </div>
-            <p className="mt-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+            <p className="mt-4 font-display text-lg font-bold tracking-tight text-slate-800">
               We couldn't load the chapters
             </p>
-            <p className="mt-1 text-sm text-stone-500">Try refreshing the page.</p>
+            <p className="mt-1 text-sm text-slate-500">Try refreshing the page.</p>
             <Button
               variant="secondary"
               size="sm"
@@ -195,14 +164,14 @@ function SubjectViewInner({ subject }) {
             </Button>
           </div>
         ) : chapters.length === 0 ? (
-          <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
-            <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
+          <div className="rounded-2xl bg-white p-12 text-center shadow-card">
+            <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
               <BookOpen className="h-8 w-8" />
             </div>
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+            <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-800">
               Chapters coming soon for {subject.name}
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
               We're preparing the syllabus. Check back shortly.
             </p>
             {isAdmin && (
@@ -265,17 +234,17 @@ export default function SubjectView() {
 
   if (loading) {
     return (
-      <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
-        <div className="px-6 pt-10 pb-8 bg-stone-100 animate-pulse">
-          <div className="mx-auto max-w-4xl flex items-center gap-4">
-            <div className="h-14 w-14 shrink-0 rounded-2xl bg-stone-200" />
+      <div className="-mx-6 -my-8">
+        <div className="px-6 pt-8 pb-12 bg-slate-200 animate-pulse">
+          <div className="mx-auto max-w-5xl flex items-center gap-4">
+            <div className="h-14 w-14 shrink-0 rounded-2xl bg-slate-300" />
             <div className="flex-1 space-y-2">
-              <div className="h-7 w-48 rounded bg-stone-200" />
-              <div className="h-4 w-64 rounded bg-stone-200" />
+              <div className="h-7 w-48 rounded bg-slate-300" />
+              <div className="h-4 w-64 rounded bg-slate-300" />
             </div>
           </div>
         </div>
-        <section className="mx-auto max-w-4xl px-6 py-8 space-y-3">
+        <section className="mx-auto max-w-5xl px-6 py-8 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <ChapterCardSkeleton key={i} />
           ))}
@@ -286,14 +255,14 @@ export default function SubjectView() {
 
   if (error || !subject) {
     return (
-      <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
+      <div className="rounded-2xl bg-white p-12 text-center shadow-card">
         <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+        <h2 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-800">
           Subject not found
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
           This subject may have been removed or the link is incorrect.
         </p>
         <Link to="/dashboard" className="mt-6 inline-block">

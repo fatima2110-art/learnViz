@@ -4,6 +4,45 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Page backgrounds */
+  --bg-page: #F0F4FF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8F9FF;
+
+  /* Subject accent colors */
+  --chem-bg: #FFF3E0;
+  --chem-border: #FFB74D;
+  --chem-text: #E65100;
+  --chem-badge: #FF6F00;
+
+  --phys-bg: #E3F2FD;
+  --phys-border: #42A5F5;
+  --phys-text: #0D47A1;
+
+  --bio-bg: #E8F5E9;
+  --bio-border: #66BB6A;
+  --bio-text: #1B5E20;
+
+  --math-bg: #EDE7F6;
+  --math-border: #9575CD;
+  --math-text: #4527A0;
+
+  --cs-bg: #E0F7FA;
+  --cs-border: #26C6DA;
+  --cs-text: #006064;
+
+  --eng-bg: #FCE4EC;
+  --eng-border: #F48FB1;
+  --eng-text: #880E4F;
+
+  /* Shared */
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.08);
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --radius-card: 16px;
+  --radius-badge: 999px;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -11,7 +50,10 @@
   }
 
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply text-ink font-sans antialiased;
+    background: linear-gradient(135deg, #F0F4FF 0%, #EFF6FF 50%, #F5F3FF 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
     font-feature-settings: 'cv11', 'ss01', 'ss03', 'kern', 'liga', 'calt';
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -20,5 +62,14 @@
 
   ::selection {
     @apply bg-accent text-white;
+  }
+}
+
+@layer utilities {
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  .shadow-hover {
+    box-shadow: var(--shadow-hover);
   }
 }

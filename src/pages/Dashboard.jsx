@@ -24,33 +24,49 @@ function getGreeting() {
   return 'Good evening';
 }
 
-// Soft tinted accents for each stat (light theme palette).
-const STAT_TINT = {
-  rose: { bg: 'bg-rose-50', text: 'text-rose-600' },
-  blue: { bg: 'bg-blue-50', text: 'text-blue-600' },
-  emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600' },
-  amber: { bg: 'bg-amber-50', text: 'text-amber-600' },
+// Each stat card gets its own personality: left border, soft-tinted icon bubble.
+const STAT_THEMES = {
+  watched: {
+    border: 'border-l-blue-400',
+    iconBg: 'bg-blue-50',
+    iconText: 'text-blue-600',
+  },
+  time: {
+    border: 'border-l-green-400',
+    iconBg: 'bg-green-50',
+    iconText: 'text-green-600',
+  },
+  streak: {
+    border: 'border-l-orange-400',
+    iconBg: 'bg-orange-50',
+    iconText: 'text-orange-600',
+  },
+  completion: {
+    border: 'border-l-purple-400',
+    iconBg: 'bg-purple-50',
+    iconText: 'text-purple-600',
+  },
 };
 
-function StatCard({ Icon, label, value, suffix, tint, loading }) {
-  const t = STAT_TINT[tint] ?? STAT_TINT.rose;
+function StatCard({ Icon, label, value, suffix, themeKey, loading }) {
+  const t = STAT_THEMES[themeKey] ?? STAT_THEMES.watched;
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-      <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${t.bg} ${t.text}`}>
+    <div className={`rounded-2xl bg-white p-5 shadow-card border-l-4 ${t.border}`}>
+      <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${t.iconBg} ${t.iconText}`}>
         <Icon className="h-5 w-5" />
       </div>
       {loading ? (
         <div className="mt-4 animate-pulse space-y-2">
-          <div className="h-8 w-16 rounded bg-stone-200" />
-          <div className="h-4 w-24 rounded bg-stone-200" />
+          <div className="h-8 w-16 rounded bg-slate-200" />
+          <div className="h-4 w-24 rounded bg-slate-200" />
         </div>
       ) : (
         <>
-          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-stone-900">
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-800">
             {value}
-            <span className="text-base font-normal text-stone-400">{suffix}</span>
+            <span className="text-base font-normal text-slate-400">{suffix}</span>
           </p>
-          <p className="mt-1 text-sm text-stone-500">{label}</p>
+          <p className="mt-1 text-sm text-slate-500">{label}</p>
         </>
       )}
     </div>
@@ -59,10 +75,10 @@ function StatCard({ Icon, label, value, suffix, tint, loading }) {
 
 function StatsStrip({ watched, completionPct, loading }) {
   const stats = [
-    { key: 'watched', label: 'Topics watched', value: watched, suffix: '', Icon: PlayCircle, tint: 'blue' },
-    { key: 'time', label: 'Time spent', value: 0, suffix: ' hrs', Icon: Clock, tint: 'emerald' },
-    { key: 'streak', label: 'Current streak', value: 0, suffix: ' days', Icon: Flame, tint: 'rose' },
-    { key: 'completion', label: 'Completion', value: completionPct, suffix: '%', Icon: CheckCircle2, tint: 'amber' },
+    { key: 'watched', label: 'Topics watched', value: watched, suffix: '', Icon: PlayCircle, themeKey: 'watched' },
+    { key: 'time', label: 'Time spent', value: 0, suffix: ' hrs', Icon: Clock, themeKey: 'time' },
+    { key: 'streak', label: 'Current streak', value: 0, suffix: ' days', Icon: Flame, themeKey: 'streak' },
+    { key: 'completion', label: 'Completion', value: completionPct, suffix: '%', Icon: CheckCircle2, themeKey: 'completion' },
   ];
   return (
     <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -84,7 +100,7 @@ function YourSubjects({ subjects, subjectsLoading, bySubject, progressLoading })
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="mb-5 flex items-center gap-3"
       >
-        <h2 className="font-display text-xl font-semibold tracking-tight text-stone-900">
+        <h2 className="font-display text-xl font-bold tracking-tight text-slate-800">
           Your Subjects
         </h2>
         {classLevel && (
@@ -101,14 +117,14 @@ function YourSubjects({ subjects, subjectsLoading, bySubject, progressLoading })
           ))}
         </div>
       ) : subjects.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center shadow-sm">
+        <div className="rounded-2xl bg-white p-12 text-center shadow-card">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
             <BookOpen className="h-7 w-7" />
           </div>
-          <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+          <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-800">
             Your subjects are being prepared
           </h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
             Check back soon — we're loading the syllabus for your class.
           </p>
         </div>
@@ -165,7 +181,6 @@ export default function Dashboard() {
         return;
       }
 
-      // build subject → chapters count for card subtitle
       const chaptersBySubject = {};
       chapters.forEach((c) => {
         chaptersBySubject[c.subject_id] = (chaptersBySubject[c.subject_id] ?? 0) + 1;
@@ -189,7 +204,6 @@ export default function Dashboard() {
     return () => { cancelled = true; };
   }, [subjects]);
 
-  // Derived: per-subject { total, watched, chapterCount }
   const bySubject = useMemo(() => {
     if (!topology) return {};
     const result = {};
@@ -225,10 +239,10 @@ export default function Dashboard() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h1 className="font-display text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">
           {greeting}, {firstName} <span aria-hidden="true">👋</span>
         </h1>
-        <p className="mt-2 text-base text-stone-500">Pick up where you left off.</p>
+        <p className="mt-2 text-base text-slate-500">Ready to learn something new today?</p>
       </motion.header>
 
       <StatsStrip

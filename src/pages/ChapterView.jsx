@@ -53,7 +53,7 @@ function ChapterViewInner({ chapter }) {
   const pillClass = SUBJECT_PILL[subjectKey] ?? SUBJECT_PILL.cs;
 
   return (
-    <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+    <div className="-mx-6 -my-8">
       <div className="mx-auto max-w-6xl px-6 py-8 space-y-8">
         {/* Header */}
         <header>
@@ -168,7 +168,7 @@ export default function ChapterView() {
 
   if (loading) {
     return (
-      <div className="-mx-6 -my-8 bg-stone-50 min-h-[calc(100vh-4rem)]">
+      <div className="-mx-6 -my-8">
         <div className="mx-auto max-w-6xl px-6 py-8">
           <div className="space-y-3 animate-pulse">
             <div className="h-4 w-64 rounded bg-stone-200" />
