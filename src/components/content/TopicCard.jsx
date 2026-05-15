@@ -18,8 +18,8 @@ import {
   Code2,
   BookType,
   PlayCircle,
+  Sparkles,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
 import { getSubjectKey } from '@/components/content/SubjectCard';
 
 const SUBJECT_ICON = {
@@ -32,24 +32,24 @@ const SUBJECT_ICON = {
 };
 
 const THUMB_GRADIENT = {
-  math: 'from-subject-math/25 to-subject-math/[0.05]',
-  bio: 'from-subject-bio/25 to-subject-bio/[0.05]',
-  chem: 'from-subject-chem/25 to-subject-chem/[0.05]',
-  phys: 'from-subject-phys/25 to-subject-phys/[0.05]',
-  cs: 'from-subject-cs/25 to-subject-cs/[0.05]',
-  eng: 'from-subject-eng/25 to-subject-eng/[0.05]',
+  math: 'from-blue-100 to-blue-50',
+  bio: 'from-emerald-100 to-emerald-50',
+  chem: 'from-rose-100 to-rose-50',
+  phys: 'from-violet-100 to-violet-50',
+  cs: 'from-slate-100 to-slate-50',
+  eng: 'from-amber-100 to-amber-50',
 };
 
 const ICON_TINT = {
-  math: 'text-subject-math',
-  bio: 'text-subject-bio',
-  chem: 'text-subject-chem',
-  phys: 'text-subject-phys',
-  cs: 'text-subject-cs',
-  eng: 'text-subject-eng',
+  math: 'text-blue-500',
+  bio: 'text-emerald-500',
+  chem: 'text-rose-500',
+  phys: 'text-violet-500',
+  cs: 'text-slate-500',
+  eng: 'text-amber-500',
 };
 
-const MAX_TILT = 4;
+const MAX_TILT = 3;
 
 function formatDuration(secs) {
   if (!secs || secs <= 0) return '— min';
@@ -94,6 +94,9 @@ export function TopicCard({
   const iconColor = ICON_TINT[key] ?? ICON_TINT.cs;
 
   const locked = topic.is_premium && !canView;
+  const hasAnimation = !!topic.animation_json?.type
+    && Array.isArray(topic.animation_json?.steps)
+    && topic.animation_json.steps.length > 0;
 
   return (
     <motion.div
@@ -109,7 +112,7 @@ export function TopicCard({
     >
       <Link
         to={`/topic/${topic.id}`}
-        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-soft transition-shadow duration-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
       >
         {/* Thumbnail */}
         <div className="relative aspect-video overflow-hidden">
@@ -123,35 +126,45 @@ export function TopicCard({
             <div
               className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${gradient} transition-transform duration-300 group-hover:scale-[1.02]`}
             >
-              <Icon className={`h-12 w-12 ${iconColor} opacity-50`} strokeWidth={1.4} />
+              <Icon className={`h-12 w-12 ${iconColor} opacity-60`} strokeWidth={1.4} />
             </div>
           )}
 
           {locked && (
             <>
-              <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" />
+              <div className="absolute inset-0 bg-stone-900/30 backdrop-blur-[2px]" />
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface/95 text-ink shadow-soft">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-stone-700 shadow-md">
                   <Lock className="h-5 w-5" />
                 </span>
               </div>
             </>
           )}
 
+          {/* Premium badge top-right (preserved) */}
           {topic.is_premium && (
-            <span className="absolute right-3 top-3">
-              <Badge variant="premium">Premium</Badge>
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 border border-amber-200 shadow-sm">
+              <Sparkles className="h-3 w-3" /> Premium
             </span>
           )}
 
+          {/* Animation chip top-right (when not premium — premium takes precedence) */}
+          {!topic.is_premium && hasAnimation && (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-semibold text-rose-700 shadow-sm border border-rose-200">
+              🎬 Animated
+            </span>
+          )}
+
+          {/* Watched checkmark — top-left */}
           {!locked && watched && (
-            <span className="absolute left-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface/95 text-premium shadow-soft">
+            <span className="absolute left-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-green-600 shadow-sm border border-green-200">
               <CheckCircle2 className="h-4 w-4" />
             </span>
           )}
 
+          {/* Hover play affordance */}
           {!locked && !watched && variant === 'default' && (
-            <span className="absolute left-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface/95 text-ink shadow-soft opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            <span className="absolute left-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-md opacity-0 transition-opacity duration-200 group-hover:opacity-100">
               <PlayCircle className="h-5 w-5" />
             </span>
           )}
@@ -159,15 +172,15 @@ export function TopicCard({
 
         {/* Body */}
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="font-display text-lg font-semibold tracking-tight text-ink leading-snug line-clamp-2">
+          <h3 className="font-display text-base font-semibold tracking-tight text-stone-900 leading-snug line-clamp-2">
             {topic.title}
           </h3>
           {topic.title_ur && (
-            <p className="mt-0.5 font-urdu text-sm text-ink-muted line-clamp-1" dir="rtl">
+            <p className="mt-0.5 font-urdu text-sm text-stone-500 line-clamp-1" dir="rtl">
               {topic.title_ur}
             </p>
           )}
-          <div className="mt-auto flex items-center justify-between pt-4 text-xs text-ink-muted">
+          <div className="mt-auto flex items-center justify-between pt-4 text-xs text-stone-500">
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               {formatDuration(topic.duration_secs)}
@@ -175,11 +188,16 @@ export function TopicCard({
             <span className="inline-flex items-center gap-1.5">
               {watched && !locked && (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-premium" />
-                  <span className="text-premium">Watched</span>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                  <span className="text-green-700 font-medium">Watched</span>
                 </>
               )}
-              {locked && <Lock className="h-3.5 w-3.5" />}
+              {locked && (
+                <>
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Locked</span>
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -190,14 +208,14 @@ export function TopicCard({
 
 export function TopicCardSkeleton() {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface animate-pulse">
-      <div className="aspect-video bg-ink/5" />
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm animate-pulse">
+      <div className="aspect-video bg-stone-100" />
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="h-5 w-3/4 rounded bg-ink/5" />
-        <div className="h-4 w-1/2 rounded bg-ink/5" />
+        <div className="h-5 w-3/4 rounded bg-stone-200" />
+        <div className="h-4 w-1/2 rounded bg-stone-200" />
         <div className="mt-auto flex items-center justify-between pt-4">
-          <div className="h-3 w-12 rounded bg-ink/5" />
-          <div className="h-3 w-16 rounded bg-ink/5" />
+          <div className="h-3 w-12 rounded bg-stone-200" />
+          <div className="h-3 w-16 rounded bg-stone-200" />
         </div>
       </div>
     </div>

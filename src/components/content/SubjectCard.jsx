@@ -7,8 +7,8 @@ import {
   Atom,
   Code2,
   BookType,
-  ArrowRight,
   BookOpen,
+  Layers,
 } from 'lucide-react';
 
 /* Subject-name → semantic key (used by ChapterCard / TopicCard for icon + tint
@@ -33,151 +33,143 @@ const SUBJECT_ICON = {
   eng: BookType,
 };
 
-const FALLBACK_HEX = '#3B5BDB'; // accent
+// Soft tinted backgrounds for the 40×40 icon bubble.
+const ICON_TINT = {
+  math: 'bg-blue-100 text-blue-700',
+  bio: 'bg-emerald-100 text-emerald-700',
+  chem: 'bg-rose-100 text-rose-700',
+  phys: 'bg-violet-100 text-violet-700',
+  cs: 'bg-slate-100 text-slate-700',
+  eng: 'bg-amber-100 text-amber-700',
+};
+
+// Solid subject color for the bottom-edge progress bar.
+const PROGRESS_BAR = {
+  math: 'bg-subject-math',
+  bio: 'bg-subject-bio',
+  chem: 'bg-subject-chem',
+  phys: 'bg-subject-phys',
+  cs: 'bg-subject-cs',
+  eng: 'bg-subject-eng',
+};
 
 export function getSubjectKey(name) {
   return SUBJECT_KEY[name] ?? 'cs';
 }
-
-/* Convert "#RRGGBB" → "rgba(r, g, b, a)". Tolerates short hex and bad input. */
-function hexToRgba(hex, alpha) {
-  const cleaned = (hex ?? '').replace('#', '').trim();
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (cleaned.length === 6) {
-    r = parseInt(cleaned.slice(0, 2), 16);
-    g = parseInt(cleaned.slice(2, 4), 16);
-    b = parseInt(cleaned.slice(4, 6), 16);
-  } else if (cleaned.length === 3) {
-    r = parseInt(cleaned[0] + cleaned[0], 16);
-    g = parseInt(cleaned[1] + cleaned[1], 16);
-    b = parseInt(cleaned[2] + cleaned[2], 16);
-  }
-  if ([r, g, b].some(Number.isNaN)) return `rgba(59, 91, 219, ${alpha})`;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-/* Animate the Link itself — no wrapper motion.div. This avoids the variant-
-   resolution edge case that left cards stuck at opacity:0, and it lets us
-   `whileHover` the background tint smoothly via framer instead of a Tailwind
-   hover: class swap. */
-const MotionLink = motion.create(Link);
 
 export function SubjectCard({
   subject,
   index = 0,
   progressPercent = 0,
   chapterCount = 0,
+  topicCount = 0,
+  animationCount = 0,
 }) {
   const key = getSubjectKey(subject.name);
   const Icon = SUBJECT_ICON[key] ?? Code2;
-  const hex = subject.color_hex || FALLBACK_HEX;
-  const bgIdle = hexToRgba(hex, 0.08);
-  const bgHover = hexToRgba(hex, 0.16);
+  const iconTint = ICON_TINT[key] ?? ICON_TINT.cs;
+  const barBg = PROGRESS_BAR[key] ?? PROGRESS_BAR.cs;
   const pct = Math.max(0, Math.min(100, progressPercent));
 
   return (
-    <MotionLink
-      to={`/subject/${subject.id}`}
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.5,
+        duration: 0.45,
         ease: [0.22, 1, 0.36, 1],
-        delay: index * 0.06,
+        delay: index * 0.05,
       }}
-      whileHover={{
-        y: -4,
-        backgroundColor: bgHover,
-        transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
-      }}
-      whileTap={{ scale: 0.985 }}
-      style={{ backgroundColor: bgIdle }}
-      className="group relative flex aspect-square w-full flex-col overflow-hidden rounded-2xl border border-border p-6 shadow-soft transition-shadow duration-200 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
-      {/* Top — icon */}
-      <motion.div
-        whileHover={{ rotate: -4, scale: 1.1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-        className="inline-flex h-12 w-12 items-center justify-center rounded-xl"
-        style={{ backgroundColor: hexToRgba(hex, 0.15), color: hex }}
+      <Link
+        to={`/subject/${subject.id}`}
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
       >
-        <Icon className="h-7 w-7" strokeWidth={1.6} />
-      </motion.div>
-
-      {/* Middle — title + urdu + description (description visible at sm+ to
-          avoid cramping inside aspect-square at the smallest grid widths). */}
-      <div className="mt-auto">
-        <h3 className="font-display text-2xl font-semibold tracking-tight text-ink leading-tight">
-          {subject.name}
-        </h3>
-        {subject.name_ur && (
-          <p className="mt-1 font-urdu text-base text-ink-muted" dir="rtl">
-            {subject.name_ur}
-          </p>
-        )}
-        {subject.description && (
-          <p className="mt-2 hidden text-sm text-ink-muted line-clamp-2 sm:block">
-            {subject.description}
-          </p>
-        )}
-
-        {/* Bottom — progress bar */}
-        <div className="mt-4">
-          <div
-            className="relative h-1.5 w-full overflow-hidden rounded-full bg-ink/10"
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`${subject.name} progress`}
-          >
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{
-                duration: 0.8,
-                ease: [0.22, 1, 0.36, 1],
-                delay: index * 0.06 + 0.25,
-              }}
-              className="absolute inset-y-0 left-0 rounded-full"
-              style={{ backgroundColor: hex }}
-            />
+        <div className="p-5 pb-6">
+          {/* Top row — icon + name + chapter count */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconTint}`}>
+                <Icon className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <h3 className="font-display text-lg font-semibold tracking-tight text-stone-900 truncate">
+                {subject.name}
+              </h3>
+            </div>
+            {chapterCount > 0 && (
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
+                <BookOpen className="h-3 w-3" />
+                {chapterCount}
+              </span>
+            )}
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1">
-              <BookOpen className="h-3 w-3" />
-              {chapterCount} {chapterCount === 1 ? 'chapter' : 'chapters'}
-            </span>
-            <span>{pct}%</span>
+
+          {/* Description */}
+          {subject.description ? (
+            <p className="mt-3 text-sm text-stone-500 line-clamp-2 leading-relaxed">
+              {subject.description}
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-stone-400 italic">
+              Class {subject.class_level} curriculum
+            </p>
+          )}
+
+          {/* Bottom chips */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {topicCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-700 border border-stone-200">
+                <Layers className="h-3 w-3" />
+                {topicCount} {topicCount === 1 ? 'topic' : 'topics'}
+              </span>
+            )}
+            {animationCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 border border-rose-200">
+                🎬 {animationCount} {animationCount === 1 ? 'animation' : 'animations'}
+              </span>
+            )}
+            <span className="ml-auto text-xs font-medium tabular-nums text-stone-400">{pct}%</span>
           </div>
         </div>
-      </div>
 
-      {/* Hover affordance — slides in from the right. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-5 right-5 inline-flex translate-x-2 items-center gap-1.5 text-sm font-medium text-ink opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-      >
-        Explore <ArrowRight className="h-4 w-4" />
-      </span>
-    </MotionLink>
+        {/* Bottom-edge progress bar */}
+        <div
+          className="h-1 w-full bg-stone-100"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${subject.name} progress`}
+        >
+          <div
+            className={`h-full ${barBg} transition-[width] duration-500`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </Link>
+    </motion.div>
   );
 }
 
 export function SubjectCardSkeleton() {
   return (
-    <div className="flex aspect-square w-full flex-col rounded-2xl border border-border bg-surface p-6 animate-pulse">
-      <div className="h-12 w-12 rounded-xl bg-ink/5" />
-      <div className="mt-auto">
-        <div className="h-7 w-40 rounded bg-ink/5" />
-        <div className="mt-2 h-4 w-24 rounded bg-ink/5" />
-        <div className="mt-3 h-3 w-full rounded bg-ink/5" />
-        <div className="mt-1 h-3 w-3/4 rounded bg-ink/5" />
-        <div className="mt-4 h-1.5 w-full rounded-full bg-ink/5" />
-        <div className="mt-2 h-3 w-20 rounded bg-ink/5" />
+    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div className="p-5 pb-6 animate-pulse">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="h-10 w-10 shrink-0 rounded-full bg-stone-200" />
+            <div className="h-5 w-32 rounded bg-stone-200" />
+          </div>
+          <div className="h-6 w-12 rounded-full bg-stone-200" />
+        </div>
+        <div className="mt-3 h-4 w-full rounded bg-stone-200" />
+        <div className="mt-1 h-4 w-3/4 rounded bg-stone-200" />
+        <div className="mt-4 flex gap-2">
+          <div className="h-6 w-20 rounded-full bg-stone-200" />
+          <div className="h-6 w-24 rounded-full bg-stone-200" />
+        </div>
       </div>
+      <div className="h-1 w-full bg-stone-100" />
     </div>
   );
 }
