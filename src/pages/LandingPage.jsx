@@ -454,7 +454,194 @@ function Features() {
 }
 
 /* ────────────────────────────────────────────────────────────
- * D — How it works
+ * D — Stats strip (replaces "How it works")
+ * ──────────────────────────────────────────────────────────── */
+
+const LANDING_STATS = [
+  { num: '150+', label: 'Animated topics' },
+  { num: '13', label: 'Chemistry chapters' },
+  { num: '9', label: 'Physics chapters' },
+  { num: '100%', label: 'PTB aligned' },
+];
+
+function StatsStrip() {
+  return (
+    <div
+      style={{
+        background: '#EDE4FF',
+        borderRadius: '20px',
+        padding: '32px 40px',
+        margin: '40px 0',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+        gap: '24px',
+        textAlign: 'center',
+      }}
+    >
+      {LANDING_STATS.map((s) => (
+        <div key={s.label}>
+          <div
+            style={{
+              fontSize: '32px',
+              fontWeight: 800,
+              color: '#5B3FA0',
+              lineHeight: 1,
+              marginBottom: '6px',
+            }}
+          >
+            {s.num}
+          </div>
+          <div style={{ fontSize: '13px', color: '#7B5EA7', fontWeight: 600 }}>{s.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+ * E — Subject preview cards (replaces inline Pricing + old SubjectsPreview)
+ * ──────────────────────────────────────────────────────────── */
+
+const LANDING_SUBJECTS = [
+  {
+    emoji: '⚗️',
+    name: 'Chemistry',
+    topics: '82 topics',
+    color: '#5B3FA0',
+    bg: '#F0EDFF',
+    border: '#DDD0FF',
+    items: ['Atomic Structure', 'Chemical Bonding', 'Acids & Bases', 'Electrochemistry'],
+  },
+  {
+    emoji: '⚛️',
+    name: 'Physics',
+    topics: '68 topics',
+    color: '#A04030',
+    bg: '#FFF0EC',
+    border: '#FFD4BC',
+    items: ['Kinematics', "Newton's Laws", 'Magnetism', 'Thermal Properties'],
+  },
+  {
+    emoji: '🌿',
+    name: 'Biology',
+    topics: 'Coming soon',
+    color: '#276649',
+    bg: '#EDFFF5',
+    border: '#B8EDCF',
+    items: ['Cell Biology', 'Tissues', 'Life Systems', 'Biodiversity'],
+  },
+  {
+    emoji: '📐',
+    name: 'Mathematics',
+    topics: 'Coming soon',
+    color: '#2A5A8A',
+    bg: '#EBF4FF',
+    border: '#C0DCFF',
+    items: ['Algebra', 'Geometry', 'Trigonometry', 'Statistics'],
+  },
+];
+
+function SubjectPreviewCards() {
+  return (
+    <div style={{ margin: '48px 0' }}>
+      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+        <div
+          style={{
+            display: 'inline-block',
+            background: '#EDE4FF',
+            color: '#5B3FA0',
+            fontSize: '12px',
+            fontWeight: 700,
+            padding: '6px 16px',
+            borderRadius: '999px',
+            marginBottom: '12px',
+            textTransform: 'uppercase',
+            letterSpacing: '0.07em',
+          }}
+        >
+          What you will learn
+        </div>
+        <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#1E1A3C', marginBottom: '10px' }}>
+          Every concept, visualized
+        </h2>
+        <p style={{ fontSize: '15px', color: '#6B7280', maxWidth: '480px', margin: '0 auto' }}>
+          PTB Class 9 curriculum covered with interactive animations you can control.
+        </p>
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '14px',
+        }}
+      >
+        {LANDING_SUBJECTS.map((s) => (
+          <div
+            key={s.name}
+            style={{
+              background: s.bg,
+              border: `1.5px solid ${s.border}`,
+              borderRadius: '18px',
+              padding: '20px',
+            }}
+          >
+            <div style={{ fontSize: '32px', marginBottom: '10px' }}>{s.emoji}</div>
+            <div
+              style={{
+                fontWeight: 800,
+                color: s.color,
+                fontSize: '16px',
+                marginBottom: '2px',
+              }}
+            >
+              {s.name}
+            </div>
+            <div
+              style={{
+                fontSize: '11px',
+                fontWeight: 600,
+                color: s.color,
+                opacity: 0.7,
+                marginBottom: '12px',
+              }}
+            >
+              {s.topics}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {s.items.map((item) => (
+                <div
+                  key={item}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '12px',
+                    color: s.color,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '5px',
+                      height: '5px',
+                      borderRadius: '50%',
+                      background: s.color,
+                      flexShrink: 0,
+                    }}
+                  />
+                  {item}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+ * D — How it works (REMOVED — kept const for legacy refs)
  * ──────────────────────────────────────────────────────────── */
 
 const STEPS = [
@@ -852,14 +1039,17 @@ export default function LandingPage() {
   return (
     <>
       <Hero />
+      <div className="mx-auto max-w-6xl px-6">
+        <StatsStrip />
+      </div>
       <SocialProof />
       <div className="mx-auto max-w-6xl px-6">
         <DemoSection />
       </div>
       <Features />
-      <HowItWorks />
-      <SubjectsPreview />
-      <Pricing />
+      <div className="mx-auto max-w-6xl px-6">
+        <SubjectPreviewCards />
+      </div>
       <PullQuote />
       <FinalCTA />
     </>

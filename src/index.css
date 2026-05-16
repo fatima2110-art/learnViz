@@ -51,7 +51,8 @@
 
   body {
     @apply text-ink font-sans antialiased;
-    background: #F8F7FF;
+    background: linear-gradient(160deg, #EDE4FF 0%, #E8F0FF 40%, #E4FFF4 100%);
+    background-attachment: fixed;
     min-height: 100vh;
     font-feature-settings: 'cv11', 'ss01', 'ss03', 'kern', 'liga', 'calt';
     text-rendering: optimizeLegibility;

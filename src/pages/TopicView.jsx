@@ -11,10 +11,10 @@ import { toast } from '@/store/toastStore';
 import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 
 const SUBJECT_STYLE = {
-  chemistry:   { bg:'#F5F0FF', border:'#DDD0FF', text:'#5B3FA0', badgeBg:'#DDD0FF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️' },
-  physics:     { bg:'#FFF5F0', border:'#FFD8C8', text:'#A04030', badgeBg:'#FFD8C8', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️' },
-  biology:     { bg:'#E8F8F0', border:'#B8EDCF', text:'#276649', badgeBg:'#B8EDCF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿' },
-  mathematics: { bg:'#F0F8FF', border:'#C0DCFF', text:'#2A5A8A', badgeBg:'#C0DCFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐' },
+  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️' },
+  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️' },
+  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿' },
+  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐' },
 };
 
 function getStyle(name = '') {
@@ -23,7 +23,7 @@ function getStyle(name = '') {
   if (k.includes('phys')) return SUBJECT_STYLE.physics;
   if (k.includes('bio'))  return SUBJECT_STYLE.biology;
   if (k.includes('math')) return SUBJECT_STYLE.mathematics;
-  return { bg:'#F5F0FF', border:'#DDD0FF', text:'#5B3FA0', badgeBg:'#DDD0FF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'📚' };
+  return { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'📚' };
 }
 
 const KP_COLORS = [

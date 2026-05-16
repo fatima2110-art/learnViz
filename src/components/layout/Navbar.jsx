@@ -9,6 +9,7 @@ import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
 
 const NAV_LINKS = [
+  { to: '/', label: 'Home' },
   { to: '/subjects', label: 'Subjects' },
   { to: '/pricing', label: 'Pricing' },
   { to: '/about', label: 'About' },

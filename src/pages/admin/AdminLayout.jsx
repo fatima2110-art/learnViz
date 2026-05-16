@@ -171,7 +171,7 @@ function AdminSidebar() {
 
 export default function AdminLayout() {
   return (
-    <div className="h-screen overflow-hidden flex" style={{ background: '#F8F7FF' }}>
+    <div className="h-screen overflow-hidden flex" style={{ background: '#F2EDFF' }}>
       <div className="hidden lg:block shrink-0 h-full">
         <AdminSidebar />
       </div>

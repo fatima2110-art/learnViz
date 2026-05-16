@@ -10,10 +10,10 @@ import { getTopicIdsByChapters } from '@/lib/queries/progress';
 const HIDDEN = ['english', 'computer science', 'cs', 'urdu'];
 
 const SUBJECT_STYLE = {
-  chemistry:   { bg:'#F5F0FF', border:'#DDD0FF', text:'#5B3FA0', badgeBg:'#DDD0FF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️', desc:'Atoms, bonds & reactions' },
-  physics:     { bg:'#FFF5F0', border:'#FFD8C8', text:'#A04030', badgeBg:'#FFD8C8', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️', desc:'Motion, forces & energy' },
-  biology:     { bg:'#E8F8F0', border:'#B8EDCF', text:'#276649', badgeBg:'#B8EDCF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿', desc:'Cells, tissues & life' },
-  mathematics: { bg:'#F0F8FF', border:'#C0DCFF', text:'#2A5A8A', badgeBg:'#C0DCFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐', desc:'Algebra & geometry' },
+  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️', desc:'Atoms, bonds & reactions' },
+  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️', desc:'Motion, forces & energy' },
+  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿', desc:'Cells, tissues & life' },
+  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐', desc:'Algebra & geometry' },
 };
 
 function getStyle(name = '') {
@@ -124,10 +124,10 @@ export default function Dashboard() {
   const firstName = profile?.full_name?.split(' ')[0] || 'Student';
 
   const stats = [
-    { icon: '🎬', label: 'Topics Watched', value: watchedCount ?? 0, bg: '#F0EDFF', border: '#D8D0FF', color: '#7B5EA7' },
-    { icon: '⏱️', label: 'Time Spent',     value: '0h',              bg: '#FFF5F0', border: '#FFD8C8', color: '#C06080' },
-    { icon: '🔥', label: 'Day Streak',     value: '0',               bg: '#E8F8F0', border: '#B8EDCF', color: '#3A9E6E' },
-    { icon: '✅', label: 'Completion',     value: `${pct ?? 0}%`,    bg: '#F0F8FF', border: '#C0DCFF', color: '#4A90C4' },
+    { icon: '🎬', label: 'Topics Watched', value: watchedCount ?? 0, bg: '#E8DAFF', border: '#C4AFFF', color: '#7B5EA7' },
+    { icon: '⏱️', label: 'Time Spent',     value: '0h',              bg: '#FFE4D8', border: '#FFBB99', color: '#C06080' },
+    { icon: '🔥', label: 'Day Streak',     value: '0',               bg: '#D4FFEC', border: '#88DDAF', color: '#3A9E6E' },
+    { icon: '✅', label: 'Completion',     value: `${pct ?? 0}%`,    bg: '#D4E8FF', border: '#99CAFF', color: '#4A90C4' },
   ];
 
   const loading = subjectsLoading || progressLoading || topologyLoading;
