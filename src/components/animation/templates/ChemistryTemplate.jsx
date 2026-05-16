@@ -561,224 +561,777 @@ function renderDiffusion(_step, _data, paramValues, currentStep) {
 }
 
 // =============================================================================
-// ATOMIC MODELS
+// ATOMIC MODELS — match PTB Class 9 Chemistry book diagrams
 // =============================================================================
 
-function renderDaltonModel(_step, _data, _params, _currentStep) {
-  return (
-    <>
-      <motion.circle
-        cx={300} cy={210} r={90}
-        fill="#94A3B8"
-        animate={{ r: [88, 94, 88] }}
-        transition={{ duration: 1.8, repeat: Infinity }}
-      />
-      <text x="300" y="215" textAnchor="middle" fontSize="16" fontWeight="700" fill="#FFFFFF">Atom</text>
-      <text x="300" y="335" textAnchor="middle" fontSize="13" fontWeight="600" fill="#1E293B">Indivisible solid sphere</text>
-      <text x="300" y="355" textAnchor="middle" fontSize="11" fill="#6B6B72">Dalton (1808)</text>
-    </>
-  );
-}
+const ATOM_TRANS = { duration: 0.8, ease: EASE };
 
-function renderThomsonModel(_step, _data, _params, _currentStep) {
-  // Large positive cloud + embedded electrons drifting.
-  const electrons = [...Array(8)].map((_, i) => ({
-    id: i, angle: (i / 8) * Math.PI * 2, r: 50 + (i % 3) * 12,
-  }));
-  return (
-    <>
-      <circle cx={300} cy={210} r={110} fill="#FBBF24" fillOpacity={0.35} stroke="#F59E0B" strokeWidth={1.5} />
-      {electrons.map((e) => (
-        <motion.circle
-          key={`tm-e-${e.id}`}
-          r={7}
-          fill="#1E40AF"
-          animate={{
-            cx: 300 + Math.cos(e.angle) * e.r,
-            cy: 210 + Math.sin(e.angle) * e.r,
-          }}
-          transition={{ duration: 2 + (e.id % 3), repeat: Infinity, repeatType: 'reverse' }}
-        />
-      ))}
-      <text x="300" y="345" textAnchor="middle" fontSize="13" fontWeight="600" fill="#1E293B">Plum-pudding atom</text>
-      <text x="300" y="362" textAnchor="middle" fontSize="11" fill="#6B6B72">Electrons (blue) in a diffuse positive cloud (yellow)</text>
-    </>
-  );
-}
+// Bohr-model element data: shells follow 2-8-8-2 for first 20 elements.
+const BOHR_ELEMENTS = [
+  { Z: 1,  sym: 'H',  N: 0,  shells: [1] },
+  { Z: 6,  sym: 'C',  N: 6,  shells: [2, 4] },
+  { Z: 8,  sym: 'O',  N: 8,  shells: [2, 6] },
+  { Z: 11, sym: 'Na', N: 12, shells: [2, 8, 1] },
+  { Z: 17, sym: 'Cl', N: 18, shells: [2, 8, 7] },
+  { Z: 20, sym: 'Ca', N: 20, shells: [2, 8, 8, 2] },
+];
 
-function renderRutherfordModel(_step, _data, _params, currentStep) {
-  // Gold foil right side; alpha particles fly in from left.
-  return (
-    <>
-      <rect x="380" y="60" width="20" height="300" fill="#FCD34D" stroke="#D97706" strokeWidth={1.5} />
-      <text x="440" y="50" fontSize="12" fill="#92400E">Gold foil</text>
-      {/* Nucleus (tiny) */}
-      <circle cx={390} cy={210} r={5} fill="#7C2D12" />
-      {currentStep >= 1 && <text x="400" y="200" fontSize="10" fill="#7C2D12">nucleus</text>}
-      {/* Alpha particles */}
-      {[
-        { y: 150, deflect: 0 },
-        { y: 200, deflect: 0 },
-        { y: 220, deflect: -40 },
-        { y: 260, deflect: 0 },
-        { y: 210, deflect: 'back' },
-      ].map((p, i) => {
-        const isBack = p.deflect === 'back';
-        const isDef = p.deflect !== 0 && p.deflect !== 'back';
-        return (
-          <motion.circle
-            key={`alpha-${i}`}
-            r={4}
-            fill="#DC2626"
-            initial={{ cx: 60, cy: p.y, opacity: 1 }}
-            animate={
-              isBack
-                ? { cx: 60, cy: p.y - 20, opacity: [1, 1, 0] }
-                : isDef
-                ? { cx: 540, cy: p.y + p.deflect, opacity: [1, 1, 0] }
-                : { cx: 540, cy: p.y, opacity: [1, 1, 0] }
-            }
-            transition={{ duration: 2.4, delay: i * 0.4, repeat: Infinity, repeatDelay: 0.6, ease: 'linear' }}
-          />
-        );
-      })}
-      <text x="60" y="40" fontSize="11" fill="#DC2626">α particles →</text>
-      <text x="300" y="385" textAnchor="middle" fontSize="11" fill="#6B6B72">Most pass through; few deflect; rare ones bounce back</text>
-    </>
-  );
-}
+// ─────────────────────────────────────────────────────────────────────────────
 
-function renderBohrModel(_step, _data, paramValues, currentStep) {
-  // Nucleus + 3 fixed shells K, L, M. Step transitions: ground → excitation → emission.
-  const targetShell = getParam(paramValues, 'excite_to', 2);
-  const phase = currentStep; // 0: ground, 1: excitation, 2: emission
-  const shells = [60, 95, 130];
-  // Single electron we'll track
-  const trackShell = phase === 0 ? 0 : phase === 1 ? Math.min(targetShell, 2) : 0;
-  const trackR = shells[trackShell];
+function renderDaltonModel(_step, _data, _params, currentStep) {
   return (
     <>
       <defs>
-        <radialGradient id="chem-bohr-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FBBF24" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#FBBF24" stopOpacity="0" />
+        <radialGradient id="chem-dalton-grad" cx="35%" cy="32%" r="68%">
+          <stop offset="0%" stopColor="#D2691E" />
+          <stop offset="60%" stopColor="#A0522D" />
+          <stop offset="100%" stopColor="#8B4513" />
         </radialGradient>
       </defs>
-      {/* Nucleus */}
-      <circle cx={300} cy={210} r={20} fill="#7C2D12" />
-      <text x={300} y={215} textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">N</text>
-      {/* Shells */}
-      {shells.map((r, i) => (
-        <circle key={i} cx={300} cy={210} r={r} fill="none" stroke="#CBD5E1" strokeWidth={1.5} strokeDasharray="3 3" />
+
+      <text x={300} y={42} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Dalton's Atomic Model (1808)
+      </text>
+
+      {/* Indivisible solid sphere */}
+      <motion.circle
+        cx={300} cy={200} r={80}
+        fill="url(#chem-dalton-grad)"
+        filter="url(#chem-shadow)"
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{
+          scale: currentStep >= 0 ? [1, 1.05, 1] : 0,
+          opacity: 1,
+        }}
+        transition={{
+          scale: { duration: 2, repeat: Infinity, ease: 'easeInOut' },
+          opacity: ATOM_TRANS,
+        }}
+        style={{ transformOrigin: '300px 200px', transformBox: 'fill-box' }}
+      />
+
+      {/* Arrow + Atom label */}
+      <motion.g
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ ...ATOM_TRANS, delay: 0.3 }}
+      >
+        <line x1={400} y1={170} x2={460} y2={140} stroke="#1A1A1F" strokeWidth={1.5} markerEnd="url(#chem-arrow-red)" />
+        <text x={465} y={138} fontSize={13} fontWeight="700" fill="#1A1A1F">Atom</text>
+      </motion.g>
+
+      <text x={300} y={310} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1A1A1F">
+        Indivisible solid sphere
+      </text>
+
+      <motion.text
+        x={300} y={335} textAnchor="middle" fontSize={12} fill="#6B6B72"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: currentStep >= 1 ? 1 : 0 }}
+        transition={ATOM_TRANS}
+      >
+        Cannot be divided further
+      </motion.text>
+
+      <motion.text
+        x={300} y={358} textAnchor="middle" fontSize={11} fill="#6B6B72"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: currentStep >= 2 ? 1 : 0 }}
+        transition={ATOM_TRANS}
+      >
+        All atoms of the same element are identical
+      </motion.text>
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderThomsonModel(_step, _data, _params, currentStep) {
+  // 10 plus signs scattered inside the sphere at fixed offsets.
+  const pluses = [
+    { dx: -55, dy: -30 }, { dx: 35, dy: -55 }, { dx: -20, dy: -65 },
+    { dx: 60, dy: 25 },   { dx: -50, dy: 40 }, { dx: 25, dy: 60 },
+    { dx: -10, dy: 15 },  { dx: 45, dy: -10 }, { dx: -40, dy: -8 }, { dx: 5, dy: -25 },
+  ];
+  // 6 embedded electrons with small drift offsets.
+  const electrons = [
+    { dx: -45, dy: 5,   ox: 8,  oy: 5 },
+    { dx: 30,  dy: -30, ox: -6, oy: 10 },
+    { dx: 50,  dy: 35,  ox: -5, oy: -8 },
+    { dx: -20, dy: 50,  ox: 7,  oy: -6 },
+    { dx: 5,   dy: -50, ox: 5,  oy: 9 },
+    { dx: -55, dy: -45, ox: 9,  oy: 4 },
+  ];
+  const cx = 300, cy = 205;
+  const showElectrons = currentStep >= 1;
+  const showLabels = currentStep >= 2;
+
+  return (
+    <>
+      <text x={300} y={42} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Thomson's "Plum Pudding" Model (1904)
+      </text>
+
+      {/* Positively charged sphere */}
+      <motion.circle
+        cx={cx} cy={cy} r={100}
+        fill="#FFB3B3" fillOpacity={0.7}
+        stroke="#EF4444" strokeWidth={2}
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={ATOM_TRANS}
+        style={{ transformOrigin: `${cx}px ${cy}px`, transformBox: 'fill-box' }}
+      />
+
+      {/* "+" charges scattered throughout */}
+      {pluses.map((p, i) => (
+        <motion.text
+          key={`plus-${i}`}
+          x={cx + p.dx} y={cy + p.dy + 5}
+          textAnchor="middle" fontSize={14} fontWeight="800" fill="#DC2626"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.85 }}
+          transition={{ ...ATOM_TRANS, delay: 0.2 + i * 0.04 }}
+        >+</motion.text>
       ))}
-      <text x={300 + shells[0] + 10} y={213} fontSize="10" fill="#6B6B72">K</text>
-      <text x={300 + shells[1] + 10} y={213} fontSize="10" fill="#6B6B72">L</text>
-      <text x={300 + shells[2] + 10} y={213} fontSize="10" fill="#6B6B72">M</text>
-      {/* Resident electrons on K and L */}
-      {[0, 1, 2, 3, 4].map((i) => (
+
+      {/* Embedded electrons — drift slowly in place */}
+      {electrons.map((e, i) => (
         <motion.circle
-          key={`r-${i}`}
-          r={6}
-          fill="#1E40AF"
+          key={`tm-e-${i}`}
+          r={8}
+          fill="#1a1a2e"
+          initial={{ cx: cx + e.dx, cy: cy + e.dy, opacity: 0 }}
           animate={{
-            cx: 300 + Math.cos((i / 5) * Math.PI * 2) * (i < 2 ? shells[0] : shells[1]),
-            cy: 210 + Math.sin((i / 5) * Math.PI * 2) * (i < 2 ? shells[0] : shells[1]),
+            cx: showElectrons
+              ? [cx + e.dx, cx + e.dx + e.ox, cx + e.dx - e.ox, cx + e.dx]
+              : cx + e.dx,
+            cy: showElectrons
+              ? [cy + e.dy, cy + e.dy - e.oy, cy + e.dy + e.oy, cy + e.dy]
+              : cy + e.dy,
+            opacity: showElectrons ? 1 : 0,
           }}
-          transition={{ duration: 4 + i, repeat: Infinity, ease: 'linear' }}
+          transition={{
+            cx: { duration: 4 + (i % 3), repeat: Infinity, ease: 'easeInOut' },
+            cy: { duration: 5 + (i % 4), repeat: Infinity, ease: 'easeInOut' },
+            opacity: ATOM_TRANS,
+          }}
         />
       ))}
-      {/* Tracked electron */}
-      <motion.circle
-        cx={300 + trackR}
-        cy={210}
-        r={8}
-        fill="#EF4444"
-        animate={{ cx: 300 + trackR, cy: 210 }}
-        transition={{ duration: 0.6, ease: EASE }}
-      />
-      {/* Photon on emission */}
-      {phase === 2 && (
-        <motion.line
-          x1={300 + shells[targetShell]}
-          y1={210}
-          x2={300 + shells[targetShell] + 120}
-          y2={150}
-          stroke="#F59E0B"
-          strokeWidth={3}
-          initial={{ pathLength: 0, opacity: 1 }}
-          animate={{ pathLength: 1, opacity: 0 }}
-          transition={{ duration: 1.2 }}
+
+      {/* e⁻ callout */}
+      <motion.g animate={{ opacity: showElectrons ? 1 : 0 }} transition={ATOM_TRANS}>
+        <line x1={420} y1={150} x2={355} y2={183} stroke="#1a1a2e" strokeWidth={1} strokeDasharray="2 2" />
+        <text x={425} y={148} fontSize={11} fontWeight="700" fill="#1a1a2e">e⁻</text>
+      </motion.g>
+
+      {/* Positive charge label */}
+      <motion.g animate={{ opacity: showElectrons ? 1 : 0 }} transition={ATOM_TRANS}>
+        <line x1={195} y1={250} x2={235} y2={235} stroke="#DC2626" strokeWidth={1} strokeDasharray="2 2" />
+        <text x={185} y={258} fontSize={11} fontWeight="700" fill="#DC2626" textAnchor="end">Positive charge</text>
+      </motion.g>
+
+      <motion.text
+        x={300} y={345} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1A1A1F"
+        animate={{ opacity: showLabels ? 1 : 0 }}
+        transition={ATOM_TRANS}
+      >
+        Electrons embedded like plums in pudding
+      </motion.text>
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderRutherfordModel(_step, _data, _params, currentStep) {
+  const foilX = 300;
+  const foilY = 80;
+  const foilW = 12;
+  const foilH = 240;
+  const foilCenterX = foilX + foilW / 2;
+  const nucleusY = 200;
+
+  const showStraight = currentStep >= 0;
+  const showDeflect = currentStep >= 1;
+  const showBounce = currentStep >= 2;
+  const showNucleus = currentStep >= 3;
+
+  // 8 straight-pass-through trajectories
+  const straightYs = [105, 130, 155, 175, 225, 250, 275, 300];
+  // 3 small-deflection paths
+  const deflects = [
+    { y: 165, angle: -22 },
+    { y: 195, angle: 18 },
+    { y: 245, angle: 25 },
+  ];
+
+  return (
+    <>
+      <text x={300} y={42} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Rutherford's Gold Foil Experiment (1911)
+      </text>
+
+      {/* α source */}
+      <rect x={30} y={180} width={55} height={40} rx={6} fill="#FCA5A5" stroke="#DC2626" strokeWidth={1.5} />
+      <text x={57} y={205} textAnchor="middle" fontSize={13} fontWeight="800" fill="#7F1D1D">α</text>
+      <text x={57} y={240} textAnchor="middle" fontSize={10} fill="#7F1D1D">source</text>
+
+      {/* Detector arc on right */}
+      <path d="M 540 100 A 230 230 0 0 1 540 300" fill="none" stroke="#94A3B8" strokeWidth={2} strokeDasharray="5 4" />
+      <text x={555} y={203} fontSize={11} fontWeight="700" fill="#475569">Detector</text>
+
+      {/* Gold foil */}
+      <rect x={foilX} y={foilY} width={foilW} height={foilH} fill="#FFD700" stroke="#D97706" strokeWidth={1.5} rx={1} />
+      <text x={foilCenterX} y={foilY - 8} textAnchor="middle" fontSize={11} fontWeight="700" fill="#92400E">Gold Foil</text>
+
+      {/* Type 1: straight pass-through */}
+      {showStraight && straightYs.map((y, i) => (
+        <motion.circle
+          key={`s-${i}`}
+          r={5}
+          fill="#FF6B2B"
+          initial={{ cx: 85, cy: y, opacity: 1 }}
+          animate={{ cx: [85, 540], opacity: [1, 1, 0] }}
+          transition={{
+            duration: 2.4,
+            delay: i * 0.18,
+            repeat: Infinity,
+            repeatDelay: 1.6,
+            ease: 'linear',
+            times: [0, 1],
+          }}
+        />
+      ))}
+
+      {/* Type 2: small-angle deflection at foil */}
+      {showDeflect && deflects.map((d, i) => {
+        const endY = d.y + Math.tan((d.angle * Math.PI) / 180) * 230;
+        return (
+          <motion.circle
+            key={`d-${i}`}
+            r={5}
+            fill="#F59E0B"
+            initial={{ cx: 85, cy: d.y, opacity: 1 }}
+            animate={{
+              cx: [85, foilCenterX, 540],
+              cy: [d.y, d.y, endY],
+              opacity: [1, 1, 0],
+            }}
+            transition={{
+              duration: 2.6,
+              delay: 0.4 + i * 0.3,
+              repeat: Infinity,
+              repeatDelay: 1.6,
+              ease: 'linear',
+              times: [0, 0.45, 1],
+            }}
+          />
+        );
+      })}
+
+      {/* Type 3: rare ~150° bounce-back */}
+      {showBounce && (
+        <motion.circle
+          r={5}
+          fill="#DC2626"
+          initial={{ cx: 85, cy: nucleusY, opacity: 1 }}
+          animate={{
+            cx: [85, foilCenterX, 85],
+            cy: [nucleusY, nucleusY, nucleusY - 35],
+            opacity: [1, 1, 0],
+          }}
+          transition={{
+            duration: 3,
+            delay: 0.8,
+            repeat: Infinity,
+            repeatDelay: 1.6,
+            ease: 'linear',
+            times: [0, 0.4, 1],
+          }}
         />
       )}
-      <text x="300" y="385" textAnchor="middle" fontSize="11" fill="#6B6B72">
-        {phase === 0 ? 'Ground state' : phase === 1 ? `Excited to shell ${targetShell + 1}` : 'Photon emitted as electron falls back'}
+
+      {/* Nucleus reveal at step 3 */}
+      {showNucleus && (
+        <>
+          <motion.circle
+            cx={foilCenterX} cy={nucleusY} r={8}
+            fill="#DC2626"
+            initial={{ scale: 0 }}
+            animate={{ scale: [1, 1.4, 1] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: `${foilCenterX}px ${nucleusY}px`, transformBox: 'fill-box' }}
+          />
+          <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={ATOM_TRANS}>
+            <line x1={foilCenterX + 6} y1={nucleusY - 4} x2={415} y2={130} stroke="#DC2626" strokeWidth={1.2} strokeDasharray="3 2" />
+            <text x={420} y={128} fontSize={11} fontWeight="700" fill="#DC2626">Nucleus</text>
+            <text x={420} y={143} fontSize={10} fill="#7F1D1D">tiny · dense · positive</text>
+          </motion.g>
+        </>
+      )}
+
+      <text x={300} y={372} textAnchor="middle" fontSize={11} fontWeight="700" fill="#475569">
+        Most of the atom is empty space
       </text>
     </>
   );
 }
 
-function renderQuantumOrbital(_step, _data, _params, currentStep) {
-  // s-orbital sphere cloud + p-orbital dumbbell cloud. Step toggles which is shown.
-  const showS = currentStep === 0;
-  const showP = currentStep >= 1;
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderBohrModel(_step, _data, paramValues, currentStep) {
+  const idx = Math.max(0, Math.min(5, Math.round(getParam(paramValues, 'element_index', 0))));
+  const exciteJump = Math.max(1, Math.min(2, Math.round(getParam(paramValues, 'excite_jump', 1))));
+  const el = BOHR_ELEMENTS[idx];
+
+  const cx = 200, cy = 205;
+  const shellRadii = [70, 110, 150, 185];
+  const shellNames = ['K', 'L', 'M', 'N'];
+
+  // Phase: 0 ground · 1 excitation · 2 emission · 3 spectrum
+  const phase = currentStep;
+  const filledShells = el.shells.length;
+  const sourceShellIdx = filledShells - 1;
+  const targetShellIdx = Math.min(sourceShellIdx + exciteJump, 3);
+
+  const photonColor = exciteJump >= 2 ? '#FF0000' : '#0000FF';
+
   return (
     <>
-      <defs>
-        <radialGradient id="chem-orbital-s">
-          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="chem-orbital-p">
-          <stop offset="0%" stopColor="#EF4444" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {showS && (
-        <g opacity={showS ? 1 : 0.3}>
-          <circle cx={200} cy={210} r={90} fill="url(#chem-orbital-s)" />
-          <circle cx={200} cy={210} r={3} fill="#1E293B" />
-          <text x={200} y={330} textAnchor="middle" fontSize="13" fontWeight="600" fill="#1E293B">s-orbital</text>
-          <text x={200} y={348} textAnchor="middle" fontSize="10" fill="#6B6B72">spherical probability cloud</text>
-        </g>
+      <text x={cx} y={32} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Bohr Model — {el.sym} (Z = {el.Z})
+      </text>
+
+      {/* Shells (drawn first so electrons sit on top) */}
+      {shellRadii.map((r, i) => {
+        const isGlowing = i === targetShellIdx && (phase === 1 || phase === 2);
+        return (
+          <g key={`shell-${i}`}>
+            <motion.circle
+              cx={cx} cy={cy} r={r}
+              fill="none"
+              strokeDasharray="4 4"
+              animate={{
+                stroke: isGlowing ? '#F59E0B' : '#94A3B8',
+                strokeWidth: isGlowing ? 2.2 : 1.4,
+              }}
+              transition={ATOM_TRANS}
+            />
+            <text x={cx + r + 6} y={cy + 4} fontSize={10} fontWeight="700" fill="#475569">
+              {shellNames[i]} (n={i + 1})
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Nucleus */}
+      <circle cx={cx} cy={cy} r={25} fill="#DC2626" filter="url(#chem-shadow)" />
+      <text x={cx} y={cy - 2} textAnchor="middle" fontSize={10} fontWeight="800" fill="#FFFFFF">{el.Z}P⁺</text>
+      <text x={cx} y={cy + 12} textAnchor="middle" fontSize={9} fontWeight="700" fill="#FFFFFF">{el.N}N</text>
+
+      {/* Electrons */}
+      {el.shells.flatMap((count, shellIdx) => {
+        const r = shellRadii[shellIdx];
+        const isOuter = shellIdx === sourceShellIdx;
+        return Array.from({ length: count }).map((_, ei) => {
+          const isExcited = isOuter && ei === count - 1 && (phase === 1 || phase === 2);
+          const angle = (ei / Math.max(count, 1)) * Math.PI * 2 + shellIdx * 0.4;
+          const baseX = cx + Math.cos(angle) * r;
+          const baseY = cy + Math.sin(angle) * r;
+          const tR = shellRadii[targetShellIdx];
+          const targetX = cx + Math.cos(angle) * tR;
+          const targetY = cy + Math.sin(angle) * tR;
+          const at = isExcited && phase === 1
+            ? { x: targetX, y: targetY }
+            : { x: baseX, y: baseY };
+          return (
+            <motion.circle
+              key={`e-${el.Z}-${shellIdx}-${ei}`}
+              r={7}
+              fill="#3B82F6"
+              stroke="#1E40AF"
+              strokeWidth={1}
+              animate={{ cx: at.x, cy: at.y }}
+              transition={ATOM_TRANS}
+            />
+          );
+        });
+      })}
+
+      {/* Photon shooting outward on emission */}
+      {phase === 2 && (
+        <motion.circle
+          r={6}
+          fill={photonColor}
+          initial={{ cx: cx + shellRadii[targetShellIdx], cy: cy - 5, opacity: 1 }}
+          animate={{
+            cx: cx + shellRadii[targetShellIdx] + 180,
+            cy: cy - 80,
+            opacity: [1, 1, 0],
+          }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut', times: [0, 0.6, 1] }}
+        />
       )}
-      {showP && (
-        <g opacity={showP ? 1 : 0.3}>
-          <ellipse cx={400} cy={150} rx={45} ry={75} fill="url(#chem-orbital-p)" />
-          <ellipse cx={400} cy={270} rx={45} ry={75} fill="url(#chem-orbital-p)" />
-          <circle cx={400} cy={210} r={3} fill="#1E293B" />
-          <text x={400} y={345} textAnchor="middle" fontSize="13" fontWeight="600" fill="#1E293B">p-orbital</text>
-          <text x={400} y={363} textAnchor="middle" fontSize="10" fill="#6B6B72">dumbbell cloud (no defined path)</text>
-        </g>
-      )}
+
+      {/* Emission spectrum bar — 200x30, right side */}
+      <g>
+        <defs>
+          <linearGradient id="chem-spectrum-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#7C3AED" />
+            <stop offset="15%" stopColor="#3B82F6" />
+            <stop offset="35%" stopColor="#10B981" />
+            <stop offset="55%" stopColor="#FBBF24" />
+            <stop offset="80%" stopColor="#FB923C" />
+            <stop offset="100%" stopColor="#EF4444" />
+          </linearGradient>
+        </defs>
+        <text x={490} y={70} textAnchor="middle" fontSize={10} fontWeight="700" fill="#475569">Emission spectrum</text>
+        <rect x={390} y={80} width={200} height={30} fill="url(#chem-spectrum-grad)" stroke="#1A1A1F" strokeWidth={1} rx={2} />
+        <text x={390} y={125} fontSize={9} fill="#6B6B72">380 nm</text>
+        <text x={590} y={125} fontSize={9} fill="#6B6B72" textAnchor="end">700 nm</text>
+
+        {/* Single emission line when in emission phase */}
+        {phase === 2 && (() => {
+          // Map jump size to position on spectrum: small jump → blue side, big jump → red side
+          const xPos = exciteJump >= 2 ? 560 : 430;
+          return (
+            <motion.line
+              x1={xPos} y1={78} x2={xPos} y2={112}
+              stroke="#FFFFFF" strokeWidth={3}
+              initial={{ opacity: 0, pathLength: 0 }}
+              animate={{ opacity: [0, 1, 1, 0.7], pathLength: 1 }}
+              transition={{ duration: 1.5, repeat: Infinity, times: [0, 0.2, 0.8, 1] }}
+            />
+          );
+        })()}
+
+        {/* H Balmer series at spectrum phase: 656 (red), 486 (blue-green), 434 (violet) */}
+        {el.sym === 'H' && phase >= 3 && (() => {
+          const lines = [
+            { wl: 656, color: '#EF4444' },
+            { wl: 486, color: '#10B981' },
+            { wl: 434, color: '#7C3AED' },
+          ];
+          return lines.map((ln, i) => {
+            const t = (ln.wl - 380) / (700 - 380);
+            const x = 390 + t * 200;
+            return (
+              <motion.g key={`balmer-${i}`}>
+                <motion.line
+                  x1={x} y1={78} x2={x} y2={112}
+                  stroke="#FFFFFF" strokeWidth={3}
+                  initial={{ opacity: 0, pathLength: 0 }}
+                  animate={{ opacity: 1, pathLength: 1 }}
+                  transition={{ ...ATOM_TRANS, delay: 0.15 + i * 0.2 }}
+                />
+                <motion.text
+                  x={x} y={138}
+                  textAnchor="middle" fontSize={9} fontWeight="700" fill={ln.color}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ ...ATOM_TRANS, delay: 0.3 + i * 0.2 }}
+                >
+                  {ln.wl}
+                </motion.text>
+              </motion.g>
+            );
+          });
+        })()}
+
+        {el.sym === 'H' && phase >= 3 && (
+          <motion.text
+            x={490} y={158}
+            textAnchor="middle" fontSize={10} fontWeight="700" fill="#1A1A1F"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ ...ATOM_TRANS, delay: 0.6 }}
+          >
+            Balmer series (H)
+          </motion.text>
+        )}
+      </g>
+
+      <text x={300} y={380} textAnchor="middle" fontSize={11} fontWeight="600" fill="#6B6B72">
+        {phase === 0 ? 'Ground state — electrons in fixed shells (K, L, M, N)' :
+         phase === 1 ? 'Excitation — outermost electron absorbs energy, jumps outward' :
+         phase === 2 ? 'Emission — electron falls back, photon released' :
+         'Characteristic spectrum reveals the electron transitions'}
+      </text>
     </>
   );
 }
 
-function renderIsotopes(_step, _data, _params, currentStep) {
-  // ¹²C, ¹³C, ¹⁴C side-by-side.
-  const isos = [
-    { mass: 12, n: 6, label: '¹²C', x: 150 },
-    { mass: 13, n: 7, label: '¹³C', x: 300 },
-    { mass: 14, n: 8, label: '¹⁴C', x: 450 },
-  ];
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderQuantumOrbital(_step, _data, _params, currentStep) {
+  const showS = currentStep >= 0;
+  const showPx = currentStep >= 1;
+  const showPy = currentStep >= 2;
+  const showAll = currentStep >= 3;
+
   return (
     <>
-      {isos.map((iso, i) => (
-        <g key={iso.label} opacity={i <= currentStep + 1 ? 1 : 0.3}>
-          <circle cx={iso.x} cy={200} r={45} fill="#FED7AA" stroke="#FB923C" strokeWidth={2} />
-          {/* protons (red, 6 each) */}
-          {[...Array(6)].map((_, p) => (
-            <circle key={`p-${i}-${p}`} cx={iso.x + Math.cos((p/6)*Math.PI*2) * 14} cy={200 + Math.sin((p/6)*Math.PI*2) * 14} r={4} fill="#DC2626" />
-          ))}
-          {/* neutrons (gray, varies) */}
-          {[...Array(iso.n)].map((_, n) => (
-            <circle key={`n-${i}-${n}`} cx={iso.x + Math.cos((n/iso.n)*Math.PI*2) * 22} cy={200 + Math.sin((n/iso.n)*Math.PI*2) * 22} r={4} fill="#64748B" />
-          ))}
-          <text x={iso.x} y={275} textAnchor="middle" fontSize="14" fontWeight="700" fill="#1E293B">{iso.label}</text>
-          <text x={iso.x} y={293} textAnchor="middle" fontSize="11" fill="#6B6B72">6p + {iso.n}n</text>
-        </g>
-      ))}
-      <text x="300" y="350" textAnchor="middle" fontSize="11" fill="#6B6B72">Same protons → same element. Different neutrons → different mass.</text>
+      <defs>
+        <radialGradient id="chem-orb-s">
+          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.85" />
+          <stop offset="55%" stopColor="#3B82F6" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="chem-orb-px">
+          <stop offset="0%" stopColor="#EF4444" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="chem-orb-py">
+          <stop offset="0%" stopColor="#10B981" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="chem-orb-pz">
+          <stop offset="0%" stopColor="#A855F7" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#A855F7" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <text x={300} y={38} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Quantum Mechanical Model — Orbitals
+      </text>
+
+      {!showAll ? (
+        <>
+          {/* s-orbital on left */}
+          <motion.g
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: showS ? 1 : 0, scale: showS ? 1 : 0.7 }}
+            transition={ATOM_TRANS}
+            style={{ transformOrigin: '180px 200px', transformBox: 'fill-box' }}
+          >
+            <circle cx={180} cy={200} r={80} fill="url(#chem-orb-s)" />
+            <circle cx={180} cy={200} r={3} fill="#1A1A1F" />
+            <text x={180} y={310} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1A1A1F">s-orbital (spherical)</text>
+          </motion.g>
+
+          {/* px appearing at step 1, py joining at step 2 */}
+          <motion.g
+            initial={{ opacity: 0, scaleY: 0.4 }}
+            animate={{ opacity: showPx ? 1 : 0, scaleY: showPx ? 1 : 0.4 }}
+            transition={ATOM_TRANS}
+            style={{ transformOrigin: '420px 200px', transformBox: 'fill-box' }}
+          >
+            <ellipse cx={355} cy={200} rx={52} ry={32} fill="url(#chem-orb-px)" />
+            <ellipse cx={485} cy={200} rx={52} ry={32} fill="url(#chem-orb-px)" />
+          </motion.g>
+
+          <motion.g
+            initial={{ opacity: 0, scaleX: 0.4 }}
+            animate={{ opacity: showPy ? 1 : 0, scaleX: showPy ? 1 : 0.4 }}
+            transition={ATOM_TRANS}
+            style={{ transformOrigin: '420px 200px', transformBox: 'fill-box' }}
+          >
+            <ellipse cx={420} cy={140} rx={32} ry={52} fill="url(#chem-orb-py)" />
+            <ellipse cx={420} cy={260} rx={32} ry={52} fill="url(#chem-orb-py)" />
+          </motion.g>
+
+          {showPx && <circle cx={420} cy={200} r={3} fill="#1A1A1F" />}
+          {showPx && (
+            <text x={420} y={310} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1A1A1F">
+              p-orbital (dumbbell)
+            </text>
+          )}
+        </>
+      ) : (
+        // Step 3: all three p-orbitals at center, oriented along x/y/z
+        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={ATOM_TRANS}>
+          {/* pz (drawn rotated ~60° to fake perspective) */}
+          <g transform="rotate(60 300 200)">
+            <ellipse cx={235} cy={200} rx={48} ry={28} fill="url(#chem-orb-pz)" />
+            <ellipse cx={365} cy={200} rx={48} ry={28} fill="url(#chem-orb-pz)" />
+          </g>
+          {/* py (vertical) */}
+          <ellipse cx={300} cy={138} rx={28} ry={48} fill="url(#chem-orb-py)" />
+          <ellipse cx={300} cy={262} rx={28} ry={48} fill="url(#chem-orb-py)" />
+          {/* px (horizontal) */}
+          <ellipse cx={232} cy={200} rx={48} ry={28} fill="url(#chem-orb-px)" />
+          <ellipse cx={368} cy={200} rx={48} ry={28} fill="url(#chem-orb-px)" />
+          {/* nucleus */}
+          <circle cx={300} cy={200} r={4} fill="#1A1A1F" />
+          {/* axis labels */}
+          <text x={398} y={205} fontSize={12} fontWeight="800" fill="#EF4444">px</text>
+          <text x={305} y={85} fontSize={12} fontWeight="800" fill="#10B981">py</text>
+          <text x={395} y={130} fontSize={12} fontWeight="800" fill="#A855F7">pz</text>
+          <text x={300} y={332} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1A1A1F">
+            Three p-orbitals: px · py · pz
+          </text>
+        </motion.g>
+      )}
+
+      <text x={300} y={372} textAnchor="middle" fontSize={11} fontWeight="600" fill="#6B6B72">
+        No defined path — only probability of finding the electron
+      </text>
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderIsotopes(_step, _data, _params, currentStep) {
+  const hydrogens = [
+    { label: '¹H', sub: 'Protium',   P: 1, N: 0, x: 130 },
+    { label: '²H', sub: 'Deuterium', P: 1, N: 1, x: 300 },
+    { label: '³H', sub: 'Tritium',   P: 1, N: 2, x: 470 },
+  ];
+  const carbons = [
+    { label: '¹²C', sub: 'Carbon-12', P: 6, N: 6, x: 130 },
+    { label: '¹³C', sub: 'Carbon-13', P: 6, N: 7, x: 300 },
+    { label: '¹⁴C', sub: 'Carbon-14', P: 6, N: 8, x: 470 },
+  ];
+
+  function Nucleon({ cx, cy, P, N, scale }) {
+    const total = P + N;
+    const particleR = 3.6 * scale;
+    const pack = [];
+    // Tight hexagonal packing in concentric rings
+    const rings = [
+      { count: 1, r: 0 },
+      { count: 6, r: 6 * scale },
+      { count: 12, r: 12 * scale },
+    ];
+    let placed = 0;
+    for (const ring of rings) {
+      for (let k = 0; k < ring.count && placed < total; k++) {
+        const angle = (k / Math.max(ring.count, 1)) * Math.PI * 2;
+        pack.push({
+          x: cx + Math.cos(angle) * ring.r,
+          y: cy + Math.sin(angle) * ring.r,
+          isProton: placed < P,
+        });
+        placed++;
+      }
+    }
+    return (
+      <>
+        {pack.map((p, i) => (
+          <circle
+            key={`nuc-${i}`}
+            cx={p.x} cy={p.y} r={particleR}
+            fill={p.isProton ? '#DC2626' : '#64748B'}
+            stroke={p.isProton ? '#7F1D1D' : '#334155'}
+            strokeWidth={0.5}
+          />
+        ))}
+      </>
+    );
+  }
+
+  function AtomSchematic({ iso, y, scale, shellsConfig }) {
+    const shellRs = [22 * scale + 14, 38 * scale + 18];
+    const totalE = iso.P;
+    const ePerShell = shellsConfig === 1
+      ? [totalE]
+      : [2, totalE - 2];
+
+    return (
+      <g>
+        {/* Shells */}
+        {ePerShell.map((_, si) => (
+          <circle
+            key={`sh-${si}`}
+            cx={iso.x} cy={y}
+            r={shellRs[si]}
+            fill="none"
+            stroke="#CBD5E1"
+            strokeWidth={1.1}
+            strokeDasharray="3 3"
+          />
+        ))}
+
+        {/* Nucleus cluster */}
+        <Nucleon cx={iso.x} cy={y} P={iso.P} N={iso.N} scale={scale} />
+
+        {/* Electrons placed on shells */}
+        {ePerShell.map((count, si) =>
+          Array.from({ length: count }).map((_, ei) => {
+            const angle = (ei / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2;
+            return (
+              <circle
+                key={`e-${si}-${ei}`}
+                cx={iso.x + Math.cos(angle) * shellRs[si]}
+                cy={y + Math.sin(angle) * shellRs[si]}
+                r={4 * scale}
+                fill="#3B82F6"
+                stroke="#1E40AF"
+                strokeWidth={0.8}
+              />
+            );
+          })
+        )}
+
+        {/* Labels */}
+        <text x={iso.x} y={y + shellRs[shellsConfig - 1] + 16} textAnchor="middle" fontSize={14} fontWeight="800" fill="#1A1A1F">
+          {iso.label}
+        </text>
+        <text x={iso.x} y={y + shellRs[shellsConfig - 1] + 30} textAnchor="middle" fontSize={10} fill="#6B6B72">
+          {iso.sub}
+        </text>
+        <text x={iso.x} y={y + shellRs[shellsConfig - 1] + 44} textAnchor="middle" fontSize={10} fontWeight="600" fill="#475569">
+          P={iso.P}, N={iso.N}
+        </text>
+      </g>
+    );
+  }
+
+  return (
+    <>
+      <text x={300} y={26} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1A1F">
+        Isotopes — same protons (Z), different neutrons
+      </text>
+
+      {/* Hydrogen row */}
+      <motion.g
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={ATOM_TRANS}
+      >
+        <text x={45} y={110} fontSize={12} fontWeight="800" fill="#475569">Hydrogen</text>
+        {hydrogens.map((iso, i) => (
+          <motion.g
+            key={iso.label}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...ATOM_TRANS, delay: i * 0.15 }}
+          >
+            <AtomSchematic iso={iso} y={120} scale={0.85} shellsConfig={1} />
+          </motion.g>
+        ))}
+      </motion.g>
+
+      {/* Carbon row */}
+      <motion.g
+        initial={{ opacity: 0 }}
+        animate={{ opacity: currentStep >= 1 ? 1 : 0 }}
+        transition={ATOM_TRANS}
+      >
+        <text x={45} y={260} fontSize={12} fontWeight="800" fill="#475569">Carbon</text>
+        {carbons.map((iso, i) => (
+          <motion.g
+            key={iso.label}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: currentStep >= 1 ? 1 : 0, y: 0 }}
+            transition={{ ...ATOM_TRANS, delay: i * 0.15 }}
+          >
+            <AtomSchematic iso={iso} y={262} scale={0.75} shellsConfig={2} />
+          </motion.g>
+        ))}
+      </motion.g>
+
+      <motion.text
+        x={300} y={388} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1A1A1F"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: currentStep >= 2 ? 1 : 0 }}
+        transition={ATOM_TRANS}
+      >
+        Same protons (Z) = same element · Different neutrons = different mass
+      </motion.text>
     </>
   );
 }
