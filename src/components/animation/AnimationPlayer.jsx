@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, RotateCcw, Maximize2, Minimize2, Layers } from 'lucide-react';
 import { TemplateSelector } from './TemplateSelector';
+import { cn } from '@/lib/cn';
 
 const SPEEDS = [
   { label: '0.5×', value: 0.5 },
@@ -17,16 +18,24 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  // Incremented on Restart so templates fully remount and re-animate from step 0.
-  // NOT keyed on currentStep — templates handle their own per-step transitions.
   const [resetKey, setResetKey] = useState(0);
   const containerRef = useRef(null);
 
   const steps = animationJson?.steps ?? [];
   const totalSteps = steps.length;
 
-  // Auto-advance: schedules next step after current step's duration / speed.
-  // Cancelled automatically when currentStep, isPlaying, or speed changes.
+  const interactiveParams = animationJson?.interactive?.params ?? [];
+  const [paramValues, setParamValues] = useState(() =>
+    Object.fromEntries((interactiveParams ?? []).map((p) => [p.id, p.default ?? 0])),
+  );
+
+  useEffect(() => {
+    setParamValues(
+      Object.fromEntries((interactiveParams ?? []).map((p) => [p.id, p.default ?? 0])),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animationJson]);
+
   useEffect(() => {
     if (!isPlaying || totalSteps === 0) return;
     const step = steps[currentStep];
@@ -42,13 +51,11 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     return () => clearTimeout(id);
   }, [isPlaying, currentStep, playbackSpeed, steps, totalSteps, onComplete]);
 
-  // Reset to step 0 whenever a new animation is loaded.
   useEffect(() => {
     setCurrentStep(0);
     setIsPlaying(false);
   }, [animationJson]);
 
-  // Mirror the browser fullscreen state into local state.
   useEffect(() => {
     function onFsChange() {
       setIsFullscreen(!!document.fullscreenElement);
@@ -59,7 +66,6 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
 
   function togglePlay() {
     if (!isPlaying && currentStep >= totalSteps - 1) {
-      // Replay after completion
       setCurrentStep(0);
       setIsPlaying(true);
       onReplay?.();
@@ -85,22 +91,21 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     }
   }
 
-  const progress =
-    totalSteps <= 1 ? (totalSteps === 1 ? 100 : 0) : (currentStep / (totalSteps - 1)) * 100;
   const playState = isPlaying ? 'playing' : currentStep === 0 ? 'idle' : 'paused';
+  const progress = totalSteps <= 1 ? 0 : (currentStep / (totalSteps - 1)) * 100;
 
   // ── Empty state ─────────────────────────────────────────────────────────────
   if (!animationJson || totalSteps === 0) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-white shadow-card">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-ink/5 text-ink-muted">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
             <Layers className="h-8 w-8" />
           </div>
-          <p className="font-display text-lg font-semibold tracking-tight text-ink">
+          <p className="font-display text-lg font-semibold tracking-tight text-slate-800">
             Animation coming soon for this topic
           </p>
-          <p className="max-w-xs text-sm text-ink-muted">
+          <p className="max-w-xs text-sm text-slate-500">
             We're crafting an interactive animation for this concept. Check back soon.
           </p>
         </div>
@@ -112,14 +117,13 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
   return (
     <div
       ref={containerRef}
-      className="relative w-full select-none overflow-hidden rounded-2xl border border-border bg-canvas"
+      className="relative w-full select-none overflow-hidden rounded-2xl bg-white shadow-card"
     >
-      {/* Viewport with dot-grid background */}
+      {/* Viewport with subtle dot-grid on white */}
       <div
-        className="relative aspect-video w-full overflow-hidden"
+        className="relative aspect-video w-full overflow-hidden bg-white"
         style={{
-          backgroundColor: '#FAFAF8',
-          backgroundImage: 'radial-gradient(circle, #d1d5db 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(circle, #E5E7EB 1px, transparent 1px)',
           backgroundSize: '24px 24px',
         }}
       >
@@ -137,70 +141,215 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
               playState={playState}
               currentStep={currentStep}
               onStepChange={setCurrentStep}
+              paramValues={paramValues}
             />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Controls bar */}
-      <div className="flex items-center gap-2 border-t border-border bg-surface px-4 py-3">
-        {/* Play / Pause */}
+      {/* Sliders strip — only when the animation declares interactive params */}
+      {interactiveParams.length > 0 && (
+        <div className="bg-slate-50 border-t border-slate-200 px-4 py-2.5 space-y-1.5">
+          {interactiveParams.map((p) => (
+            <div key={p.id} className="flex items-center gap-3">
+              <label
+                htmlFor={`anim-slider-${p.id}`}
+                className="w-32 shrink-0 text-xs font-medium text-slate-500"
+              >
+                {p.label}
+              </label>
+              <input
+                id={`anim-slider-${p.id}`}
+                type="range"
+                min={p.min}
+                max={p.max}
+                step={p.step ?? 1}
+                value={paramValues[p.id] ?? p.default ?? 0}
+                onChange={(e) =>
+                  setParamValues((v) => ({ ...v, [p.id]: Number(e.target.value) }))
+                }
+                className="flex-1 accent-rose-500"
+              />
+              <span className="w-14 shrink-0 text-right text-xs tabular-nums text-slate-700">
+                {Number(paramValues[p.id] ?? p.default ?? 0).toFixed(
+                  (p.step ?? 1) < 1 ? 1 : 0,
+                )}
+                {p.unit ? ` ${p.unit}` : ''}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Pastel controls bar */}
+      <div
+        style={{
+          background: '#1E293B',
+          padding: '10px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          borderTop: '1px solid #334155',
+        }}
+      >
         <button
           type="button"
           onClick={togglePlay}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-white transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          style={{
+            background: isPlaying ? '#475569' : '#A78BFA',
+            color: 'white',
+            border: 'none',
+            borderRadius: '10px',
+            padding: '7px 16px',
+            fontSize: '12px',
+            fontWeight: '700',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            flexShrink: 0,
+            transition: 'background .15s',
+          }}
         >
-          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {isPlaying ? (
+            <>
+              <Pause size={13} /> Pause
+            </>
+          ) : (
+            <>
+              <Play size={13} /> {currentStep === 0 ? 'Play' : 'Resume'}
+            </>
+          )}
         </button>
-
-        {/* Restart */}
         <button
           type="button"
           onClick={restart}
           aria-label="Restart"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          style={{
+            background: '#334155',
+            color: '#94A3B8',
+            border: 'none',
+            borderRadius: '8px',
+            width: '32px',
+            height: '32px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw size={14} />
         </button>
-
-        {/* Speed selector */}
-        <select
-          value={playbackSpeed}
-          onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
-          aria-label="Playback speed"
-          className="h-9 rounded-lg border border-border bg-surface px-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
-        >
-          {SPEEDS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
+        {totalSteps > 1 && !animationJson?.hideTimeline && (
+          <>
+            <div
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const p = (e.clientX - r.left) / r.width;
+                setCurrentStep(
+                  Math.max(0, Math.min(totalSteps - 1, Math.round(p * (totalSteps - 1)))),
+                );
+                setIsPlaying(false);
+              }}
+              style={{
+                flex: 1,
+                height: '20px',
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  height: '4px',
+                  background: '#475569',
+                  borderRadius: '999px',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    borderRadius: '999px',
+                    background: 'linear-gradient(90deg,#A78BFA,#C4B5FD)',
+                    width: `${progress}%`,
+                    transition: 'width .2s ease',
+                  }}
+                />
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `calc(${progress}% - 7px)`,
+                  width: '14px',
+                  height: '14px',
+                  background: 'white',
+                  border: '2px solid #A78BFA',
+                  borderRadius: '50%',
+                  transition: 'left .2s ease',
+                  zIndex: 2,
+                }}
+              />
+            </div>
+            <span
+              style={{
+                fontSize: '11px',
+                color: '#64748B',
+                flexShrink: 0,
+                minWidth: '48px',
+                textAlign: 'center',
+              }}
+            >
+              {currentStep + 1} / {totalSteps}
+            </span>
+          </>
+        )}
+        <div style={{ display: 'flex', gap: '3px', flexShrink: 0 }}>
+          {[0.5, 1, 1.5, 2].map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              onClick={() => setPlaybackSpeed(sp)}
+              style={{
+                background: playbackSpeed === sp ? '#A78BFA' : '#334155',
+                color: playbackSpeed === sp ? 'white' : '#64748B',
+                border: 'none',
+                borderRadius: '6px',
+                padding: '4px 7px',
+                fontSize: '10px',
+                fontWeight: '700',
+                cursor: 'pointer',
+                transition: 'all .1s',
+              }}
+            >
+              {sp}×
+            </button>
           ))}
-        </select>
-
-        {/* Step indicator */}
-        <span className="flex-1 text-center text-sm text-ink-muted">
-          Step {currentStep + 1} of {totalSteps}
-        </span>
-
-        {/* Fullscreen */}
+        </div>
         <button
           type="button"
           onClick={toggleFullscreen}
-          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label="Fullscreen"
+          style={{
+            background: '#334155',
+            color: '#94A3B8',
+            border: 'none',
+            borderRadius: '8px',
+            width: '32px',
+            height: '32px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
         >
-          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
         </button>
-      </div>
-
-      {/* Step progress bar */}
-      <div className="h-1 w-full bg-ink/10">
-        <motion.div
-          className="h-full bg-accent"
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-        />
       </div>
     </div>
   );

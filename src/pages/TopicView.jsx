@@ -1,215 +1,138 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import {
-  ArrowLeft,
-  ChevronRight,
-  CheckCircle2,
-  Lock,
-  Sparkles,
-  AlertCircle,
-} from 'lucide-react';
+import remarkGfm from 'remark-gfm';
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
-import { markTopicWatched, markTopicRead } from '@/lib/queries/progress';
+import { markTopicWatched } from '@/lib/queries/progress';
 import { logEvent } from '@/lib/analytics';
 import { toast } from '@/store/toastStore';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { Spinner } from '@/components/ui/Spinner';
-import { Tabs } from '@/components/ui/Tabs';
-import { TopicCard, TopicCardSkeleton } from '@/components/content/TopicCard';
-import { getSubjectKey } from '@/components/content/SubjectCard';
 import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 
+const SUBJECT_STYLE = {
+  chemistry:   { bg:'#F5F0FF', border:'#DDD0FF', text:'#5B3FA0', badgeBg:'#DDD0FF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️' },
+  physics:     { bg:'#FFF5F0', border:'#FFD8C8', text:'#A04030', badgeBg:'#FFD8C8', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️' },
+  biology:     { bg:'#E8F8F0', border:'#B8EDCF', text:'#276649', badgeBg:'#B8EDCF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿' },
+  mathematics: { bg:'#F0F8FF', border:'#C0DCFF', text:'#2A5A8A', badgeBg:'#C0DCFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐' },
+};
 
-function Breadcrumb({ subject, chapter, topicTitle }) {
-  return (
-    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
-      {subject && (
-        <Link
-          to={`/subject/${subject.id}`}
-          className="hover:text-ink transition-colors truncate max-w-[10rem]"
-        >
-          {subject.name}
-        </Link>
-      )}
-      {subject && <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-      {chapter && (
-        <Link
-          to={`/chapter/${chapter.id}`}
-          className="hover:text-ink transition-colors truncate max-w-[10rem]"
-        >
-          {chapter.title}
-        </Link>
-      )}
-      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-      <span className="text-ink truncate">{topicTitle}</span>
-    </nav>
-  );
+function getStyle(name = '') {
+  const k = name.toLowerCase();
+  if (k.includes('chem')) return SUBJECT_STYLE.chemistry;
+  if (k.includes('phys')) return SUBJECT_STYLE.physics;
+  if (k.includes('bio'))  return SUBJECT_STYLE.biology;
+  if (k.includes('math')) return SUBJECT_STYLE.mathematics;
+  return { bg:'#F5F0FF', border:'#DDD0FF', text:'#5B3FA0', badgeBg:'#DDD0FF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'📚' };
 }
 
-function LockedAnimationCard() {
-  return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-surface">
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-surface shadow-soft text-ink-muted">
-          <Lock className="h-9 w-9" />
-        </span>
-        <p className="font-display text-xl font-semibold tracking-tight text-ink">Premium animation</p>
-        <p className="text-sm text-ink-muted">Upgrade to unlock this animation.</p>
-        <Link to="/pricing" className="mt-2">
-          <Button variant="primary" size="sm">
-            <Sparkles className="h-4 w-4" /> Upgrade Now
-          </Button>
-        </Link>
-      </div>
-      <div className="absolute inset-0 bg-canvas/40 backdrop-blur-[2px]" />
-    </div>
-  );
-}
+const KP_COLORS = [
+  { bg:'#F5F0FF', border:'#DDD0FF', nb:'#DDD0FF', nt:'#5B3FA0' },
+  { bg:'#EDFFF5', border:'#B8EDCF', nb:'#B8EDCF', nt:'#276649' },
+  { bg:'#FFF5F0', border:'#FFD8C8', nb:'#FFD8C8', nt:'#A04030' },
+  { bg:'#F0F8FF', border:'#C0DCFF', nb:'#C0DCFF', nt:'#2A5A8A' },
+  { bg:'#FFFBEE', border:'#FFE9A0', nb:'#FFE9A0', nt:'#92400E' },
+  { bg:'#FFF0F5', border:'#FFD6E7', nb:'#FFD6E7', nt:'#9D174D' },
+];
 
-function PaywallCard() {
-  return (
-    <div className="rounded-2xl border border-border bg-gradient-to-br from-accent/5 via-surface to-accent-warm/5 p-8">
-      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/15 text-accent-warm">
-        <Lock className="h-6 w-6" />
-      </div>
-      <h3 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink">
-        This is a Premium topic
-      </h3>
-      <p className="mt-2 text-base text-ink-muted">
-        Upgrade to unlock all topics, animations, and Urdu explanations.
-      </p>
-      <Link to="/pricing" className="mt-5 inline-block">
-        <Button variant="primary" size="md">
-          <Sparkles className="h-4 w-4" /> Upgrade Now
-        </Button>
-      </Link>
-    </div>
-  );
-}
-
-function MarkdownBody({ children, urdu = false }) {
+function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
+  const { topics } = useRelatedTopics(chapterId, currentTopicId, 100);
+  if (!Array.isArray(topics) || topics.length === 0) return null;
+  const sorted = [...topics].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  const prevTopic = [...sorted].reverse().find((t) => (t.order_index ?? 0) < currentOrderIndex);
+  const nextTopic = sorted.find((t) => (t.order_index ?? 0) > currentOrderIndex);
   return (
     <div
-      className={`prose prose-ink max-w-none prose-headings:font-display prose-headings:tracking-tight prose-p:text-ink prose-p:leading-relaxed prose-li:text-ink prose-strong:text-ink ${
-        urdu ? 'font-urdu prose-headings:font-urdu' : ''
-      }`}
-      dir={urdu ? 'rtl' : 'ltr'}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        marginTop: '20px',
+        paddingTop: '16px',
+        borderTop: '1.5px solid #EDEDF5',
+        gap: '12px',
+      }}
     >
-      <ReactMarkdown>{children ?? ''}</ReactMarkdown>
+      {prevTopic ? (
+        <Link
+          to={`/topic/${prevTopic.id}`}
+          style={{
+            background: 'white',
+            border: '1.5px solid #EDEDF5',
+            borderRadius: '14px',
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            textDecoration: 'none',
+            flex: 1,
+          }}
+        >
+          <span style={{ fontSize: '18px', color: '#C4B5FD' }}>←</span>
+          <div>
+            <div
+              style={{
+                fontSize: '10px',
+                color: '#9CA3AF',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                marginBottom: '2px',
+              }}
+            >
+              Previous
+            </div>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
+              {prevTopic.title}
+            </div>
+          </div>
+        </Link>
+      ) : (
+        <div style={{ flex: 1 }} />
+      )}
+      {nextTopic ? (
+        <Link
+          to={`/topic/${nextTopic.id}`}
+          style={{
+            background: 'white',
+            border: '1.5px solid #EDEDF5',
+            borderRadius: '14px',
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: '10px',
+            textDecoration: 'none',
+            flex: 1,
+            textAlign: 'right',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontSize: '10px',
+                color: '#9CA3AF',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                marginBottom: '2px',
+              }}
+            >
+              Next
+            </div>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
+              {nextTopic.title}
+            </div>
+          </div>
+          <span style={{ fontSize: '18px', color: '#C4B5FD' }}>→</span>
+        </Link>
+      ) : (
+        <div style={{ flex: 1 }} />
+      )}
     </div>
-  );
-}
-
-function ExplanationPanel({ topic, canView, onRead }) {
-  const bottomRef = useRef(null);
-  const firedRef = useRef(false);
-
-  // Reset fired flag when topic changes
-  useEffect(() => {
-    firedRef.current = false;
-  }, [topic.id]);
-
-  // IntersectionObserver: fire onRead when the bottom sentinel enters the viewport
-  useEffect(() => {
-    if (!onRead || !canView) return undefined;
-    const el = bottomRef.current;
-    if (!el) return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !firedRef.current) {
-          firedRef.current = true;
-          onRead();
-        }
-      },
-      { threshold: 0.5 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [onRead, canView]);
-
-  if (topic.is_premium && !canView) {
-    return <PaywallCard />;
-  }
-
-  const tabs = [
-    {
-      id: 'explanation',
-      label: 'Explanation',
-      content: <MarkdownBody>{topic.explanation}</MarkdownBody>,
-    },
-  ];
-
-  if (topic.explanation_ur) {
-    tabs.push({
-      id: 'urdu',
-      label: 'اردو',
-      content: <MarkdownBody urdu>{topic.explanation_ur}</MarkdownBody>,
-    });
-  }
-
-  tabs.push({
-    id: 'notes',
-    label: 'Notes',
-    content: (
-      <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
-        <p className="text-sm text-ink-muted">Personal notes coming soon.</p>
-      </div>
-    ),
-  });
-
-  return (
-    <>
-      <Tabs tabs={tabs} />
-      {/* Sentinel: becomes visible when user scrolls to bottom of the panel */}
-      <div ref={bottomRef} aria-hidden="true" className="h-px" />
-    </>
-  );
-}
-
-function RelatedTopicsRail({ chapterId, currentTopicId, subjectName, canViewFn }) {
-  const { topics, loading } = useRelatedTopics(chapterId, currentTopicId, 4);
-
-  if (!loading && topics.length === 0) return null;
-
-  return (
-    <section className="mx-auto max-w-4xl mt-16">
-      <h2 className="mb-4 font-display text-xl font-semibold tracking-tight text-ink">
-        More from this chapter
-      </h2>
-      <div className="-mx-2 flex gap-4 overflow-x-auto px-2 pb-2 [scroll-snap-type:x_mandatory]">
-        {loading
-          ? Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-[280px] shrink-0 [scroll-snap-align:start]"
-              >
-                <TopicCardSkeleton />
-              </div>
-            ))
-          : topics.map((t) => (
-              <div
-                key={t.id}
-                className="w-[280px] shrink-0 [scroll-snap-align:start]"
-              >
-                <TopicCard
-                  topic={t}
-                  subjectName={subjectName}
-                  canView={canViewFn(t)}
-                />
-              </div>
-            ))}
-      </div>
-    </section>
   );
 }
 
 function TopicViewInner({ topic }) {
-  const navigate = useNavigate();
   const userId = useAuthStore((s) => s.user?.id);
   const { canView } = useAccess();
   const { progress, refresh: refreshProgress } = useTopicProgress(userId, topic.id);
@@ -217,17 +140,16 @@ function TopicViewInner({ topic }) {
 
   const subject = topic.chapter?.subject ?? null;
   const chapter = topic.chapter ?? null;
-  const subjectKey = getSubjectKey(subject?.name);
+  const subjectStyle = getStyle(subject?.name ?? '');
   const allowed = canView(topic);
-  const completed = progress?.watched === true;
+  const isCompleted = progress?.watched === true;
 
-  // Fire topic_opened analytics on mount
   useEffect(() => {
     logEvent('topic_opened', { topic_id: topic.id });
   }, [topic.id]);
 
   async function handleMarkComplete() {
-    if (!userId) return;
+    if (!userId || isCompleted) return;
     setMarking(true);
     const { error } = await markTopicWatched(userId, topic.id);
     setMarking(false);
@@ -240,123 +162,417 @@ function TopicViewInner({ topic }) {
     refreshProgress();
   }
 
-  const handleRead = useCallback(async () => {
-    if (!userId || progress?.read) return;
-    await markTopicRead(userId, topic.id);
-  }, [userId, topic.id, progress?.read]);
-
-  function handleBack() {
-    if (chapter) navigate(`/chapter/${chapter.id}`);
-    else navigate(-1);
-  }
-
   return (
-    <div className="-mx-6 -my-8">
-      {/* Sticky top bar */}
-      <div className="sticky top-0 lg:top-0 z-10 border-b border-border bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+    <div>
+      <div
+        style={{
+          background: subjectStyle?.bg ?? '#F5F0FF',
+          border: `1.5px solid ${subjectStyle?.border ?? '#DDD0FF'}`,
+          borderRadius: '20px',
+          padding: '20px 24px',
+          marginBottom: '16px',
+        }}
+      >
+        <div
+          style={{
+            fontSize: '11px',
+            color: subjectStyle?.accent,
+            marginBottom: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+          }}
+        >
+          {subject && (
+            <Link
+              to={`/subject/${subject.id}`}
+              style={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              {subject.name}
+            </Link>
+          )}
+          {subject && chapter && <span>›</span>}
+          {chapter && (
+            <Link
+              to={`/chapter/${chapter.id}`}
+              style={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              {chapter.title}
+            </Link>
+          )}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <h1
+            style={{
+              fontSize: '22px',
+              fontWeight: 800,
+              color: subjectStyle?.text ?? '#3D1F8A',
+              lineHeight: 1.3,
+            }}
+          >
+            {topic.title}
+          </h1>
+          {allowed && (
             <button
               type="button"
-              onClick={handleBack}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-ink-muted hover:text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
+              onClick={handleMarkComplete}
+              disabled={marking || isCompleted}
+              style={{
+                background: isCompleted ? '#3A9E6E' : subjectStyle?.accent ?? '#7B5EA7',
+                color: 'white',
+                border: 'none',
+                borderRadius: '999px',
+                padding: '8px 18px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: isCompleted || marking ? 'default' : 'pointer',
+                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                opacity: marking ? 0.7 : 1,
+              }}
             >
-              <ArrowLeft className="h-4 w-4" /> Back
+              {isCompleted ? '✅ Completed' : '○ Mark Done'}
             </button>
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label="Back"
-              className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          )}
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: '8px',
+            marginTop: '12px',
+            flexWrap: 'wrap',
+          }}
+        >
+          {subject && (
+            <span
+              style={{
+                background: subjectStyle?.badgeBg,
+                color: subjectStyle?.badgeText,
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: '999px',
+              }}
             >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div className="hidden sm:block min-w-0 flex-1">
-              <Breadcrumb subject={subject} chapter={chapter} topicTitle={topic.title} />
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {topic.is_premium && <Badge variant="premium">Premium</Badge>}
-            {!allowed ? null : completed ? (
-              <Badge variant="premium" className="px-3 py-1">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Completed
-              </Badge>
-            ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleMarkComplete}
-                disabled={marking}
-              >
-                {marking ? (
-                  <Spinner size="sm" className="border-white/30 border-t-white" />
-                ) : (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Mark Complete
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
+              {subjectStyle?.emoji} {subject.name}
+            </span>
+          )}
+          {topic.animation_json && (
+            <span
+              style={{
+                background: '#EDFFF5',
+                color: '#276649',
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: '999px',
+              }}
+            >
+              🎬 Animated
+            </span>
+          )}
+          {topic.is_premium && (
+            <span
+              style={{
+                background: '#FFFBEE',
+                color: '#92400E',
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: '999px',
+              }}
+            >
+              ⭐ Premium
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          {/* Left — animation player */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-3 lg:order-1"
+      <div
+        style={{
+          background: 'white',
+          border: '1.5px solid #EDEDF5',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          marginBottom: '14px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '12px',
+          }}
+        >
+          <span>📖</span>
+          <span
+            style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              color: '#9CA3AF',
+              textTransform: 'uppercase',
+              letterSpacing: '0.07em',
+            }}
           >
-            {allowed ? (
-              <AnimationPlayer
-                animationJson={topic.animation_json}
-                onComplete={handleMarkComplete}
-                onStart={() => logEvent('animation_started', { topic_id: topic.id })}
-                onReplay={() => logEvent('animation_replayed', { topic_id: topic.id })}
-              />
-            ) : (
-              <LockedAnimationCard />
-            )}
-          </motion.div>
-
-          {/* Right — title + explanation */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-2 lg:order-2"
-          >
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink leading-snug">
-              {topic.title}
-            </h1>
-            {topic.title_ur && (
-              <p className="mt-1 font-urdu text-lg text-ink-muted" dir="rtl">
-                {topic.title_ur}
-              </p>
-            )}
-
-            <div className="mt-6">
-              <ExplanationPanel topic={topic} canView={allowed} onRead={handleRead} />
-            </div>
-          </motion.div>
+            Explanation
+          </span>
         </div>
-
-        {chapter && (
-          <RelatedTopicsRail
-            chapterId={chapter.id}
-            currentTopicId={topic.id}
-            subjectName={subject?.name}
-            canViewFn={canView}
-          />
-        )}
+        <div
+          className="explanation-prose"
+          style={{ fontSize: '15px', color: '#1A1A2E', lineHeight: 1.9 }}
+        >
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{topic.explanation ?? ''}</ReactMarkdown>
+        </div>
       </div>
+
+      {topic.animation_json?.formula && (
+        <div
+          style={{
+            background: '#FFFBEE',
+            border: '1.5px solid #FFE9A0',
+            borderRadius: '16px',
+            padding: '18px 20px',
+            marginBottom: '14px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              marginBottom: '12px',
+            }}
+          >
+            <span>🧮</span>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                color: '#92400E',
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+              }}
+            >
+              Formula
+            </span>
+          </div>
+          <div
+            style={{
+              background: '#2D2B55',
+              color: 'white',
+              fontFamily: 'monospace',
+              fontSize: '18px',
+              fontWeight: 700,
+              padding: '10px 22px',
+              borderRadius: '12px',
+              display: 'inline-block',
+              marginBottom: '14px',
+            }}
+          >
+            {topic.animation_json.formula.expression}
+          </div>
+          {Array.isArray(topic.animation_json.formula.symbols) && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              {topic.animation_json.formula.symbols.map(({ sym, meaning }) => (
+                <div
+                  key={sym}
+                  style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}
+                >
+                  <code
+                    style={{
+                      background: '#FFF0C8',
+                      color: '#92400E',
+                      fontFamily: 'monospace',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '3px 8px',
+                      borderRadius: '6px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {sym}
+                  </code>
+                  <span style={{ fontSize: '12px', color: '#6B7280', lineHeight: 1.5 }}>
+                    {meaning}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {topic.animation_json && (
+        <>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              marginBottom: '8px',
+            }}
+          >
+            <span
+              style={{
+                background: subjectStyle?.bg,
+                color: subjectStyle?.text,
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: '999px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+              }}
+            >
+              🎬 Animated Reaction
+            </span>
+            <span style={{ fontSize: '11px', color: '#9CA3AF', marginLeft: 'auto' }}>
+              Interactive
+            </span>
+          </div>
+          {allowed && (
+            <AnimationPlayer
+              animationJson={topic.animation_json}
+              onComplete={handleMarkComplete}
+              onStart={() => logEvent('animation_started', { topic_id: topic.id })}
+              onReplay={() => logEvent('animation_replayed', { topic_id: topic.id })}
+            />
+          )}
+        </>
+      )}
+
+      {topic.animation_json?.real_life_example && (
+        <div
+          style={{
+            background: '#EDFFF5',
+            borderLeft: '4px solid #6EE7B7',
+            borderRadius: '0 14px 14px 0',
+            padding: '14px 18px',
+            marginTop: '14px',
+            marginBottom: '14px',
+            display: 'flex',
+            gap: '12px',
+            alignItems: 'flex-start',
+          }}
+        >
+          <span style={{ fontSize: '20px', flexShrink: 0 }}>🌍</span>
+          <div>
+            <div
+              style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                color: '#065F46',
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+                marginBottom: '4px',
+              }}
+            >
+              Real-Life Example
+            </div>
+            <p style={{ fontSize: '13px', color: '#065F46', lineHeight: '1.6' }}>
+              {topic.animation_json.real_life_example}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {topic.animation_json?.key_points?.length > 0 && (
+        <div style={{ marginBottom: '20px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              marginBottom: '12px',
+            }}
+          >
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#2D2B55' }}>
+              ⭐ Key Points — Quick Recall
+            </span>
+            <span
+              style={{
+                background: '#FFFBEE',
+                color: '#92400E',
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: '999px',
+              }}
+            >
+              {topic.animation_json.key_points.length}
+            </span>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '10px',
+            }}
+          >
+            {topic.animation_json.key_points.map((pt, i) => {
+              const c = KP_COLORS[i % KP_COLORS.length];
+              return (
+                <div
+                  key={i}
+                  style={{
+                    background: c.bg,
+                    border: `1.5px solid ${c.border}`,
+                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    gap: '10px',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '8px',
+                      background: c.nb,
+                      color: c.nt,
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {i + 1}
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '13px',
+                      color: '#374151',
+                      lineHeight: '1.5',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {pt}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {chapter && (
+        <PrevNextNav
+          chapterId={chapter.id}
+          currentTopicId={topic.id}
+          currentOrderIndex={topic.order_index ?? 0}
+        />
+      )}
     </div>
   );
 }
@@ -366,43 +582,34 @@ export default function TopicView() {
   const { topic, loading, error } = useTopic(id);
 
   if (loading) {
-    return (
-      <div className="-mx-6 -my-8">
-        <div className="border-b border-border bg-surface/95 backdrop-blur-md">
-          <div className="mx-auto max-w-7xl px-6 py-4 animate-pulse">
-            <div className="h-5 w-1/2 rounded bg-ink/5" />
-          </div>
-        </div>
-        <div className="mx-auto max-w-7xl px-6 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 animate-pulse">
-            <div className="lg:col-span-3 aspect-video rounded-2xl bg-ink/5" />
-            <div className="lg:col-span-2 space-y-3">
-              <div className="h-7 w-3/4 rounded bg-ink/5" />
-              <div className="h-5 w-1/2 rounded bg-ink/5" />
-              <div className="h-32 w-full rounded bg-ink/5" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <div style={{ color: '#9CA3AF', fontSize: '14px' }}>Loading…</div>;
   }
-
   if (error || !topic) {
     return (
-      <div className="rounded-3xl border border-border bg-surface p-12 text-center">
-        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-warm/10 text-accent-warm">
-          <AlertCircle className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-ink">
+      <div
+        style={{
+          background: 'white',
+          border: '1.5px solid #EDEDF5',
+          borderRadius: '16px',
+          padding: '32px',
+          textAlign: 'center',
+        }}
+      >
+        <h2
+          style={{
+            fontSize: '18px',
+            fontWeight: 700,
+            color: '#2D2B55',
+            marginBottom: '8px',
+          }}
+        >
           Topic not found
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          This topic may have been removed or the link is incorrect.
-        </p>
-        <Link to="/dashboard" className="mt-6 inline-block">
-          <Button variant="secondary" size="sm">
-            Back to dashboard
-          </Button>
+        <Link
+          to="/dashboard"
+          style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: 700 }}
+        >
+          ← Back to dashboard
         </Link>
       </div>
     );

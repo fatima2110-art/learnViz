@@ -194,7 +194,7 @@ export function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen">
       {/* Desktop sidebar — fixed left rail */}
       <div className="hidden lg:block fixed inset-y-0 left-0 z-20">
         <Sidebar />

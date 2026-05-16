@@ -42,3 +42,8 @@ coverage/
 .eslintcache
 .parcel-cache/
 .vite/
+
+# Scratch artifacts from scripts/ (inputs/dumps for the chem audit + migration)
+topics_raw.json
+chapters_raw.json
+explanations_dump.txt
