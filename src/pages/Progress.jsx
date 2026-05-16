@@ -2,8 +2,40 @@ import { motion } from 'framer-motion';
 import { TrendingUp, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { useAuthStore } from '@/store/authStore';
 
 export default function Progress() {
+  const profile = useAuthStore((s) => s.profile);
+
+  if (profile?.role === 'admin') {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>🛡️</div>
+        <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#2D2B55', marginBottom: '8px' }}>
+          Admin Account
+        </h2>
+        <p style={{ color: '#9CA3AF', fontSize: '14px', marginBottom: '24px' }}>
+          Progress tracking is for students only. View student analytics from the admin panel.
+        </p>
+        <Link
+          to="/admin"
+          style={{
+            background: '#F0EDFF',
+            color: '#7B5EA7',
+            padding: '10px 24px',
+            borderRadius: '12px',
+            textDecoration: 'none',
+            fontWeight: 600,
+            fontSize: '13px',
+            display: 'inline-block',
+          }}
+        >
+          Go to Admin Panel →
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div>
       <header className="mb-8">

@@ -12,9 +12,9 @@ const PRODUCT_LINKS = [
 ];
 
 const COMPANY_LINKS = [
-  { label: 'About', href: '#about' },
+  { label: 'About', href: '/about', internal: true },
   { label: 'Blog', href: '#blog' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Contact', href: 'mailto:contact@ptbsciencelab.com' },
   { label: 'Careers', href: '#careers' },
 ];
 
@@ -106,8 +106,72 @@ export function Footer() {
           <FooterColumn heading="Legal" links={LEGAL_LINKS} />
         </div>
 
+        {/* Contact section */}
+        <div
+          style={{
+            borderTop: '1px solid #E5E7EB',
+            marginTop: '32px',
+            paddingTop: '24px',
+            display: 'flex',
+            gap: '16px',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ flex: 1, minWidth: '200px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+              📧 Contact us
+            </div>
+            <a
+              href="mailto:contact@ptbsciencelab.com"
+              style={{ fontSize: '13px', color: '#7B5EA7', textDecoration: 'none' }}
+            >
+              contact@ptbsciencelab.com
+            </a>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const message = e.currentTarget.elements.message?.value?.trim();
+              if (!message) return;
+              window.location.href = `mailto:contact@ptbsciencelab.com?subject=PTB%20Science%20Lab%20message&body=${encodeURIComponent(message)}`;
+            }}
+            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+          >
+            <input
+              name="message"
+              placeholder="Send us a message..."
+              style={{
+                padding: '8px 14px',
+                borderRadius: '8px',
+                border: '1.5px solid #E5E7EB',
+                fontSize: '13px',
+                minWidth: '220px',
+                outline: 'none',
+                color: '#374151',
+                background: 'white',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                background: '#7B5EA7',
+                color: 'white',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '8px 16px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Send
+            </button>
+          </form>
+        </div>
+
         {/* Bottom strip */}
-        <div className="mt-12 pt-6 border-t border-border">
+        <div className="mt-8 pt-6 border-t border-border">
           <div className="flex flex-col items-center gap-4 text-sm text-ink-muted sm:flex-row sm:justify-between">
             <p className="text-center sm:text-left">
               © 2026 PTB Visual Learning Platform

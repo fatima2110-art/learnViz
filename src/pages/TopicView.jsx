@@ -134,6 +134,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
 
 function TopicViewInner({ topic }) {
   const userId = useAuthStore((s) => s.user?.id);
+  const profile = useAuthStore((s) => s.profile);
   const { canView } = useAccess();
   const { progress, refresh: refreshProgress } = useTopicProgress(userId, topic.id);
   const [marking, setMarking] = useState(false);
@@ -150,6 +151,7 @@ function TopicViewInner({ topic }) {
 
   async function handleMarkComplete() {
     if (!userId || isCompleted) return;
+    if (profile?.role === 'admin') return;
     setMarking(true);
     const { error } = await markTopicWatched(userId, topic.id);
     setMarking(false);

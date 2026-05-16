@@ -192,6 +192,7 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
+          flexWrap: 'wrap',
           borderTop: '1px solid #334155',
         }}
       >

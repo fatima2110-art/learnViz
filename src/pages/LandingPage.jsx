@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import {
@@ -115,10 +115,10 @@ function HeroHeadline() {
 
 function Hero() {
   const isLg = useMediaQuery('(min-width: 768px)');
+  const [showDemo, setShowDemo] = useState(false);
 
   function handleWatchDemo() {
-    const target = document.getElementById('features');
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setShowDemo(true);
   }
 
   return (
@@ -221,6 +221,95 @@ function Hero() {
           </motion.div>
         </div>
       </div>
+
+      {showDemo && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            zIndex: 200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+          onClick={() => setShowDemo(false)}
+        >
+          <div
+            style={{
+              background: 'white',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '720px',
+              overflow: 'hidden',
+              position: 'relative',
+              boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                background: '#1E293B',
+                padding: '14px 18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span style={{ color: 'white', fontWeight: 600, fontSize: '14px' }}>
+                PTB Science Lab — Demo
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowDemo(false)}
+                aria-label="Close demo"
+                style={{
+                  background: '#334155',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  width: '28px',
+                  height: '28px',
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: '#0F172A',
+                aspectRatio: '16 / 9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <iframe
+                title="PTB Science Lab Demo"
+                src="https://www.youtube.com/embed/dQw4w9WgXcQ"
+                style={{ border: 'none', width: '100%', height: '100%', minHeight: '320px' }}
+                allow="autoplay; encrypted-media"
+                allowFullScreen
+              />
+            </div>
+
+            <div
+              style={{
+                padding: '14px 18px',
+                background: '#F9FAFB',
+                fontSize: '13px',
+                color: '#6B7280',
+                textAlign: 'center',
+              }}
+            >
+              See how PTB Science Lab makes chemistry and physics visual and interactive.
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -13,6 +13,7 @@ import LandingPage from '@/pages/LandingPage';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import Pricing from '@/pages/Pricing';
+import About from '@/pages/About';
 import Dashboard from '@/pages/Dashboard';
 import Progress from '@/pages/Progress';
 import Settings from '@/pages/Settings';
@@ -80,6 +81,7 @@ export default function App() {
             <Route element={<PublicLayout />}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/about" element={<About />} />
             </Route>
 
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}

@@ -142,16 +142,32 @@ export function Sidebar({ onNavigate }) {
             <p className="font-display text-base font-bold tracking-tight text-slate-800 truncate">
               {profile?.full_name ?? 'Student'}
             </p>
-            <p className="text-xs text-slate-500 truncate">
-              {profile?.class_level ? `Class ${profile.class_level} student` : 'Student'}
-            </p>
+            {profile?.role === 'admin' ? (
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '11px',
+                  color: '#7B5EA7',
+                  fontWeight: 600,
+                  background: '#F0EDFF',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  marginTop: '2px',
+                }}
+              >
+                Admin
+              </span>
+            ) : (
+              <p className="text-xs text-slate-500 truncate">
+                {profile?.class_level ? `Class ${profile.class_level} student` : 'Student'}
+              </p>
+            )}
           </div>
         </div>
 
-        {(isAdmin || isPremium) && (
+        {isPremium && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {isAdmin && <Badge variant="warm">Admin</Badge>}
-            {isPremium && <Badge variant="premium">Premium</Badge>}
+            <Badge variant="premium">Premium</Badge>
           </div>
         )}
 

@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { Card, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { useAuthStore } from '@/store/authStore';
 
 const plans = [
   {
@@ -43,6 +44,13 @@ const plans = [
 ];
 
 export default function Pricing() {
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+
+  function handlePlanClick() {
+    navigate(user ? '/dashboard' : '/login');
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <div className="mx-auto max-w-2xl text-center">
@@ -79,14 +87,13 @@ export default function Pricing() {
             </CardContent>
 
             <CardFooter>
-              <Link to="/register" className="w-full">
-                <Button
-                  variant={plan.badge ? 'primary' : 'secondary'}
-                  className="w-full"
-                >
-                  {plan.cta}
-                </Button>
-              </Link>
+              <Button
+                variant={plan.badge ? 'primary' : 'secondary'}
+                className="w-full"
+                onClick={handlePlanClick}
+              >
+                {plan.cta}
+              </Button>
             </CardFooter>
           </Card>
         ))}
