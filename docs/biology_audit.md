@@ -9,6 +9,35 @@ _Generated: 2026-05-16T00:10:33.966Z_
 - **Explanation length:** avg 1644 chars · min 767 · max 4043
 - **Thin topics (< 400 chars, need review):** 0
 
+## Suspicious entries — 18-topic overflow vs prompt brief
+
+The original brief described **57 topics**; the DB contains **75**. A separate triage script ([scripts/check-biology-duplicates.mjs](../scripts/check-biology-duplicates.mjs) → [docs/biology_duplicate_check.md](biology_duplicate_check.md)) found:
+
+- **0** exact duplicate titles
+- **0** near-duplicate titles (Levenshtein > 80%)
+- **0** test/placeholder/empty explanations
+
+So the 18 extra topics are not junk — they appear to be legitimate curriculum entries that exceed the brief's expected count. **I cannot identify which specific 18 topics are the "extras" without your original 57-topic list.** The per-chapter overflow below is the closest signal:
+
+| Ch | Title | Brief | DB | Δ |
+|----|-------|-------|----|---|
+| 1  | The Science of Biology              | 8 | 8 | 0  |
+| 2  | Biodiversity                        | 8 | 8 | 0  |
+| 3  | The Cell                            | 5 | 8 | **+3** |
+| 4  | Cell Cycle                          | 4 | 7 | **+3** |
+| 5  | Tissues, Organs, and Organ Systems  | 4 | 5 | **+1** |
+| 6  | Biomolecules                        | 6 | 9 | **+3** |
+| 7  | Enzymes                             | 5 | 5 | 0  |
+| 8  | Bioenergetics                       | 3 | 6 | **+3** |
+| 9  | Plant Physiology                    | 8 | 7 | **−1** |
+| 10 | Reproduction in Plants              | 3 | 8 | **+5** |
+| 11 | Biostatistics                       | 3 | 4 | **+1** |
+|    | **Total**                           | **57** | **75** | **+18** |
+
+To triage: open [biology_duplicate_check.md](biology_duplicate_check.md) §5 — it lists every topic in the over-count chapters with `order_index`, `created_at`, and length so you can flag the ones you didn't intend.
+
+> **Ch 9 oddity:** Plant Physiology actually has *one fewer* topic than the brief expected (7 vs 8). Worth checking whether one was deleted or never seeded.
+
 ### Topics per chapter
 
 | Ch # | Chapter | Topic count |
