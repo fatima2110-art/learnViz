@@ -20,7 +20,7 @@ export default function Login() {
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const redirectTo = location.state?.from?.pathname || '/dashboard';
+  const requestedRedirect = location.state?.from?.pathname || null;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -41,7 +41,9 @@ export default function Login() {
     }
 
     toast.success('Welcome back!');
-    navigate(redirectTo, { replace: true });
+    const { isAdmin } = useAuthStore.getState();
+    const target = requestedRedirect ?? (isAdmin ? '/admin' : '/dashboard');
+    navigate(target, { replace: true });
   }
 
   return (

@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { Users, Crown, Play, Banknote } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { toast } from '@/store/toastStore';
 import {
-  getAdminStats, getRecentSignups,
-  getUsersCreatedSince, getProgressSince,
+  getAdminStats,
+  getRecentSignups,
+  getUsersCreatedSince,
+  getProgressSince,
+  getStudentsWithProgress,
+  getTotalTopicCount,
 } from '@/lib/queries/admin';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -20,7 +25,7 @@ function buildDayBuckets(items, dateField, days = 30) {
     const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const dayStr = d.toISOString().slice(0, 10);
     const count = (items ?? []).filter(
-      (x) => (x[dateField] ?? '').slice(0, 10) === dayStr
+      (x) => (x[dateField] ?? '').slice(0, 10) === dayStr,
     ).length;
     buckets.push({ date: label, count });
   }
@@ -30,7 +35,7 @@ function buildDayBuckets(items, dateField, days = 30) {
 function buildTopTopics(progressRows) {
   const map = {};
   (progressRows ?? []).forEach((p) => {
-    const title = (p.topics?.title ?? 'Unknown').slice(0, 22);
+    const title = (p.topics?.title ?? 'Unknown').slice(0, 28);
     map[title] = (map[title] ?? 0) + 1;
   });
   return Object.entries(map)
@@ -39,102 +44,506 @@ function buildTopTopics(progressRows) {
     .map(([title, watches]) => ({ title, watches }));
 }
 
-const CHART_STYLE = {
-  fontSize: 11,
-  fontFamily: 'Inter, sans-serif',
+function fmtDatePK(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('en-PK', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+}
+
+function fmtShortDatePK(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
+}
+
+// ── Theme tokens ──────────────────────────────────────────────────────────────
+
+const KPI_CARDS = [
+  { key: 'totalUsers',    title: 'Total Users',          icon: Users,   color: '#7B5EA7', bg: '#F0EDFF', border: '#DDD0FF' },
+  { key: 'premiumUsers',  title: 'Premium Users',        icon: Crown,   color: '#C06080', bg: '#FFF5F0', border: '#FFD8C8' },
+  { key: 'watchedToday',  title: 'Topics Watched Today', icon: Play,    color: '#3A9E6E', bg: '#E8F8F0', border: '#B8EDCF' },
+  { key: 'revenueMonth',  title: 'Revenue This Month',   icon: Banknote, color: '#4A90C4', bg: '#F0F8FF', border: '#C0DCFF' },
+];
+
+const SUBJECT_BAR_COLORS = {
+  Chemistry: '#A78BFA',
+  Physics: '#FCA5A5',
+  Biology: '#6EE7B7',
+  Mathematics: '#93C5FD',
 };
-const TOOLTIP_STYLE = {
+
+const CHART_TICK = { fontSize: 11, fontFamily: 'Inter, sans-serif', fill: '#9CA3AF' };
+const CHART_TOOLTIP = {
   background: '#fff',
-  border: '1px solid #EBE8E2',
+  border: '1.5px solid #EDEDF5',
   borderRadius: 12,
   fontSize: 12,
-  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+  boxShadow: '0 8px 20px rgba(0,0,0,0.08)',
 };
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-const KPI_PALETTE = [
-  { bg: '#F0EDFF', iconBg: '#DDD0FF', iconColor: '#7B5EA7', valueColor: '#5B3FA0' },
-  { bg: '#FFF5F0', iconBg: '#FFD8C8', iconColor: '#A04030', valueColor: '#A04030' },
-  { bg: '#E8F8F0', iconBg: '#B8EDCF', iconColor: '#276649', valueColor: '#276649' },
-  { bg: '#F0F8FF', iconBg: '#C0DCFF', iconColor: '#2A5A8A', valueColor: '#2A5A8A' },
-];
-
-function KpiCard({ title, value, icon: Icon, loading, paletteIndex = 0 }) {
-  const p = KPI_PALETTE[paletteIndex % KPI_PALETTE.length];
+function KpiCard({ card, value, loading }) {
+  const Icon = card.icon;
   return (
     <div
       style={{
-        background: p.bg,
-        border: '1.5px solid #EDEDF5',
+        background: card.bg,
+        border: `1.5px solid ${card.border}`,
         borderRadius: '16px',
-        padding: '18px',
+        padding: '18px 20px',
         display: 'flex',
         alignItems: 'flex-start',
         gap: '14px',
       }}
     >
-      <span
+      <div
         style={{
-          display: 'inline-flex',
-          height: '40px',
-          width: '40px',
-          flexShrink: 0,
+          width: '42px',
+          height: '42px',
+          borderRadius: '12px',
+          background: 'white',
+          display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: '12px',
-          background: p.iconBg,
-          color: p.iconColor,
+          flexShrink: 0,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
         }}
       >
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-          {title}
-        </p>
+        <Icon size={20} color={card.color} />
+      </div>
+      <div style={{ minWidth: 0 }}>
         {loading ? (
-          <div className="mt-1 h-7 w-20 animate-pulse rounded bg-ink/5" />
+          <div style={{ height: '28px', width: '70px', background: 'rgba(0,0,0,0.06)', borderRadius: '8px' }} />
         ) : (
-          <p
-            style={{
-              marginTop: '4px',
-              fontFamily: 'Space Grotesk, sans-serif',
-              fontSize: '22px',
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              color: p.valueColor,
-            }}
-          >
+          <div style={{ fontSize: '26px', fontWeight: 800, color: card.color, lineHeight: 1 }}>
             {value}
-          </p>
+          </div>
         )}
+        <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '6px', fontWeight: 500 }}>
+          {card.title}
+        </div>
       </div>
     </div>
   );
 }
 
-function SectionCard({ title, children, loading }) {
+function PanelCard({ title, right, children, padded = true }) {
   return (
     <div
       style={{
-        background: '#FFFFFF',
+        background: 'white',
         border: '1.5px solid #EDEDF5',
         borderRadius: '16px',
         overflow: 'hidden',
       }}
     >
-      <div style={{ padding: '14px 20px', borderBottom: '1px solid #EDEDF5' }}>
-        <h2 style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 600, color: '#2D2B55', letterSpacing: '-0.01em' }}>
+      <div
+        style={{
+          padding: '14px 20px',
+          borderBottom: '1.5px solid #EDEDF5',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+        }}
+      >
+        <h2 style={{ fontWeight: 700, fontSize: '15px', color: '#2D2B55', letterSpacing: '-0.01em' }}>
           {title}
         </h2>
+        {right ?? null}
       </div>
-      <div style={{ padding: '20px' }}>
-        {loading ? (
-          <div className="flex items-center justify-center h-48">
-            <Spinner size="lg" />
+      <div style={{ padding: padded ? '20px' : 0 }}>{children}</div>
+    </div>
+  );
+}
+
+function LoadingBlock({ height = 200 }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height }}>
+      <Spinner size="lg" />
+    </div>
+  );
+}
+
+// ── Student card grid ────────────────────────────────────────────────────────
+
+function computeStudentSummary(student, totalTopics) {
+  const rows = student.user_progress ?? [];
+  const watched = rows.filter((p) => p.watched);
+  const completed = watched.length;
+  const denom = totalTopics > 0 ? totalTopics : 150;
+  const pct = Math.min(100, Math.round((completed / denom) * 100));
+
+  const lastActive = rows
+    .map((p) => p.completed_at ?? p.created_at)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b) - new Date(a))[0] ?? null;
+
+  const subjectCount = {};
+  watched.forEach((p) => {
+    const sub = p.topics?.chapters?.subjects?.name ?? 'Unknown';
+    subjectCount[sub] = (subjectCount[sub] ?? 0) + 1;
+  });
+  const topSubject = Object.entries(subjectCount).sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'None';
+
+  return { completed, pct, lastActive, topSubject };
+}
+
+function StudentCard({ student, totalTopics, onClick }) {
+  const { completed, pct, lastActive, topSubject } = computeStudentSummary(student, totalTopics);
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        background: '#FAFAFA',
+        border: '1.5px solid #EDEDF5',
+        borderRadius: '14px',
+        padding: '14px 16px',
+        cursor: 'pointer',
+        transition: 'all 0.15s',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = '#F5F0FF';
+        e.currentTarget.style.borderColor = '#DDD0FF';
+        e.currentTarget.style.transform = 'translateY(-2px)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = '#FAFAFA';
+        e.currentTarget.style.borderColor = '#EDEDF5';
+        e.currentTarget.style.transform = 'none';
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+        <div
+          style={{
+            width: '36px',
+            height: '36px',
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #A78BFA, #C4B5FD)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'white',
+            fontWeight: 700,
+            fontSize: '14px',
+            flexShrink: 0,
+          }}
+        >
+          {student.full_name?.charAt(0)?.toUpperCase() ?? '?'}
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontWeight: 700,
+              color: '#1A1A2E',
+              fontSize: '13px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {student.full_name ?? 'Unknown'}
           </div>
-        ) : children}
+          <div
+            style={{
+              fontSize: '11px',
+              color: '#9CA3AF',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {student.email}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
+          <span style={{ fontSize: '11px', color: '#9CA3AF' }}>{completed} topics completed</span>
+          <span style={{ fontSize: '11px', fontWeight: 700, color: '#7B5EA7' }}>{pct}%</span>
+        </div>
+        <div style={{ height: '5px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden' }}>
+          <div
+            style={{
+              height: '100%',
+              borderRadius: '999px',
+              background: 'linear-gradient(90deg, #A78BFA, #C4B5FD)',
+              width: `${pct}%`,
+              transition: 'width 0.4s ease',
+            }}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+        <span
+          style={{
+            background: '#EDFFF5',
+            color: '#276649',
+            fontSize: '10px',
+            fontWeight: 600,
+            padding: '2px 8px',
+            borderRadius: '999px',
+          }}
+        >
+          📚 {topSubject}
+        </span>
+        <span
+          style={{
+            background: '#F0F8FF',
+            color: '#2A5A8A',
+            fontSize: '10px',
+            fontWeight: 600,
+            padding: '2px 8px',
+            borderRadius: '999px',
+          }}
+        >
+          🕐 {lastActive ? fmtShortDatePK(lastActive) : 'No activity'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Student detail modal ──────────────────────────────────────────────────────
+
+function StudentDetailModal({ student, totalTopics, onClose }) {
+  const denom = totalTopics > 0 ? totalTopics : 150;
+  const rows = student.user_progress ?? [];
+  const watched = rows.filter((p) => p.watched);
+  const comp = watched.length;
+  const pct = Math.min(100, Math.round((comp / denom) * 100));
+  const lastActive = rows
+    .map((p) => p.completed_at ?? p.created_at)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b) - new Date(a))[0] ?? null;
+
+  const topicCounts = useMemo(() => {
+    const m = {};
+    rows.forEach((p) => {
+      const title = p.topics?.title;
+      if (title) m[title] = (m[title] ?? 0) + 1;
+    });
+    return Object.entries(m).sort(([, a], [, b]) => b - a).slice(0, 5);
+  }, [rows]);
+
+  const subjectBreakdown = useMemo(() => {
+    const subMap = {};
+    watched.forEach((p) => {
+      const sub = p.topics?.chapters?.subjects?.name ?? 'Unknown';
+      subMap[sub] = (subMap[sub] ?? 0) + 1;
+    });
+    const total = Object.values(subMap).reduce((a, b) => a + b, 0) || 1;
+    return Object.entries(subMap)
+      .sort(([, a], [, b]) => b - a)
+      .map(([name, count]) => ({ name, count, pct: Math.round((count / total) * 100) }));
+  }, [watched]);
+
+  const statCards = [
+    { label: 'Completed', value: comp, bg: '#F0EDFF', color: '#7B5EA7' },
+    { label: 'Completion', value: `${pct}%`, bg: '#E8F8F0', color: '#3A9E6E' },
+    { label: 'Class', value: `Class ${student.class_level ?? 9}`, bg: '#FFF5F0', color: '#A04030' },
+    { label: 'Last Active', value: lastActive ? fmtShortDatePK(lastActive) : 'Never', bg: '#F0F8FF', color: '#2A5A8A' },
+  ];
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.4)',
+        zIndex: 200,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '20px',
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: 'white',
+          borderRadius: '20px',
+          width: '100%',
+          maxWidth: '600px',
+          maxHeight: '85vh',
+          overflowY: 'auto',
+          padding: '24px',
+          position: 'relative',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.22)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            position: 'absolute',
+            top: '16px',
+            right: '16px',
+            background: '#F3F4F6',
+            border: 'none',
+            borderRadius: '8px',
+            width: '32px',
+            height: '32px',
+            cursor: 'pointer',
+            fontSize: '16px',
+            color: '#6B7280',
+          }}
+        >
+          ✕
+        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
+          <div
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #A78BFA, #C4B5FD)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: 800,
+              fontSize: '22px',
+              flexShrink: 0,
+            }}
+          >
+            {student.full_name?.charAt(0)?.toUpperCase() ?? '?'}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: '18px', color: '#1A1A2E' }}>
+              {student.full_name ?? 'Unknown'}
+            </div>
+            <div style={{ fontSize: '13px', color: '#9CA3AF' }}>{student.email}</div>
+            <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '2px' }}>
+              Joined: {fmtDatePK(student.created_at)}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '20px' }}>
+          {statCards.map((s) => (
+            <div
+              key={s.label}
+              style={{
+                background: s.bg,
+                borderRadius: '12px',
+                padding: '12px 10px',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: '15px', fontWeight: 800, color: s.color }}>{s.value}</div>
+              <div style={{ fontSize: '10px', color: '#9CA3AF', marginTop: '3px' }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginBottom: '20px' }}>
+          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
+            🔥 Most Visited Topics
+          </div>
+          {topicCounts.length === 0 ? (
+            <div
+              style={{
+                padding: '16px',
+                background: '#F9FAFB',
+                borderRadius: '12px',
+                color: '#9CA3AF',
+                fontSize: '13px',
+                textAlign: 'center',
+              }}
+            >
+              No topics visited yet
+            </div>
+          ) : (
+            topicCounts.map(([title, count]) => (
+              <div
+                key={title}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 12px',
+                  marginBottom: '6px',
+                  background: '#F9FAFB',
+                  borderRadius: '10px',
+                  border: '1px solid #EDEDF5',
+                  gap: '12px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#1A1A2E',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {title}
+                </span>
+                <span
+                  style={{
+                    background: '#F0EDFF',
+                    color: '#7B5EA7',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    flexShrink: 0,
+                  }}
+                >
+                  {count}x
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div>
+          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
+            📊 Progress by Subject
+          </div>
+          {subjectBreakdown.length === 0 ? (
+            <div
+              style={{
+                padding: '16px',
+                background: '#F9FAFB',
+                borderRadius: '12px',
+                color: '#9CA3AF',
+                fontSize: '13px',
+                textAlign: 'center',
+              }}
+            >
+              No subject data yet
+            </div>
+          ) : (
+            subjectBreakdown.map(({ name, count, pct: subPct }) => (
+              <div key={name} style={{ marginBottom: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#374151' }}>{name}</span>
+                  <span style={{ fontSize: '12px', color: '#9CA3AF' }}>{count} topics</span>
+                </div>
+                <div style={{ height: '6px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: SUBJECT_BAR_COLORS[name] ?? '#A78BFA',
+                      width: `${subPct}%`,
+                      transition: 'width 0.5s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );
@@ -146,159 +555,301 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [growthData, setGrowthData] = useState([]);
   const [topicsData, setTopicsData] = useState([]);
-  const [recentUsers, setRecentUsers] = useState([]);
+  const [recentSignups, setRecentSignups] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [totalTopics, setTotalTopics] = useState(0);
+  const [selectedStudent, setSelectedStudent] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
+      setLoading(true);
       const since30 = new Date();
       since30.setDate(since30.getDate() - 30);
       const since7 = new Date();
       since7.setDate(since7.getDate() - 7);
 
-      const [s, usersRes, progressRes, signupsRes] = await Promise.all([
+      const [s, usersRes, progressRes, signupsRes, studentsRes, topicsCountRes] = await Promise.all([
         getAdminStats(),
         getUsersCreatedSince(since30),
         getProgressSince(since7),
         getRecentSignups(10),
+        getStudentsWithProgress(),
+        getTotalTopicCount(),
       ]);
 
       setStats(s);
       setGrowthData(buildDayBuckets(usersRes.data, 'created_at', 30));
       setTopicsData(buildTopTopics(progressRes.data));
-      setRecentUsers(signupsRes.data ?? []);
+      setRecentSignups(signupsRes.data ?? []);
+
+      if (studentsRes.error) toast.error(studentsRes.error.message);
+      else setStudents(studentsRes.data ?? []);
+      if (topicsCountRes.error) toast.error(topicsCountRes.error.message);
+      else setTotalTopics(topicsCountRes.count ?? 0);
+
       setLoading(false);
     }
     load();
   }, []);
 
-  const kpis = [
-    { title: 'Total Users', value: stats?.totalUsers?.toLocaleString() ?? '—', icon: Users },
-    { title: 'Premium Users', value: stats?.premiumUsers?.toLocaleString() ?? '—', icon: Crown },
-    { title: 'Topics Watched Today', value: stats?.watchedToday?.toLocaleString() ?? '—', icon: Play },
-    {
-      title: 'Revenue This Month',
-      value: stats ? `PKR ${stats.revenueMonth.toLocaleString()}` : '—',
-      icon: Banknote,
-    },
-  ];
+  const kpiValues = {
+    totalUsers: stats?.totalUsers?.toLocaleString() ?? '—',
+    premiumUsers: stats?.premiumUsers?.toLocaleString() ?? '—',
+    watchedToday: stats?.watchedToday?.toLocaleString() ?? '—',
+    revenueMonth: stats ? `PKR ${stats.revenueMonth.toLocaleString()}` : '—',
+  };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Dashboard</h1>
-        <p className="mt-1 text-sm text-ink-muted">Platform overview</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+        <div>
+          <h1
+            style={{
+              fontFamily: 'Space Grotesk, sans-serif',
+              fontSize: '26px',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              color: '#1A1A2E',
+            }}
+          >
+            Dashboard
+          </h1>
+          <p style={{ marginTop: '4px', fontSize: '13px', color: '#8B89A8' }}>
+            Platform overview
+          </p>
+        </div>
+        <span
+          style={{
+            background: '#FFFFFF',
+            border: '1.5px solid #EDEDF5',
+            color: '#6B7280',
+            fontSize: '12px',
+            fontWeight: 600,
+            padding: '6px 14px',
+            borderRadius: '999px',
+          }}
+        >
+          {new Date().toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </span>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((k, i) => (
-          <KpiCard key={k.title} {...k} loading={loading} paletteIndex={i} />
+      {/* KPI cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '14px',
+        }}
+      >
+        {KPI_CARDS.map((card) => (
+          <KpiCard key={card.key} card={card} value={kpiValues[card.key]} loading={loading} />
         ))}
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SectionCard title="User Growth — last 30 days" loading={loading}>
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={growthData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EBE8E2" vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={{ ...CHART_STYLE, fill: '#6B6B72' }}
-                axisLine={false}
-                tickLine={false}
-                interval={6}
-              />
-              <YAxis
-                tick={{ ...CHART_STYLE, fill: '#6B6B72' }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-              />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Line
-                type="monotone"
-                dataKey="count"
-                name="Signups"
-                stroke="#A78BFA"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, fill: '#A78BFA' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </SectionCard>
-
-        <SectionCard title="Top 5 Topics — this week" loading={loading}>
-          {topicsData.length === 0 ? (
-            <p className="text-sm text-ink-muted text-center py-16">No watch data this week.</p>
+      {/* Charts row */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: '16px',
+        }}
+      >
+        <PanelCard title="User Growth — last 30 days">
+          {loading ? (
+            <LoadingBlock />
           ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={topicsData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EBE8E2" vertical={false} />
-                <XAxis
-                  dataKey="title"
-                  tick={{ ...CHART_STYLE, fill: '#6B6B72' }}
-                  axisLine={false}
-                  tickLine={false}
+            <ResponsiveContainer width="100%" height={220}>
+              <LineChart data={growthData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
+                <XAxis dataKey="date" tick={CHART_TICK} axisLine={false} tickLine={false} interval={6} />
+                <YAxis tick={CHART_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP} />
+                <Line
+                  type="monotone"
+                  dataKey="count"
+                  name="Signups"
+                  stroke="#A78BFA"
+                  strokeWidth={2.5}
+                  dot={false}
+                  activeDot={{ r: 5, fill: '#A78BFA' }}
                 />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </PanelCard>
+
+        <PanelCard title="Top 5 Topics — this week">
+          {loading ? (
+            <LoadingBlock />
+          ) : topicsData.length === 0 ? (
+            <p style={{ color: '#9CA3AF', fontSize: '13px', textAlign: 'center', padding: '48px 0' }}>
+              No watch data this week.
+            </p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart
+                layout="vertical"
+                data={topicsData}
+                margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" horizontal={false} />
+                <XAxis type="number" tick={CHART_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                 <YAxis
-                  tick={{ ...CHART_STYLE, fill: '#6B6B72' }}
+                  type="category"
+                  dataKey="title"
+                  width={150}
+                  tick={CHART_TICK}
                   axisLine={false}
                   tickLine={false}
-                  allowDecimals={false}
                 />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="watches" name="Watches" fill="#A78BFA" radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={CHART_TOOLTIP} />
+                <Bar dataKey="watches" fill="#A78BFA" radius={[0, 8, 8, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
-        </SectionCard>
+        </PanelCard>
       </div>
 
-      {/* Recent Signups */}
-      <SectionCard title="Recent Signups" loading={loading}>
-        {recentUsers.length === 0 ? (
-          <p className="text-sm text-ink-muted text-center py-8">No signups yet.</p>
+      {/* Student analytics */}
+      <div
+        style={{
+          background: 'white',
+          border: '1.5px solid #EDEDF5',
+          borderRadius: '16px',
+          padding: '20px 24px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '16px',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <h2 style={{ fontWeight: 700, fontSize: '16px', color: '#2D2B55' }}>
+            👥 Student Analytics
+          </h2>
+          <span
+            style={{
+              background: '#F0EDFF',
+              color: '#7B5EA7',
+              fontSize: '12px',
+              fontWeight: 700,
+              padding: '4px 12px',
+              borderRadius: '999px',
+            }}
+          >
+            {loading ? '…' : `${students.length} students`}
+          </span>
+        </div>
+
+        {loading ? (
+          <LoadingBlock height={160} />
+        ) : students.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF', fontSize: '14px' }}>
+            No students registered yet.
+          </div>
         ) : (
-          <div className="overflow-x-auto -mx-5">
-            <table className="w-full text-sm">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            {students.map((student) => (
+              <StudentCard
+                key={student.id}
+                student={student}
+                totalTopics={totalTopics}
+                onClick={() => setSelectedStudent(student)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent signups */}
+      <div
+        style={{
+          background: 'white',
+          border: '1.5px solid #EDEDF5',
+          borderRadius: '16px',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ padding: '16px 20px', borderBottom: '1.5px solid #EDEDF5' }}>
+          <h2 style={{ fontWeight: 700, fontSize: '15px', color: '#2D2B55' }}>🆕 Recent Signups</h2>
+        </div>
+
+        {loading ? (
+          <LoadingBlock />
+        ) : recentSignups.length === 0 ? (
+          <div style={{ padding: '32px', color: '#9CA3AF', fontSize: '13px', textAlign: 'center' }}>
+            No signups yet.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr className="border-b border-border text-left">
-                  <th className="py-2 px-5 font-medium text-ink-muted text-xs uppercase tracking-wide">Name</th>
-                  <th className="py-2 px-5 font-medium text-ink-muted text-xs uppercase tracking-wide">Email</th>
-                  <th className="py-2 px-5 font-medium text-ink-muted text-xs uppercase tracking-wide">Class</th>
-                  <th className="py-2 px-5 font-medium text-ink-muted text-xs uppercase tracking-wide">Role</th>
-                  <th className="py-2 px-5 font-medium text-ink-muted text-xs uppercase tracking-wide">Joined</th>
+                <tr style={{ background: '#F9FAFB' }}>
+                  {['Name', 'Email', 'Class', 'Role', 'Joined'].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        padding: '10px 16px',
+                        textAlign: 'left',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: '#6B7280',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.06em',
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {recentUsers.map((u, i) => (
+                {recentSignups.map((u, i) => (
                   <tr
                     key={u.id}
-                    className={`border-b border-border/40 hover:bg-canvas/60 transition-colors ${
-                      i % 2 === 1 ? 'bg-[#FBFAF7]' : ''
-                    }`}
+                    style={{
+                      borderTop: '1px solid #F3F4F6',
+                      background: i % 2 === 0 ? 'white' : '#FAFAFA',
+                    }}
                   >
-                    <td className="py-2.5 px-5 font-medium text-ink">{u.full_name ?? '—'}</td>
-                    <td className="py-2.5 px-5 text-ink-muted">{u.email}</td>
-                    <td className="py-2.5 px-5 text-ink-muted">
+                    <td style={{ padding: '10px 16px', fontSize: '13px', fontWeight: 600, color: '#1A1A2E' }}>
+                      {u.full_name ?? '—'}
+                    </td>
+                    <td style={{ padding: '10px 16px', fontSize: '12px', color: '#6B7280' }}>
+                      {u.email}
+                    </td>
+                    <td style={{ padding: '10px 16px', fontSize: '12px', color: '#6B7280' }}>
                       {u.class_level ? `Class ${u.class_level}` : '—'}
                     </td>
-                    <td className="py-2.5 px-5">
+                    <td style={{ padding: '10px 16px' }}>
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                          u.role === 'admin'
-                            ? 'bg-accent-warm/10 text-accent-warm'
-                            : 'bg-ink/5 text-ink-muted'
-                        }`}
+                        style={{
+                          background: u.role === 'admin' ? '#FFF0C8' : '#F0EDFF',
+                          color: u.role === 'admin' ? '#92400E' : '#7B5EA7',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                        }}
                       >
                         {u.role}
                       </span>
                     </td>
-                    <td className="py-2.5 px-5 text-ink-muted text-xs">
-                      {new Date(u.created_at).toLocaleDateString()}
+                    <td style={{ padding: '10px 16px', fontSize: '12px', color: '#9CA3AF' }}>
+                      {fmtDatePK(u.created_at)}
                     </td>
                   </tr>
                 ))}
@@ -306,7 +857,15 @@ export default function AdminDashboard() {
             </table>
           </div>
         )}
-      </SectionCard>
+      </div>
+
+      {selectedStudent && (
+        <StudentDetailModal
+          student={selectedStudent}
+          totalTopics={totalTopics}
+          onClose={() => setSelectedStudent(null)}
+        />
+      )}
     </div>
   );
 }

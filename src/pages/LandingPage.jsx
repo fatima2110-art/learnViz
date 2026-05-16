@@ -18,6 +18,7 @@ import {
   FlaskConical,
   Atom,
   ArrowRight,
+  Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -169,6 +170,35 @@ function Hero() {
               >
                 <PlayCircle className="h-5 w-5" /> Watch Demo
               </Button>
+              <Link
+                to="/login"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'transparent',
+                  color: '#6B7280',
+                  border: '1.5px solid #E5E7EB',
+                  padding: '10px 20px',
+                  borderRadius: '10px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = '#7B5EA7';
+                  e.currentTarget.style.borderColor = '#DDD0FF';
+                  e.currentTarget.style.background = '#F0EDFF';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = '#6B7280';
+                  e.currentTarget.style.borderColor = '#E5E7EB';
+                  e.currentTarget.style.background = 'transparent';
+                }}
+              >
+                <Shield size={14} /> Login as Admin
+              </Link>
             </motion.div>
           </div>
 
