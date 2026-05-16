@@ -25,7 +25,20 @@
       "Bash(Sort-Object)",
       "Bash(awk ' *)",
       "Bash(node -e \"const p = require\\('./package.json'\\); console.log\\(JSON.stringify\\({deps: p.dependencies, devDeps: p.devDependencies}, null, 2\\)\\)\")",
-      "Bash(node -e \"require\\('recharts'\\); require\\('papaparse'\\); console.log\\('both installed ok'\\)\")"
+      "Bash(node -e \"require\\('recharts'\\); require\\('papaparse'\\); console.log\\('both installed ok'\\)\")",
+      "Bash(supabase --version)",
+      "Bash(supabase projects *)",
+      "Bash(env)",
+      "Bash(psql --version)",
+      "Bash(npx --no-install supabase --version)",
+      "Bash(gh repo *)",
+      "WebFetch(domain:github.com)",
+      "Bash(cp /tmp/taste-skill.md \"E:/Simulation Project/.claude/skills/taste-skill/SKILL.md\")",
+      "Bash(mkdir -p \"E:/Simulation Project/.claude/skills/taste-skill\")",
+      "Bash(node --env-file=.env scripts/audit-biology.mjs)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(node --env-file=.env scripts/check-biology-duplicates.mjs)"
     ]
   }
 }
