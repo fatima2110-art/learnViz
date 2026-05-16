@@ -200,7 +200,62 @@ export default function About() {
             marginBottom: '20px',
           }}
         >
-          Team & Collaborators
+          🎓 Mentor & Supervisor
+        </h2>
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #F5F0FF, #EDE4FF)',
+            border: '1.5px solid #DDD0FF',
+            borderRadius: '20px',
+            padding: '24px 28px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div
+            style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #7B5EA7, #A78BFA)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: 800,
+              fontSize: '24px',
+              flexShrink: 0,
+            }}
+          >
+            M
+          </div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '18px', color: '#2D2B55', marginBottom: '4px' }}>
+              [Mentor Name]
+            </div>
+            <div style={{ fontSize: '13px', color: '#7B5EA7', fontWeight: 600, marginBottom: '6px' }}>
+              Academic Supervisor — Big Data Analytics
+            </div>
+            <div style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.6, maxWidth: '480px' }}>
+              Supervised the development of PTB Science Lab as a final year project,
+              providing guidance on data architecture, animation systems, and educational content design.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '48px' }}>
+        <h2
+          style={{
+            fontSize: '20px',
+            fontWeight: 700,
+            color: '#2D2B55',
+            marginBottom: '20px',
+          }}
+        >
+          👩‍💻 Team
         </h2>
         <div
           style={{
@@ -210,9 +265,20 @@ export default function About() {
           }}
         >
           {[
-            { name: 'Maryam Nadeem', role: 'Founder & Developer', avatar: 'M', color: '#A78BFA' },
-            { name: 'Project Mentor', role: 'Academic Supervisor', avatar: 'P', color: '#6EE7B7' },
-            { name: 'PTB Curriculum', role: 'Content Source', avatar: '📚', color: '#FCA5A5', emoji: true },
+            {
+              name: 'Maryam Nadeem',
+              role: 'Founder & Full-Stack Developer',
+              avatar: 'M',
+              color: '#A78BFA',
+              detail: 'React · Supabase · Animation Systems',
+            },
+            {
+              name: 'Tehreem Fatima',
+              role: 'Content & Curriculum',
+              avatar: 'T',
+              color: '#6EE7B7',
+              detail: 'PTB Chemistry & Physics content',
+            },
           ].map((m) => (
             <div
               key={m.name}
@@ -229,31 +295,25 @@ export default function About() {
                   width: '52px',
                   height: '52px',
                   borderRadius: '50%',
-                  background: m.emoji
-                    ? '#FFF5F0'
-                    : `linear-gradient(135deg, ${m.color}, ${m.color}99)`,
+                  background: `linear-gradient(135deg, ${m.color}, ${m.color}99)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   margin: '0 auto 12px',
                   color: 'white',
                   fontWeight: 800,
-                  fontSize: m.emoji ? '24px' : '20px',
+                  fontSize: '20px',
                 }}
               >
                 {m.avatar}
               </div>
-              <div
-                style={{
-                  fontWeight: 700,
-                  color: '#1A1A2E',
-                  fontSize: '14px',
-                  marginBottom: '4px',
-                }}
-              >
+              <div style={{ fontWeight: 700, color: '#1A1A2E', fontSize: '14px', marginBottom: '4px' }}>
                 {m.name}
               </div>
-              <div style={{ fontSize: '12px', color: '#9CA3AF' }}>{m.role}</div>
+              <div style={{ fontSize: '12px', color: '#7B5EA7', fontWeight: 600, marginBottom: '4px' }}>
+                {m.role}
+              </div>
+              <div style={{ fontSize: '11px', color: '#9CA3AF' }}>{m.detail}</div>
             </div>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import {
@@ -115,10 +115,9 @@ function HeroHeadline() {
 
 function Hero() {
   const isLg = useMediaQuery('(min-width: 768px)');
-  const [showDemo, setShowDemo] = useState(false);
 
   function handleWatchDemo() {
-    setShowDemo(true);
+    document.getElementById('demo-section')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   return (
@@ -221,95 +220,105 @@ function Hero() {
           </motion.div>
         </div>
       </div>
+    </section>
+  );
+}
 
-      {showDemo && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.7)',
-            zIndex: 200,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-          }}
-          onClick={() => setShowDemo(false)}
-        >
+function DemoSection() {
+  const steps = [
+    { step: '1', icon: '📚', title: 'Pick a topic', desc: 'Choose any chapter from Chemistry or Physics Class 9 curriculum.' },
+    { step: '2', icon: '🎬', title: 'Play the animation', desc: 'Watch interactive SVG animations — atoms, electrons, forces, graphs.' },
+    { step: '3', icon: '⭐', title: 'Review key points', desc: 'Quick-recall cards appear after each animation to test yourself.' },
+  ];
+  return (
+    <section
+      id="demo-section"
+      style={{
+        padding: '60px 20px',
+        background: '#F5F0FF',
+        borderRadius: '24px',
+        margin: '40px 0',
+        textAlign: 'center',
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-block',
+          background: '#F0EDFF',
+          color: '#7B5EA7',
+          fontSize: '12px',
+          fontWeight: 700,
+          padding: '6px 16px',
+          borderRadius: '999px',
+          marginBottom: '16px',
+          textTransform: 'uppercase',
+          letterSpacing: '0.07em',
+        }}
+      >
+        How it works
+      </div>
+      <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#2D2B55', marginBottom: '12px' }}>
+        See it in action
+      </h2>
+      <p
+        style={{
+          fontSize: '15px',
+          color: '#6B7280',
+          maxWidth: '500px',
+          margin: '0 auto 36px',
+          lineHeight: 1.7,
+        }}
+      >
+        Open any topic, play the animation, adjust the slider — and watch chemistry and physics come alive.
+      </p>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '16px',
+          maxWidth: '760px',
+          margin: '0 auto 36px',
+        }}
+      >
+        {steps.map((s) => (
           <div
+            key={s.step}
             style={{
               background: 'white',
+              border: '1.5px solid #DDD0FF',
               borderRadius: '16px',
-              width: '100%',
-              maxWidth: '720px',
-              overflow: 'hidden',
-              position: 'relative',
-              boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
+              padding: '20px 16px',
+              textAlign: 'center',
             }}
-            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              style={{
-                background: '#1E293B',
-                padding: '14px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <span style={{ color: 'white', fontWeight: 600, fontSize: '14px' }}>
-                PTB Science Lab — Demo
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowDemo(false)}
-                aria-label="Close demo"
-                style={{
-                  background: '#334155',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  width: '28px',
-                  height: '28px',
-                  cursor: 'pointer',
-                }}
-              >
-                ✕
-              </button>
+            <div style={{ fontSize: '32px', marginBottom: '10px' }}>{s.icon}</div>
+            <div style={{ fontWeight: 800, color: '#7B5EA7', fontSize: '12px', marginBottom: '6px' }}>
+              STEP {s.step}
             </div>
-
-            <div
-              style={{
-                background: '#0F172A',
-                aspectRatio: '16 / 9',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <iframe
-                title="PTB Science Lab Demo"
-                src="https://www.youtube.com/embed/dQw4w9WgXcQ"
-                style={{ border: 'none', width: '100%', height: '100%', minHeight: '320px' }}
-                allow="autoplay; encrypted-media"
-                allowFullScreen
-              />
+            <div style={{ fontWeight: 700, color: '#1A1A2E', fontSize: '14px', marginBottom: '6px' }}>
+              {s.title}
             </div>
-
-            <div
-              style={{
-                padding: '14px 18px',
-                background: '#F9FAFB',
-                fontSize: '13px',
-                color: '#6B7280',
-                textAlign: 'center',
-              }}
-            >
-              See how PTB Science Lab makes chemistry and physics visual and interactive.
-            </div>
+            <div style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.6 }}>{s.desc}</div>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
+
+      <Link
+        to="/register"
+        style={{
+          display: 'inline-block',
+          background: '#7B5EA7',
+          color: 'white',
+          padding: '12px 28px',
+          borderRadius: '12px',
+          fontSize: '14px',
+          fontWeight: 700,
+          textDecoration: 'none',
+        }}
+      >
+        Start for free →
+      </Link>
     </section>
   );
 }
@@ -844,6 +853,9 @@ export default function LandingPage() {
     <>
       <Hero />
       <SocialProof />
+      <div className="mx-auto max-w-6xl px-6">
+        <DemoSection />
+      </div>
       <Features />
       <HowItWorks />
       <SubjectsPreview />

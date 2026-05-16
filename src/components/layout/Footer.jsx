@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Instagram, Youtube, Music2, MessageCircle } from 'lucide-react';
 import { Logo } from '@/components/Logo';
-import { cn } from '@/lib/cn';
 
 const PRODUCT_LINKS = [
   { label: 'Features', href: '#features' },
@@ -31,18 +30,26 @@ const SOCIALS = [
   { label: 'WhatsApp', href: '#', Icon: MessageCircle },
 ];
 
+const linkStyle = {
+  color: '#94A3B8',
+  fontSize: '14px',
+  textDecoration: 'none',
+  transition: 'color 0.2s',
+  display: 'inline-block',
+};
+
 function FooterLink({ href, internal, children }) {
-  const className =
-    'text-sm text-ink-muted hover:text-ink transition-colors duration-200 focus-visible:outline-none focus-visible:text-ink';
+  const onMouseEnter = (e) => (e.currentTarget.style.color = '#F1F5F9');
+  const onMouseLeave = (e) => (e.currentTarget.style.color = '#94A3B8');
   if (internal) {
     return (
-      <Link to={href} className={className}>
+      <Link to={href} style={linkStyle} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
         {children}
       </Link>
     );
   }
   return (
-    <a href={href} className={className}>
+    <a href={href} style={linkStyle} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
       {children}
     </a>
   );
@@ -51,7 +58,16 @@ function FooterLink({ href, internal, children }) {
 function FooterColumn({ heading, links }) {
   return (
     <div>
-      <h3 className="text-xs font-display font-semibold uppercase tracking-[0.12em] text-ink">
+      <h3
+        style={{
+          color: '#F1F5F9',
+          fontWeight: 700,
+          fontSize: '12px',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          fontFamily: 'Space Grotesk, sans-serif',
+        }}
+      >
         {heading}
       </h3>
       <ul className="mt-4 space-y-2.5">
@@ -69,13 +85,21 @@ function FooterColumn({ heading, links }) {
 
 export function Footer() {
   return (
-    <footer className="bg-surface border-t border-border">
+    <footer
+      style={{
+        background: '#0F172A',
+        color: '#94A3B8',
+        borderTop: '1px solid #1E293B',
+      }}
+    >
       <div className="mx-auto max-w-6xl px-6 py-10 lg:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
-            <Logo />
-            <p className="mt-4 text-sm text-ink-muted max-w-xs">
+            <div style={{ color: '#F1F5F9', fontWeight: 700 }}>
+              <Logo />
+            </div>
+            <p style={{ marginTop: '16px', fontSize: '14px', color: '#64748B', maxWidth: '20rem' }}>
               Visual learning, made for Pakistan
             </p>
             <ul className="mt-5 flex items-center gap-2">
@@ -87,12 +111,25 @@ export function Footer() {
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-                    className={cn(
-                      'inline-flex h-9 w-9 items-center justify-center rounded-full',
-                      'text-ink-muted hover:text-accent transition-colors duration-200',
-                      'border border-border hover:border-accent/40',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
-                    )}
+                    style={{
+                      display: 'inline-flex',
+                      width: '36px',
+                      height: '36px',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '8px',
+                      color: '#64748B',
+                      border: '1px solid #1E293B',
+                      transition: 'color 0.2s, border-color 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = '#F1F5F9';
+                      e.currentTarget.style.borderColor = '#334155';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = '#64748B';
+                      e.currentTarget.style.borderColor = '#1E293B';
+                    }}
                   >
                     <Icon className="h-4 w-4" />
                   </motion.a>
@@ -109,9 +146,10 @@ export function Footer() {
         {/* Contact section */}
         <div
           style={{
-            borderTop: '1px solid #E5E7EB',
             marginTop: '32px',
-            paddingTop: '24px',
+            background: '#1E293B',
+            borderRadius: '12px',
+            padding: '16px 20px',
             display: 'flex',
             gap: '16px',
             alignItems: 'flex-start',
@@ -119,12 +157,12 @@ export function Footer() {
           }}
         >
           <div style={{ flex: 1, minWidth: '200px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#F1F5F9', marginBottom: '4px' }}>
               📧 Contact us
             </div>
             <a
               href="mailto:contact@ptbsciencelab.com"
-              style={{ fontSize: '13px', color: '#7B5EA7', textDecoration: 'none' }}
+              style={{ fontSize: '13px', color: '#A78BFA', textDecoration: 'none' }}
             >
               contact@ptbsciencelab.com
             </a>
@@ -144,12 +182,12 @@ export function Footer() {
               style={{
                 padding: '8px 14px',
                 borderRadius: '8px',
-                border: '1.5px solid #E5E7EB',
+                border: '1px solid #334155',
                 fontSize: '13px',
                 minWidth: '220px',
                 outline: 'none',
-                color: '#374151',
-                background: 'white',
+                color: '#F1F5F9',
+                background: '#1E293B',
               }}
             />
             <button
@@ -171,30 +209,55 @@ export function Footer() {
         </div>
 
         {/* Bottom strip */}
-        <div className="mt-8 pt-6 border-t border-border">
-          <div className="flex flex-col items-center gap-4 text-sm text-ink-muted sm:flex-row sm:justify-between">
-            <p className="text-center sm:text-left">
-              © 2026 PTB Visual Learning Platform
-            </p>
+        <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1px solid #1E293B' }}>
+          <div
+            className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between"
+            style={{ fontSize: '14px', color: '#475569' }}
+          >
+            <p className="text-center sm:text-left">© 2026 PTB Visual Learning Platform</p>
             <p className="text-center">
               Made in Pakistan <span aria-hidden="true">🇵🇰</span>
             </p>
             <div
               role="group"
               aria-label="Language"
-              className="inline-flex items-center rounded-full border border-border bg-canvas p-0.5 text-xs"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                borderRadius: '999px',
+                border: '1px solid #1E293B',
+                background: '#0F172A',
+                padding: '2px',
+                fontSize: '12px',
+              }}
             >
               <button
                 type="button"
                 aria-pressed="true"
-                className="rounded-full bg-ink px-3 py-1 font-medium text-white"
+                style={{
+                  borderRadius: '999px',
+                  background: '#1E293B',
+                  padding: '4px 12px',
+                  fontWeight: 600,
+                  color: '#F1F5F9',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
               >
                 EN
               </button>
               <button
                 type="button"
                 aria-pressed="false"
-                className="rounded-full px-3 py-1 font-medium text-ink-muted hover:text-ink transition-colors"
+                style={{
+                  borderRadius: '999px',
+                  padding: '4px 12px',
+                  fontWeight: 600,
+                  color: '#64748B',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
               >
                 UR
               </button>

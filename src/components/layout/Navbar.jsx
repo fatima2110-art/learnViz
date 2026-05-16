@@ -22,12 +22,21 @@ function getInitials(fullName) {
 }
 
 function DesktopNavLinks({ onActiveLayoutId = 'navbar-active' }) {
+  const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
+
+  function handleSubjectsClick(e) {
+    e.preventDefault();
+    navigate(user ? '/dashboard' : '/login');
+  }
+
   return (
     <nav className="hidden lg:flex items-center gap-1">
       {NAV_LINKS.map((link) => (
         <NavLink
           key={link.to}
           to={link.to}
+          onClick={link.to === '/subjects' ? handleSubjectsClick : undefined}
           className={({ isActive }) =>
             cn(
               'relative px-4 py-2 text-sm font-medium transition-colors duration-200 rounded-lg',
@@ -257,7 +266,13 @@ function MobileDrawer({ open, onClose }) {
                   <li key={link.to}>
                     <NavLink
                       to={link.to}
-                      onClick={onClose}
+                      onClick={(e) => {
+                        if (link.to === '/subjects') {
+                          e.preventDefault();
+                          navigate(user ? '/dashboard' : '/login');
+                        }
+                        onClose();
+                      }}
                       className={({ isActive }) =>
                         cn(
                           'flex items-center px-3 py-2.5 text-base font-medium rounded-lg transition-colors',
