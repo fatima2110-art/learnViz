@@ -233,7 +233,7 @@ function renderInfoDiagram(step, _data, _params, currentStep) {
         const active = i === highlightIdx;
         return (
           <g key={i}>
-            <motion.circle cx={p.px} cy={p.py} r={6} animate={{ scale: active ? 1.4 : 1 }} transition={{ duration: 0.3 }} fill={active ? '#EF4444' : '#94A3B8'} style={{ transformOrigin: `${p.px}px ${p.py}px`, transformBox: 'fill-box' }} />
+            <motion.circle cx={p.px} cy={p.py} r={6} animate={{ scale: active ? 1.4 : 1 }} transition={{ duration: 0.8, ease: EASE }} fill={active ? '#EF4444' : '#94A3B8'} style={{ transformOrigin: `${p.px}px ${p.py}px`, transformBox: 'fill-box' }} />
             <line x1={p.px} y1={p.py} x2={p.cx} y2={p.cy} stroke={active ? '#EF4444' : '#94A3B8'} strokeWidth={active ? 2 : 1} strokeDasharray="3 3" />
             <rect x={p.cx - 60} y={p.cy - 14} width={120} height={28} rx={6} fill={active ? '#FEE2E2' : '#F8FAFC'} stroke={active ? '#EF4444' : '#CBD5E1'} strokeWidth={1.5} />
             <text x={p.cx} y={p.cy + 4} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E293B">{p.label}</text>
@@ -1716,108 +1716,281 @@ function renderLiquidInGlassThermometer(_step, _data, _params, currentStep) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function renderMagneticFieldLines(_step, _data, _params, currentStep) {
-  // Bar magnet field lines; step 2 = two magnets attract; step 3 = repel
-  const twoMagnets = currentStep >= 2;
-  const repel = currentStep === 3;
+  // Single bar magnet at (300, 200), 120x40. Step 3 flips polarity.
+  const flipped = currentStep >= 3;
+  const showFull = currentStep >= 1;
+  const showDensity = currentStep === 2;
+
+  const label =
+    currentStep === 0 ? 'Field lines emerge from North pole' :
+    currentStep === 1 ? 'Lines curve and enter South pole' :
+    currentStep === 2 ? 'Field strongest near the poles' :
+    'Reverse magnet → field reverses';
+
+  // Magnet body geometry (120w x 40h centered on (300, 220))
+  const magnetX = 240;
+  const magnetY = 200;
+  const magnetW = 120;
+  const magnetH = 40;
+  const cx = magnetX + magnetW / 2; // 300
+  const cy = magnetY + magnetH / 2; // 220
+
+  // Left half = S (red) when not flipped; right half = N (blue) when not flipped.
+  const leftFill = flipped ? '#3B82F6' : '#EF4444';
+  const rightFill = flipped ? '#EF4444' : '#3B82F6';
+  const leftLabel = flipped ? 'N' : 'S';
+  const rightLabel = flipped ? 'S' : 'N';
+
+  // Field line set: 4 top + 4 bottom (mirrored), with increasing radius.
+  // Each top line goes from N pole (right side, x=360, y=220) curving up
+  // and re-entering S pole (left side, x=240, y=220).
+  // For flipped polarity, direction reverses (arrow points the other way).
+  const lines = [1, 2, 3, 4].map((idx) => {
+    const r = 22 + idx * 28;
+    const topY = cy - r;
+    return { idx, r, topY };
+  });
+
+  const lineTransition = { duration: 1.2, ease: [0.22, 1, 0.36, 1] };
+
   return (
     <>
-      <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">
-        {currentStep === 0 ? 'Single bar magnet — field lines N → S' :
-         currentStep === 1 ? 'Field lines never cross. Closer = stronger.' :
-         repel ? 'Like poles repel — lines push apart' : 'Unlike poles attract — lines connect'}
+      <text x={300} y={32} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">
+        {label}
       </text>
-      {!twoMagnets && (
-        <>
-          <rect x={240} y={210} width={60} height={40} fill="#FCA5A5" stroke="#991B1B" strokeWidth={1.5} />
-          <rect x={300} y={210} width={60} height={40} fill="#BFDBFE" stroke="#1E3A8A" strokeWidth={1.5} />
-          <text x={270} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#7F1D1D">N</text>
-          <text x={330} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1E3A8A">S</text>
-          {/* Field line loops */}
-          {[-90, -60, -30, 0, 30, 60, 90].map((spread, i) => {
-            const r = 40 + Math.abs(spread) * 1.5;
-            return (
-              <motion.path
-                key={i}
-                d={`M 300 230 C ${300 + r} ${230 - r * 0.6}, ${300 + r} ${230 + r * 0.6}, 300 230`}
-                fill="none"
-                stroke="#8B5CF6"
-                strokeWidth={1.6}
-                transform={`rotate(${spread} 300 230) ${i % 2 ? 'scale(-1 1)' : ''} ${i % 2 ? 'translate(-600 0)' : ''}`}
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.6, delay: i * 0.08 }}
-                markerEnd="url(#phys-arrow-purple)"
-              />
-            );
-          })}
-        </>
+
+      {/* Subtle dotted axis */}
+      <line x1={60} y1={cy} x2={540} y2={cy} stroke="#E2E8F0" strokeWidth={1} strokeDasharray="2 4" />
+
+      {/* Top field lines */}
+      {lines.map(({ idx, r }) => {
+        const cp1x = flipped ? 240 - r * 0.4 : 360 + r * 0.4;
+        const cp2x = flipped ? 360 + r * 0.4 : 240 - r * 0.4;
+        const startX = flipped ? 240 : 360;
+        const endX = flipped ? 360 : 240;
+        const arcY = cy - r;
+        const d = `M ${startX} ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, ${endX} ${cy}`;
+        return (
+          <motion.path
+            key={`t-${idx}-${flipped ? 'r' : 'f'}`}
+            d={d}
+            fill="none"
+            stroke="#818CF8"
+            strokeWidth={showDensity && idx === 1 ? 2.4 : 1.5}
+            opacity={0.7}
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={
+              showFull
+                ? { pathLength: 1, opacity: 0.75 }
+                : { pathLength: 0.55, opacity: 0.6 }
+            }
+            transition={{ ...lineTransition, delay: (idx - 1) * 0.15 }}
+            markerEnd="url(#phys-arrow-indigo)"
+          />
+        );
+      })}
+
+      {/* Bottom field lines (mirrored) */}
+      {lines.map(({ idx, r }) => {
+        const cp1x = flipped ? 240 - r * 0.4 : 360 + r * 0.4;
+        const cp2x = flipped ? 360 + r * 0.4 : 240 - r * 0.4;
+        const startX = flipped ? 240 : 360;
+        const endX = flipped ? 360 : 240;
+        const arcY = cy + r;
+        const d = `M ${startX} ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, ${endX} ${cy}`;
+        return (
+          <motion.path
+            key={`b-${idx}-${flipped ? 'r' : 'f'}`}
+            d={d}
+            fill="none"
+            stroke="#818CF8"
+            strokeWidth={showDensity && idx === 1 ? 2.4 : 1.5}
+            opacity={0.7}
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={
+              showFull
+                ? { pathLength: 1, opacity: 0.75 }
+                : { pathLength: 0.55, opacity: 0.6 }
+            }
+            transition={{ ...lineTransition, delay: (idx - 1) * 0.15 + 0.08 }}
+            markerEnd="url(#phys-arrow-indigo)"
+          />
+        );
+      })}
+
+      {/* Density highlight near poles */}
+      {showDensity && (
+        <motion.g
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <circle cx={magnetX} cy={cy} r={22} fill="none" stroke="#EF4444" strokeWidth={1.2} strokeDasharray="3 3" opacity={0.7} />
+          <circle cx={magnetX + magnetW} cy={cy} r={22} fill="none" stroke="#3B82F6" strokeWidth={1.2} strokeDasharray="3 3" opacity={0.7} />
+        </motion.g>
       )}
-      {twoMagnets && (
-        <>
-          {/* Left magnet */}
-          <rect x={120} y={210} width={50} height={40} fill="#FCA5A5" stroke="#991B1B" strokeWidth={1.5} />
-          <rect x={170} y={210} width={50} height={40} fill="#BFDBFE" stroke="#1E3A8A" strokeWidth={1.5} />
-          <text x={145} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#7F1D1D">N</text>
-          <text x={195} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1E3A8A">S</text>
-          {/* Right magnet (orientation depends on repel/attract) */}
-          {repel ? (
-            <>
-              <rect x={380} y={210} width={50} height={40} fill="#FCA5A5" stroke="#991B1B" strokeWidth={1.5} />
-              <rect x={430} y={210} width={50} height={40} fill="#BFDBFE" stroke="#1E3A8A" strokeWidth={1.5} />
-              <text x={405} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#7F1D1D">N</text>
-              <text x={455} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1E3A8A">S</text>
-              {/* Repulsion field lines bulge */}
-              {[180, 230, 280].map((y, i) => (
-                <motion.path key={i} d={`M 220 ${y} Q 270 ${y - 40}, 320 ${y - 20} M 380 ${y - 20} Q 330 ${y - 40}, 280 ${y - 20}`} fill="none" stroke="#8B5CF6" strokeWidth={1.6} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: i * 0.1 }} />
-              ))}
-            </>
-          ) : (
-            <>
-              <rect x={380} y={210} width={50} height={40} fill="#BFDBFE" stroke="#1E3A8A" strokeWidth={1.5} />
-              <rect x={430} y={210} width={50} height={40} fill="#FCA5A5" stroke="#991B1B" strokeWidth={1.5} />
-              <text x={405} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1E3A8A">S</text>
-              <text x={455} y={236} textAnchor="middle" fontSize={14} fontWeight="700" fill="#7F1D1D">N</text>
-              {/* Attraction field lines connect */}
-              {[180, 220, 260, 300].map((y, i) => (
-                <motion.path key={i} d={`M 220 ${y} Q 300 ${y - 40}, 380 ${y}`} fill="none" stroke="#8B5CF6" strokeWidth={1.6} markerEnd="url(#phys-arrow-purple)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: i * 0.1 }} />
-              ))}
-            </>
-          )}
-        </>
-      )}
+
+      {/* Bar magnet with shadow + rounded corners */}
+      <motion.g
+        key={`magnet-${flipped ? 'r' : 'f'}`}
+        initial={{ rotateY: 90, opacity: 0 }}
+        animate={{ rotateY: 0, opacity: 1 }}
+        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+        style={{ transformOrigin: `${cx}px ${cy}px` }}
+      >
+        <rect
+          x={magnetX}
+          y={magnetY}
+          width={magnetW}
+          height={magnetH}
+          rx={6}
+          fill="#fff"
+          filter="url(#phys-shadow)"
+        />
+        {/* Left half */}
+        <path
+          d={`M ${magnetX + 6} ${magnetY} L ${cx} ${magnetY} L ${cx} ${magnetY + magnetH} L ${magnetX + 6} ${magnetY + magnetH} Q ${magnetX} ${magnetY + magnetH}, ${magnetX} ${magnetY + magnetH - 6} L ${magnetX} ${magnetY + 6} Q ${magnetX} ${magnetY}, ${magnetX + 6} ${magnetY} Z`}
+          fill={leftFill}
+        />
+        {/* Right half */}
+        <path
+          d={`M ${cx} ${magnetY} L ${magnetX + magnetW - 6} ${magnetY} Q ${magnetX + magnetW} ${magnetY}, ${magnetX + magnetW} ${magnetY + 6} L ${magnetX + magnetW} ${magnetY + magnetH - 6} Q ${magnetX + magnetW} ${magnetY + magnetH}, ${magnetX + magnetW - 6} ${magnetY + magnetH} L ${cx} ${magnetY + magnetH} Z`}
+          fill={rightFill}
+        />
+        <line x1={cx} y1={magnetY} x2={cx} y2={magnetY + magnetH} stroke="#fff" strokeWidth={1.5} />
+        <text x={magnetX + 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">{leftLabel}</text>
+        <text x={magnetX + magnetW - 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">{rightLabel}</text>
+      </motion.g>
+
+      <text x={300} y={368} textAnchor="middle" fontSize={11} fill="#64748B">
+        Field lines run N → S outside the magnet, S → N inside. They never cross.
+      </text>
     </>
   );
 }
 
 function renderElectromagnet(_step, _data, paramValues, currentStep) {
-  const turns = getParam(paramValues, 'turns', 6);
-  const current = getParam(paramValues, 'I', 2);
-  const strength = turns * current;
-  const on = currentStep >= 1;
+  const turns = Math.max(1, Math.min(20, Math.round(getParam(paramValues, 'turns', 6))));
+  const current = Math.max(0, Math.min(10, getParam(paramValues, 'I', 2)));
+  const on = currentStep >= 1 && current > 0;
+
+  // Live-tuned visuals from sliders
+  const strokeW = on ? 1.2 + (current / 10) * 2.4 : 1.2;
+  const lineOpacity = on ? 0.5 + (current / 10) * 0.5 : 0.4;
+  // Field line count scales with turns (more turns = denser field)
+  const lineCount = on ? Math.max(3, Math.min(9, Math.round(3 + turns / 3))) : 0;
+
+  const coreLeft = 200;
+  const coreRight = 400;
+  const coreY = 200;
+  const coreH = 40;
+  const coreCY = coreY + coreH / 2;
+
+  const transition = { duration: 1.2, ease: [0.22, 1, 0.36, 1] };
+
   return (
     <>
-      <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">Electromagnet — {on ? `Field ON (N=${turns}, I=${current}A)` : 'No current — no field'}</text>
-      {/* Iron core */}
-      <rect x={200} y={200} width={200} height={40} fill={PHYS_COLORS.mass.fill} stroke={PHYS_COLORS.mass.stroke} strokeWidth={2} />
-      {/* Coil loops */}
+      <text x={300} y={32} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">
+        Electromagnet — {on ? `Field ON (N=${turns} turns, I=${current.toFixed(1)} A)` : 'No current — no field'}
+      </text>
+
+      {/* Iron core (changes color when magnetised) */}
+      <motion.rect
+        x={coreLeft}
+        y={coreY}
+        width={coreRight - coreLeft}
+        height={coreH}
+        rx={4}
+        animate={{
+          fill: on ? '#BFDBFE' : PHYS_COLORS.mass.fill,
+          stroke: on ? '#3B82F6' : PHYS_COLORS.mass.stroke,
+        }}
+        transition={transition}
+        strokeWidth={2}
+      />
+      <text x={(coreLeft + coreRight) / 2} y={coreCY + 5} textAnchor="middle" fontSize={11} fontWeight="700" fill={on ? '#1E3A8A' : '#475569'}>
+        iron core
+      </text>
+
+      {/* Solenoid coil loops with current-direction markers (dot = out, cross = in) */}
       {Array.from({ length: turns }).map((_, i) => {
-        const cx = 215 + i * (170 / turns);
-        return <ellipse key={i} cx={cx} cy={220} rx={8} ry={26} fill="none" stroke="#D97706" strokeWidth={2} />;
+        const cx = coreLeft + 15 + i * ((coreRight - coreLeft - 30) / Math.max(1, turns - 1 || 1));
+        return (
+          <g key={i}>
+            <ellipse cx={cx} cy={coreCY} rx={9} ry={28} fill="none" stroke="#D97706" strokeWidth={2} />
+            {/* Top: dot (current coming out toward viewer) */}
+            {on && (
+              <circle cx={cx} cy={coreCY - 28} r={2.2} fill="#92400E">
+                <animate attributeName="opacity" values="0.4;1;0.4" dur="1.6s" begin={`${i * 0.1}s`} repeatCount="indefinite" />
+              </circle>
+            )}
+            {/* Bottom: cross (current going into page) */}
+            {on && (
+              <g stroke="#92400E" strokeWidth={1.4}>
+                <line x1={cx - 3} y1={coreCY + 25} x2={cx + 3} y2={coreCY + 31} />
+                <line x1={cx + 3} y1={coreCY + 25} x2={cx - 3} y2={coreCY + 31} />
+              </g>
+            )}
+          </g>
+        );
       })}
-      {/* Battery */}
+
+      {/* Battery + wires */}
       <rect x={70} y={290} width={60} height={30} rx={4} fill="#FDE68A" stroke="#F59E0B" strokeWidth={1.5} />
       <text x={100} y={310} textAnchor="middle" fontSize={11} fontWeight="700" fill="#92400E">+ −</text>
       <line x1={100} y1={290} x2={100} y2={250} stroke="#475569" strokeWidth={2} />
-      <line x1={100} y1={250} x2={215} y2={250} stroke="#475569" strokeWidth={2} />
-      <line x1={385} y1={250} x2={500} y2={250} stroke="#475569" strokeWidth={2} />
+      <line x1={100} y1={250} x2={coreLeft + 15} y2={250} stroke="#475569" strokeWidth={2} />
+      <line x1={coreRight - 15} y1={250} x2={500} y2={250} stroke="#475569" strokeWidth={2} />
       <line x1={500} y1={250} x2={500} y2={290} stroke="#475569" strokeWidth={2} />
-      <rect x={470} y={290} width={60} height={30} rx={4} fill="#FDE68A" stroke="#F59E0B" strokeWidth={1.5} />
-      <text x={500} y={310} textAnchor="middle" fontSize={11} fontWeight="700" fill="#92400E">switch</text>
-      {/* Field lines when on */}
-      {on && [180, 200, 220].map((y, i) => (
-        <motion.path key={i} d={`M 200 ${y} Q 300 ${y - 60}, 400 ${y}`} stroke="#8B5CF6" strokeWidth={1.6} fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, delay: i * 0.1 }} markerEnd="url(#phys-arrow-purple)" />
-      ))}
-      <text x="300" y={365} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E40AF">Strength ∝ turns × current. Reverse current → reverse field.</text>
+      <rect x={470} y={290} width={60} height={30} rx={4} fill={on ? '#A7F3D0' : '#FDE68A'} stroke={on ? '#059669' : '#F59E0B'} strokeWidth={1.5} />
+      <text x={500} y={310} textAnchor="middle" fontSize={11} fontWeight="700" fill={on ? '#065F46' : '#92400E'}>
+        {on ? 'closed' : 'switch'}
+      </text>
+
+      {/* Pole labels on iron core when energised */}
+      {on && (
+        <>
+          <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={transition} x={coreLeft - 14} y={coreCY + 5} textAnchor="middle" fontSize={14} fontWeight="800" fill="#EF4444">S</motion.text>
+          <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={transition} x={coreRight + 14} y={coreCY + 5} textAnchor="middle" fontSize={14} fontWeight="800" fill="#3B82F6">N</motion.text>
+        </>
+      )}
+
+      {/* Field lines around the solenoid, density scales with turns, width with current */}
+      {Array.from({ length: lineCount }).map((_, i) => {
+        const offset = 12 + i * 16;
+        const yArc = coreCY - offset;
+        const yArcB = coreCY + offset;
+        return (
+          <g key={`fl-${i}`}>
+            <motion.path
+              d={`M ${coreRight} ${coreCY} C ${coreRight + 40} ${yArc}, ${coreLeft - 40} ${yArc}, ${coreLeft} ${coreCY}`}
+              fill="none"
+              stroke="#818CF8"
+              strokeWidth={strokeW}
+              opacity={lineOpacity}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ ...transition, delay: i * 0.1 }}
+              markerEnd="url(#phys-arrow-indigo)"
+            />
+            <motion.path
+              d={`M ${coreRight} ${coreCY} C ${coreRight + 40} ${yArcB}, ${coreLeft - 40} ${yArcB}, ${coreLeft} ${coreCY}`}
+              fill="none"
+              stroke="#818CF8"
+              strokeWidth={strokeW}
+              opacity={lineOpacity}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ ...transition, delay: i * 0.1 + 0.05 }}
+              markerEnd="url(#phys-arrow-indigo)"
+            />
+          </g>
+        );
+      })}
+
+      <text x={300} y={368} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E40AF">
+        Field strength ∝ turns × current. Reverse current → reverse field.
+      </text>
     </>
   );
 }
@@ -1992,6 +2165,9 @@ export function PhysicsTemplate({ data, currentStep = 0, paramValues = {} }) {
             </filter>
             <marker id="phys-arrow-purple" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
               <path d="M 0 0 L 8 4 L 0 8 Z" fill="#8B5CF6" />
+            </marker>
+            <marker id="phys-arrow-indigo" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M 0 0 L 8 4 L 0 8 Z" fill="#818CF8" />
             </marker>
           </defs>
           {render ? render(step, data, paramValues, currentStep) : (
