@@ -148,6 +148,29 @@ export async function deleteTopic(id) {
   return supabase.from('topics').delete().eq('id', id);
 }
 
+// ── Per-student analytics ─────────────────────────────────────────────────────
+
+export async function getStudentsWithProgress() {
+  return supabase
+    .from('users')
+    .select(`
+      id, full_name, email, created_at, class_level, role,
+      user_progress (
+        id, watched, completed_at, created_at,
+        topics (
+          id, title, animation_type,
+          chapters ( title, subjects ( name ) )
+        )
+      )
+    `)
+    .eq('role', 'student')
+    .order('created_at', { ascending: false });
+}
+
+export async function getTotalTopicCount() {
+  return supabase.from('topics').select('*', { count: 'exact', head: true });
+}
+
 // ── Subscriptions ─────────────────────────────────────────────────────────────
 
 export async function getAllSubscriptions() {

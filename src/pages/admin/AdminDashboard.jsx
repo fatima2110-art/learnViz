@@ -53,18 +53,59 @@ const TOOLTIP_STYLE = {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function KpiCard({ title, value, icon: Icon, loading }) {
+const KPI_PALETTE = [
+  { bg: '#F0EDFF', iconBg: '#DDD0FF', iconColor: '#7B5EA7', valueColor: '#5B3FA0' },
+  { bg: '#FFF5F0', iconBg: '#FFD8C8', iconColor: '#A04030', valueColor: '#A04030' },
+  { bg: '#E8F8F0', iconBg: '#B8EDCF', iconColor: '#276649', valueColor: '#276649' },
+  { bg: '#F0F8FF', iconBg: '#C0DCFF', iconColor: '#2A5A8A', valueColor: '#2A5A8A' },
+];
+
+function KpiCard({ title, value, icon: Icon, loading, paletteIndex = 0 }) {
+  const p = KPI_PALETTE[paletteIndex % KPI_PALETTE.length];
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 flex items-start gap-4 shadow-soft">
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+    <div
+      style={{
+        background: p.bg,
+        border: '1.5px solid #EDEDF5',
+        borderRadius: '16px',
+        padding: '18px',
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '14px',
+      }}
+    >
+      <span
+        style={{
+          display: 'inline-flex',
+          height: '40px',
+          width: '40px',
+          flexShrink: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: '12px',
+          background: p.iconBg,
+          color: p.iconColor,
+        }}
+      >
         <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-muted uppercase tracking-wide">{title}</p>
+        <p style={{ fontSize: '11px', fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          {title}
+        </p>
         {loading ? (
           <div className="mt-1 h-7 w-20 animate-pulse rounded bg-ink/5" />
         ) : (
-          <p className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-ink">
+          <p
+            style={{
+              marginTop: '4px',
+              fontFamily: 'Space Grotesk, sans-serif',
+              fontSize: '22px',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              color: p.valueColor,
+            }}
+          >
             {value}
           </p>
         )}
@@ -75,11 +116,20 @@ function KpiCard({ title, value, icon: Icon, loading }) {
 
 function SectionCard({ title, children, loading }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface shadow-soft overflow-hidden">
-      <div className="px-5 py-4 border-b border-border">
-        <h2 className="font-display text-sm font-semibold tracking-tight text-ink">{title}</h2>
+    <div
+      style={{
+        background: '#FFFFFF',
+        border: '1.5px solid #EDEDF5',
+        borderRadius: '16px',
+        overflow: 'hidden',
+      }}
+    >
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid #EDEDF5' }}>
+        <h2 style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 600, color: '#2D2B55', letterSpacing: '-0.01em' }}>
+          {title}
+        </h2>
       </div>
-      <div className="p-5">
+      <div style={{ padding: '20px' }}>
         {loading ? (
           <div className="flex items-center justify-center h-48">
             <Spinner size="lg" />
@@ -142,8 +192,8 @@ export default function AdminDashboard() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((k) => (
-          <KpiCard key={k.title} {...k} loading={loading} />
+        {kpis.map((k, i) => (
+          <KpiCard key={k.title} {...k} loading={loading} paletteIndex={i} />
         ))}
       </div>
 
@@ -171,10 +221,10 @@ export default function AdminDashboard() {
                 type="monotone"
                 dataKey="count"
                 name="Signups"
-                stroke="#3B5BDB"
+                stroke="#A78BFA"
                 strokeWidth={2}
                 dot={false}
-                activeDot={{ r: 4, fill: '#3B5BDB' }}
+                activeDot={{ r: 4, fill: '#A78BFA' }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -200,7 +250,7 @@ export default function AdminDashboard() {
                   allowDecimals={false}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="watches" name="Watches" fill="#3B5BDB" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="watches" name="Watches" fill="#A78BFA" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

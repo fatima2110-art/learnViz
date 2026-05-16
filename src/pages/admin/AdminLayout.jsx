@@ -15,12 +15,22 @@ function AdminNavLink({ to, end = false, icon: Icon, children, indent = false })
     <NavLink
       to={to}
       end={end}
+      style={({ isActive }) =>
+        isActive
+          ? {
+              background: '#F0EDFF',
+              color: '#7B5EA7',
+              borderRight: '3px solid #A78BFA',
+              fontWeight: 700,
+            }
+          : undefined
+      }
       className={({ isActive }) =>
         cn(
           'flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
           indent && 'text-xs pl-4',
           isActive
-            ? 'bg-accent/10 text-accent'
+            ? ''
             : 'text-ink-muted hover:text-ink hover:bg-ink/5'
         )
       }
@@ -47,7 +57,10 @@ function AdminSidebar() {
   }
 
   return (
-    <aside className="w-56 h-full flex flex-col border-r border-border bg-surface">
+    <aside
+      className="w-56 h-full flex flex-col bg-surface"
+      style={{ borderRight: '1.5px solid #EDEDF5' }}
+    >
       {/* Logo */}
       <div className="flex items-center gap-2 px-4 py-3.5 border-b border-border">
         <Logo />
@@ -66,10 +79,20 @@ function AdminSidebar() {
         <button
           type="button"
           onClick={() => setContentOpen((v) => !v)}
+          style={
+            location.pathname.startsWith('/admin/content')
+              ? {
+                  background: '#F0EDFF',
+                  color: '#7B5EA7',
+                  borderRight: '3px solid #A78BFA',
+                  fontWeight: 700,
+                }
+              : undefined
+          }
           className={cn(
             'w-full flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
             location.pathname.startsWith('/admin/content')
-              ? 'text-accent bg-accent/10'
+              ? ''
               : 'text-ink-muted hover:text-ink hover:bg-ink/5'
           )}
         >
@@ -148,7 +171,7 @@ function AdminSidebar() {
 
 export default function AdminLayout() {
   return (
-    <div className="h-screen overflow-hidden flex bg-canvas">
+    <div className="h-screen overflow-hidden flex" style={{ background: '#F8F7FF' }}>
       <div className="hidden lg:block shrink-0 h-full">
         <AdminSidebar />
       </div>

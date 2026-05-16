@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Shield } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useSubjects } from '@/hooks/useSubjects';
 import { useProgress } from '@/hooks/useProgress';
@@ -133,6 +134,30 @@ export default function Dashboard() {
 
   return (
     <div>
+      {profile?.role === 'admin' && (
+        <Link
+          to="/admin"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: '#1E293B',
+            color: 'white',
+            padding: '8px 16px',
+            borderRadius: '10px',
+            fontSize: '13px',
+            fontWeight: 600,
+            textDecoration: 'none',
+            position: 'fixed',
+            top: '16px',
+            right: '16px',
+            zIndex: 50,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+          }}
+        >
+          <Shield size={15} /> Admin Panel
+        </Link>
+      )}
       <div style={{ marginBottom: '28px' }}>
         <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#2D2B55', lineHeight: 1.2 }}>
           Good {getGreeting()}, {firstName}! 👋
