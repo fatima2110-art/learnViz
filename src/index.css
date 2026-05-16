@@ -80,3 +80,36 @@
   transform: translateY(-4px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
 }
+
+.explanation-prose p { margin-bottom: 10px; }
+.explanation-prose h1,
+.explanation-prose h2,
+.explanation-prose h3 {
+  font-weight: 700;
+  color: #2D2B55;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+.explanation-prose strong { color: #1A1A2E; font-weight: 700; }
+.explanation-prose ol,
+.explanation-prose ul {
+  padding-left: 20px;
+  margin-bottom: 10px;
+}
+.explanation-prose li { margin-bottom: 4px; color: #374151; }
+.explanation-prose table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.explanation-prose th {
+  background: #F5F0FF;
+  color: #5B3FA0;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 700;
+  border: 1px solid #DDD0FF;
+}
+.explanation-prose td {
+  padding: 8px 12px;
+  border: 1px solid #EDEDF5;
+  font-size: 13px;
+  color: #374151;
+}
+.explanation-prose tr:nth-child(even) { background: #FAFAFA; }

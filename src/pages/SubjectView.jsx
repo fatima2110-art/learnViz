@@ -94,7 +94,7 @@ function SubjectViewInner({ subject }) {
             fontSize: '12px',
             color: s.accent,
             marginBottom: '6px',
-            fontWeight: '600',
+            fontWeight: 700,
           }}
         >
           Class {subject.class_level ?? 9} · Punjab Board
@@ -102,7 +102,7 @@ function SubjectViewInner({ subject }) {
         <h1
           style={{
             fontSize: '26px',
-            fontWeight: '700',
+            fontWeight: 800,
             color: s.text,
             marginBottom: '6px',
           }}
@@ -131,7 +131,7 @@ function SubjectViewInner({ subject }) {
             <div
               style={{
                 fontSize: '13px',
-                fontWeight: '600',
+                fontWeight: 700,
                 color: s.text,
                 marginBottom: '8px',
               }}
@@ -164,7 +164,7 @@ function SubjectViewInner({ subject }) {
       <h2
         style={{
           fontSize: '15px',
-          fontWeight: '700',
+          fontWeight: 700,
           color: '#2D2B55',
           marginBottom: '12px',
         }}
@@ -217,8 +217,8 @@ function SubjectViewInner({ subject }) {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontSize: '14px',
-                    fontWeight: '600',
+                    fontSize: '15px',
+                    fontWeight: 700,
                     color: '#1A1A2E',
                     marginBottom: '2px',
                   }}
@@ -269,7 +269,7 @@ function SubjectViewInner({ subject }) {
                 <div
                   style={{
                     fontSize: '14px',
-                    fontWeight: '700',
+                    fontWeight: 700,
                     color: chPct === 100 ? '#3A9E6E' : s.accent,
                   }}
                 >
@@ -329,7 +329,7 @@ export default function SubjectView() {
         <h2
           style={{
             fontSize: '18px',
-            fontWeight: '700',
+            fontWeight: 700,
             color: '#2D2B55',
             marginBottom: '8px',
           }}
@@ -338,7 +338,7 @@ export default function SubjectView() {
         </h2>
         <Link
           to="/dashboard"
-          style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: '600' }}
+          style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: 700 }}
         >
           ← Back to dashboard
         </Link>

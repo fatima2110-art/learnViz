@@ -248,6 +248,210 @@ function renderInfoDiagram(step, _data, _params, currentStep) {
 // CH 1 — Physical Quantities & Measurements
 // ─────────────────────────────────────────────────────────────────────────────
 
+function renderLengthInstruments(_step, _data, paramValues, currentStep) {
+  // Step 0 = vernier caliper, 1 = screw gauge, 2 = measuring tape, 3 = comparison table.
+  const opening = getParam(paramValues, 'opening', 12); // mm, 0–50 for vernier
+  const thimble = getParam(paramValues, 'thimble', 18); // turns thimble, 0–25 mm for screw gauge
+
+  // Vernier: pixels per mm in main scale
+  const VPX_PER_MM = 4;
+  // Main scale spans 0–50 mm = 200 px starting at xStart=160
+  const vMainX = 160;
+  const vMainY = 200;
+  const vMainW = 50 * VPX_PER_MM; // 200 px
+  // Fixed jaw at x = vMainX, movable jaw slides right by `opening` mm
+  const movableX = vMainX + opening * VPX_PER_MM;
+
+  // Screw gauge: thimble rotation (visual only)
+  const thimbleAngle = thimble * 14.4; // 360° per 25 mm
+
+  return (
+    <>
+      {currentStep === 0 && (
+        <>
+          {/* Vernier caliper */}
+          <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">Vernier Caliper</text>
+
+          {/* Main beam (slate) */}
+          <rect x={vMainX} y={vMainY} width={vMainW} height={20} fill="#CBD5E1" stroke="#475569" strokeWidth={1.5} />
+          {/* Main scale tick marks every 1 mm (1 cm labels) */}
+          {Array.from({ length: 51 }).map((_, i) => {
+            const tx = vMainX + i * VPX_PER_MM;
+            const long = i % 10 === 0;
+            return (
+              <g key={i}>
+                <line x1={tx} y1={vMainY} x2={tx} y2={vMainY + (long ? 9 : i % 5 === 0 ? 6 : 4)} stroke="#1E293B" strokeWidth={long ? 1.4 : 1} />
+                {long && <text x={tx} y={vMainY - 4} textAnchor="middle" fontSize={9} fontWeight="700" fill="#1E293B">{i / 10}</text>}
+              </g>
+            );
+          })}
+
+          {/* Fixed (lower) outer jaw — L-shape on the left */}
+          <path d={`M ${vMainX - 8} ${vMainY + 20} L ${vMainX - 8} ${vMainY + 70} L ${vMainX + 6} ${vMainY + 70} L ${vMainX + 6} ${vMainY + 20} Z`} fill="#94A3B8" stroke="#475569" strokeWidth={1.5} />
+          {/* Fixed (upper) inner jaw */}
+          <path d={`M ${vMainX - 8} ${vMainY} L ${vMainX - 8} ${vMainY - 36} L ${vMainX + 4} ${vMainY - 36} L ${vMainX + 4} ${vMainY} Z`} fill="#94A3B8" stroke="#475569" strokeWidth={1.5} />
+
+          {/* Movable (lower) outer jaw — slides */}
+          <motion.g animate={{ x: opening * VPX_PER_MM }} transition={{ duration: 0.4, ease: EASE }}>
+            <path d={`M ${vMainX - 4} ${vMainY + 20} L ${vMainX - 4} ${vMainY + 70} L ${vMainX + 10} ${vMainY + 70} L ${vMainX + 10} ${vMainY + 20} Z`} fill="#3B82F6" stroke="#1E40AF" strokeWidth={1.5} />
+            {/* Movable upper inner jaw */}
+            <path d={`M ${vMainX - 4} ${vMainY} L ${vMainX - 4} ${vMainY - 36} L ${vMainX + 8} ${vMainY - 36} L ${vMainX + 8} ${vMainY} Z`} fill="#3B82F6" stroke="#1E40AF" strokeWidth={1.5} />
+            {/* Vernier scale block (below main scale) */}
+            <rect x={vMainX - 4} y={vMainY + 22} width={50} height={18} fill="#DBEAFE" stroke="#1E40AF" strokeWidth={1.5} />
+            {/* Vernier ticks: 10 divisions slightly closer than 1 mm (0.9 mm each) */}
+            {Array.from({ length: 11 }).map((_, i) => {
+              const tx = vMainX - 4 + i * (45 / 10);
+              return <line key={i} x1={tx} y1={vMainY + 22} x2={tx} y2={vMainY + 22 + (i === 0 || i === 10 ? 10 : i === 5 ? 8 : 6)} stroke="#1E40AF" strokeWidth={1} />;
+            })}
+            <text x={vMainX + 21} y={vMainY + 52} textAnchor="middle" fontSize={8} fontWeight="700" fill="#1E40AF">vernier</text>
+          </motion.g>
+
+          {/* Object being measured — cylinder between outer jaws */}
+          <motion.rect animate={{ width: Math.max(2, opening * VPX_PER_MM - 8) }} transition={{ duration: 0.4 }} x={vMainX + 6} y={vMainY + 30} height={30} rx={4} fill="#FDE68A" stroke="#F59E0B" strokeWidth={1.5} />
+
+          {/* Depth probe extending from right */}
+          <line x1={vMainX + vMainW} y1={vMainY + 10} x2={vMainX + vMainW + 70} y2={vMainY + 10} stroke="#94A3B8" strokeWidth={3} />
+          <text x={vMainX + vMainW + 38} y={vMainY - 2} textAnchor="middle" fontSize={9} fontWeight="700" fill="#475569">depth probe</text>
+
+          {/* Labels */}
+          <text x={vMainX - 4} y={vMainY + 86} fontSize={9} fontWeight="700" fill="#475569">outer jaws (external)</text>
+          <text x={vMainX} y={vMainY - 46} fontSize={9} fontWeight="700" fill="#475569">inner jaws (internal)</text>
+          <text x={300} y={350} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1E40AF">Reading: {opening} mm  ·  Least Count = 0.1 mm</text>
+          <text x={300} y={368} textAnchor="middle" fontSize={10} fill="#64748B">Slide the jaws to change the object size.</text>
+        </>
+      )}
+
+      {currentStep === 1 && (
+        <>
+          {/* Screw gauge */}
+          <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">Screw Gauge (Micrometer)</text>
+
+          {/* U-shaped frame */}
+          <path d="M 120 220 L 120 130 L 250 130 L 250 200 L 240 200 L 240 140 L 130 140 L 130 220 Z" fill="#94A3B8" stroke="#475569" strokeWidth={1.5} />
+          {/* Anvil — flat circular face */}
+          <circle cx={140} cy={180} r={14} fill="#CBD5E1" stroke="#475569" strokeWidth={1.5} />
+          <text x={140} y={224} textAnchor="middle" fontSize={9} fontWeight="700" fill="#475569">anvil</text>
+
+          {/* Spindle (extends from barrel) */}
+          <rect x={170} y={175} width={70} height={10} fill="#CBD5E1" stroke="#475569" strokeWidth={1} />
+          {/* Barrel — horizontal cylinder with main scale */}
+          <rect x={240} y={160} width={120} height={40} rx={6} fill="#E2E8F0" stroke="#475569" strokeWidth={1.5} />
+          {/* Main scale on top of barrel */}
+          {[0, 5, 10, 15, 20, 25].map((m) => {
+            const tx = 240 + (m / 25) * 120;
+            return (
+              <g key={m}>
+                <line x1={tx} y1={160} x2={tx} y2={154} stroke="#1E293B" strokeWidth={1.4} />
+                <text x={tx} y={150} textAnchor="middle" fontSize={8} fontWeight="700" fill="#1E293B">{m}</text>
+              </g>
+            );
+          })}
+          <line x1={240} y1={180} x2={360} y2={180} stroke="#1E293B" strokeWidth={1} />
+
+          {/* Thimble — rotating sleeve to the right */}
+          <motion.g animate={{ rotate: thimbleAngle }} transition={{ duration: 0.6, ease: EASE }} style={{ transformOrigin: '420px 180px', transformBox: 'fill-box' }}>
+            <rect x={360} y={140} width={120} height={80} rx={10} fill="#BFDBFE" stroke="#1E40AF" strokeWidth={1.5} />
+            {/* 50 divisions on left edge of thimble */}
+            {Array.from({ length: 51 }).map((_, i) => {
+              const ty = 140 + (i / 50) * 80;
+              const long = i % 10 === 0;
+              return (
+                <g key={i}>
+                  <line x1={360} y1={ty} x2={360 + (long ? 10 : 6)} y2={ty} stroke="#1E40AF" strokeWidth={long ? 1.4 : 1} />
+                  {long && <text x={372} y={ty + 3} fontSize={7} fontWeight="700" fill="#1E40AF">{i}</text>}
+                </g>
+              );
+            })}
+            <text x={420} y={184} textAnchor="middle" fontSize={9} fontWeight="700" fill="#1E40AF">thimble</text>
+          </motion.g>
+
+          {/* Object — wire between anvil and spindle */}
+          <line x1={154} y1={180} x2={170} y2={180} stroke="#F59E0B" strokeWidth={4} strokeLinecap="round" />
+          <text x={162} y={206} textAnchor="middle" fontSize={9} fontWeight="700" fill="#92400E">wire</text>
+
+          <text x={300} y={290} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1E40AF">Reading: {thimble} mm  ·  Least Count = 0.01 mm</text>
+          <text x={300} y={310} textAnchor="middle" fontSize={10} fill="#64748B">Each rotation of the thimble advances the spindle by 0.5 mm.</text>
+          <text x={300} y={355} textAnchor="middle" fontSize={10} fill="#64748B">Used to measure wire diameters, foil thickness, small balls.</text>
+        </>
+      )}
+
+      {currentStep === 2 && (
+        <>
+          {/* Measuring tape — unrolling */}
+          <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">Measuring Tape</text>
+
+          {/* Reel */}
+          <circle cx={120} cy={200} r={60} fill="#E2E8F0" stroke="#475569" strokeWidth={2} />
+          <circle cx={120} cy={200} r={22} fill="#CBD5E1" stroke="#475569" strokeWidth={1.5} />
+          <text x={120} y={204} textAnchor="middle" fontSize={11} fontWeight="700" fill="#475569">tape</text>
+
+          {/* Unrolled tape */}
+          <motion.path
+            d="M 180 200 L 540 200"
+            stroke="#FDE68A"
+            strokeWidth={32}
+            strokeLinecap="square"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 1.2, ease: 'easeOut' }}
+          />
+          {/* Tape outline */}
+          <rect x={180} y={184} width={360} height={32} fill="none" stroke="#92400E" strokeWidth={1.5} />
+          {/* Tick marks every 1 cm */}
+          {Array.from({ length: 19 }).map((_, i) => {
+            const tx = 180 + i * 20;
+            const long = i % 5 === 0;
+            return (
+              <g key={i}>
+                <line x1={tx} y1={184} x2={tx} y2={184 + (long ? 14 : 8)} stroke="#1E293B" strokeWidth={long ? 1.4 : 1} />
+                <line x1={tx} y1={216} x2={tx} y2={216 - (long ? 14 : 8)} stroke="#1E293B" strokeWidth={long ? 1.4 : 1} />
+                {long && <text x={tx} y={232} textAnchor="middle" fontSize={9} fontWeight="700" fill="#1E293B">{i / 5 * 10}</text>}
+              </g>
+            );
+          })}
+          <text x={360} y={170} textAnchor="middle" fontSize={9} fontWeight="700" fill="#475569">scale in cm</text>
+          <text x={360} y={258} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E40AF">Least Count = 1 mm  ·  Range up to several metres</text>
+          <text x={300} y={350} textAnchor="middle" fontSize={10} fill="#64748B">Tape measures cover longer distances than a metre rule.</text>
+        </>
+      )}
+
+      {currentStep === 3 && (
+        <>
+          {/* Comparison table */}
+          <text x="300" y={40} textAnchor="middle" fontSize={13} fontWeight="700" fill="#1E293B">Comparison of Length Instruments</text>
+
+          {/* Header row */}
+          <rect x={70} y={80} width={460} height={36} rx={6} fill="#DBEAFE" stroke="#1E40AF" strokeWidth={1.5} />
+          <text x={170} y={103} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1E40AF">Instrument</text>
+          <text x={340} y={103} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1E40AF">Range</text>
+          <text x={480} y={103} textAnchor="middle" fontSize={12} fontWeight="700" fill="#1E40AF">Least Count</text>
+
+          {[
+            { name: 'Metre rule', range: '0–100 cm', lc: '1 mm', emoji: '📏' },
+            { name: 'Vernier caliper', range: '0–15 cm',  lc: '0.1 mm', emoji: '🛠️' },
+            { name: 'Screw gauge', range: '0–25 mm', lc: '0.01 mm', emoji: '🔩' },
+            { name: 'Measuring tape', range: 'several m', lc: '1 mm', emoji: '📐' },
+          ].map((row, i) => {
+            const ry = 130 + i * 50;
+            return (
+              <g key={i}>
+                <rect x={70} y={ry} width={460} height={42} rx={6} fill={i % 2 ? '#F9FAFB' : 'white'} stroke="#EDEDF5" strokeWidth={1.2} />
+                <text x={92} y={ry + 26} fontSize={16}>{row.emoji}</text>
+                <text x={170} y={ry + 27} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E293B">{row.name}</text>
+                <text x={340} y={ry + 27} textAnchor="middle" fontSize={11} fill="#475569">{row.range}</text>
+                <text x={480} y={ry + 27} textAnchor="middle" fontSize={11} fontWeight="700" fill="#1E40AF">{row.lc}</text>
+              </g>
+            );
+          })}
+
+          <text x={300} y={368} textAnchor="middle" fontSize={10} fill="#64748B">Choose the instrument that matches the required precision.</text>
+        </>
+      )}
+    </>
+  );
+}
+
+
 function renderUnitConversion(_step, _data, paramValues, currentStep) {
   const value = getParam(paramValues, 'value', 1);
   const presets = [
@@ -1701,6 +1905,7 @@ const RENDERERS = {
   unit_conversion: renderUnitConversion,
   measurement_error: renderMeasurementError,
   significant_figures: renderSignificantFigures,
+  length_instruments: renderLengthInstruments,
   // Ch 2
   scalars_vectors: renderScalarsVectors,
   motion_types: renderMotionTypes,

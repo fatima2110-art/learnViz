@@ -1,22 +1,21 @@
-import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-  useReducedMotion,
-} from 'framer-motion';
-import {
-  Clock,
-  Lock,
-  CheckCircle2,
-  PlayCircle,
-  Sparkles,
-} from 'lucide-react';
-import { getSubjectTheme } from '@/components/content/SubjectCard';
+import { Clock, Lock, CheckCircle2, Sparkles } from 'lucide-react';
 
-const MAX_TILT = 3;
+const SUBJECT_DOT = {
+  chemistry:   { bg: '#A78BFA', text: '#5B3FA0' },
+  physics:     { bg: '#F87171', text: '#A04030' },
+  biology:     { bg: '#34D399', text: '#276649' },
+  mathematics: { bg: '#60A5FA', text: '#2A5A8A' },
+};
+
+function getDot(name = '') {
+  const k = name.toLowerCase();
+  if (k.includes('chem')) return SUBJECT_DOT.chemistry;
+  if (k.includes('phys')) return SUBJECT_DOT.physics;
+  if (k.includes('bio'))  return SUBJECT_DOT.biology;
+  if (k.includes('math')) return SUBJECT_DOT.mathematics;
+  return { bg: '#9CA3AF', text: '#374151' };
+}
 
 function formatDuration(secs) {
   if (!secs || secs <= 0) return '— min';
@@ -24,168 +23,174 @@ function formatDuration(secs) {
   return `${minutes} min`;
 }
 
-export function TopicCard({
-  topic,
-  subjectName,
-  watched = false,
-  canView = true,
-  variant = 'default',
-}) {
-  const reduced = useReducedMotion();
-  const ref = useRef(null);
-
-  const mvX = useMotionValue(0);
-  const mvY = useMotionValue(0);
-  const springX = useSpring(mvX, { stiffness: 200, damping: 20 });
-  const springY = useSpring(mvY, { stiffness: 200, damping: 20 });
-  const rotateX = useTransform(springY, [-0.5, 0.5], [MAX_TILT, -MAX_TILT]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-MAX_TILT, MAX_TILT]);
-
-  function onMove(e) {
-    if (reduced) return;
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    mvX.set((e.clientX - rect.left) / rect.width - 0.5);
-    mvY.set((e.clientY - rect.top) / rect.height - 0.5);
-  }
-
-  function onLeave() {
-    mvX.set(0);
-    mvY.set(0);
-  }
-
-  const theme = getSubjectTheme(subjectName);
+export function TopicCard({ topic, subjectName, watched = false, canView = true }) {
+  const dot = getDot(subjectName);
   const locked = topic.is_premium && !canView;
-  const hasAnimation = !!topic.animation_json?.type
-    && Array.isArray(topic.animation_json?.steps)
-    && topic.animation_json.steps.length > 0;
 
   return (
-    <motion.div
-      ref={ref}
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}
-      style={
-        reduced
-          ? undefined
-          : { rotateX, rotateY, transformPerspective: 1000, transformStyle: 'preserve-3d' }
-      }
-      className="h-full"
+    <Link
+      to={`/topic/${topic.id}`}
+      className="edu-card"
+      style={{
+        display: 'block',
+        background: 'white',
+        border: '1.5px solid #EDEDF5',
+        borderRadius: '16px',
+        padding: '16px 18px',
+        textDecoration: 'none',
+        color: 'inherit',
+        height: '100%',
+      }}
     >
-      <Link
-        to={`/topic/${topic.id}`}
-        className={`group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-card transition-all duration-200 hover:-translate-y-1 hover:shadow-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${theme.ringFocus}`}
-      >
-        {/* Thumbnail with subject gradient */}
-        <div
-          className="relative aspect-video overflow-hidden"
-          style={{ background: theme.gradient }}
-        >
-          {topic.thumbnail_url ? (
-            <img
-              src={topic.thumbnail_url}
-              alt=""
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span
-                aria-hidden="true"
-                className="text-[5rem] leading-none opacity-30 drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
-              >
-                {theme.emoji}
-              </span>
-            </div>
-          )}
-
-          {locked && (
-            <>
-              <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-700 shadow-md">
-                  <Lock className="h-5 w-5" />
-                </span>
-              </div>
-            </>
-          )}
-
-          {/* Premium top-right */}
-          {topic.is_premium && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-amber-900 shadow-sm">
-              <Sparkles className="h-3 w-3" /> Premium
-            </span>
-          )}
-
-          {/* Animation chip top-right (when not premium) */}
-          {!topic.is_premium && hasAnimation && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-rose-500 px-2 py-1 text-xs font-bold text-white shadow-sm">
-              🎬 Animated
-            </span>
-          )}
-
-          {/* Watched checkmark top-left */}
-          {!locked && watched && (
-            <span className="absolute left-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-emerald-600 shadow-sm">
-              <CheckCircle2 className="h-4 w-4" />
-            </span>
-          )}
-
-          {/* Hover play affordance */}
-          {!locked && !watched && variant === 'default' && (
-            <span className="absolute left-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-rose-600 shadow-md opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <PlayCircle className="h-5 w-5" />
-            </span>
-          )}
-        </div>
-
-        {/* Body */}
-        <div className="flex flex-1 flex-col p-4">
-          <h3 className="font-display text-base font-semibold tracking-tight text-slate-800 leading-snug line-clamp-2">
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+        <span
+          aria-hidden="true"
+          style={{
+            width: '12px',
+            height: '12px',
+            borderRadius: '999px',
+            background: dot.bg,
+            flexShrink: 0,
+            marginTop: '6px',
+          }}
+        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3
+            style={{
+              fontSize: '14px',
+              fontWeight: 700,
+              color: '#1A1A2E',
+              lineHeight: 1.4,
+              margin: 0,
+            }}
+          >
             {topic.title}
           </h3>
           {topic.title_ur && (
-            <p className="mt-0.5 font-urdu text-sm text-slate-500 line-clamp-1" dir="rtl">
+            <p
+              style={{
+                fontSize: '13px',
+                color: '#9CA3AF',
+                marginTop: '4px',
+                marginBottom: 0,
+              }}
+              dir="rtl"
+            >
               {topic.title_ur}
             </p>
           )}
-          <div className="mt-auto flex items-center justify-between pt-4 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
-              {formatDuration(topic.duration_secs)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              {watched && !locked && (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="text-emerald-700 font-semibold">Watched</span>
-                </>
-              )}
-              {locked && (
-                <>
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Locked</span>
-                </>
-              )}
-            </span>
-          </div>
         </div>
-      </Link>
-    </motion.div>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginTop: '14px',
+          gap: '8px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            background: '#F9FAFB',
+            border: '1px solid #EDEDF5',
+            borderRadius: '999px',
+            padding: '4px 10px',
+            fontSize: '11px',
+            fontWeight: 700,
+            color: '#6B7280',
+          }}
+        >
+          <Clock size={11} />
+          {formatDuration(topic.duration_secs)}
+        </span>
+
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          {watched && !locked && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: '#EDFFF5',
+                color: '#276649',
+                borderRadius: '999px',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontWeight: 700,
+              }}
+            >
+              <CheckCircle2 size={11} />
+              Watched
+            </span>
+          )}
+          {locked && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: '#FFFBEE',
+                color: '#92400E',
+                borderRadius: '999px',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontWeight: 700,
+              }}
+            >
+              <Lock size={11} />
+              Locked
+            </span>
+          )}
+          {topic.is_premium && !locked && !watched && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: '#FFFBEE',
+                color: '#92400E',
+                borderRadius: '999px',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontWeight: 700,
+              }}
+            >
+              <Sparkles size={11} />
+              Premium
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
   );
 }
 
 export function TopicCardSkeleton() {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-card animate-pulse">
-      <div className="aspect-video bg-slate-200" />
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="h-5 w-3/4 rounded bg-slate-200" />
-        <div className="h-4 w-1/2 rounded bg-slate-200" />
-        <div className="mt-auto flex items-center justify-between pt-4">
-          <div className="h-3 w-12 rounded bg-slate-200" />
-          <div className="h-3 w-16 rounded bg-slate-200" />
+    <div
+      style={{
+        background: 'white',
+        border: '1.5px solid #EDEDF5',
+        borderRadius: '16px',
+        padding: '16px 18px',
+      }}
+    >
+      <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ width: '12px', height: '12px', borderRadius: '999px', background: '#EDEDF5', marginTop: '6px' }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ height: '14px', width: '70%', borderRadius: '4px', background: '#F3F4F6' }} />
+          <div style={{ height: '12px', width: '40%', borderRadius: '4px', background: '#F3F4F6', marginTop: '8px' }} />
         </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14px' }}>
+        <div style={{ height: '20px', width: '70px', borderRadius: '999px', background: '#F3F4F6' }} />
+        <div style={{ height: '20px', width: '70px', borderRadius: '999px', background: '#F3F4F6' }} />
       </div>
     </div>
   );
