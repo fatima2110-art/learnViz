@@ -69,7 +69,7 @@ function ChapterViewInner({ chapter }) {
                 {subject.class_level ? ` · Class ${subject.class_level}` : ''}
               </Link>
             )}
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
               {chapter.title}
             </h1>
             {chapter.title_ur && (
@@ -87,7 +87,7 @@ function ChapterViewInner({ chapter }) {
 
         {/* Topics */}
         <section>
-          <h2 className="mb-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+          <h2 className="mb-4 font-display text-lg font-bold tracking-tight text-stone-900">
             Topics in this chapter
           </h2>
 
@@ -102,7 +102,7 @@ function ChapterViewInner({ chapter }) {
               <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
                 <AlertCircle className="h-6 w-6" />
               </div>
-              <p className="mt-4 font-display text-lg font-semibold tracking-tight text-stone-900">
+              <p className="mt-4 font-display text-lg font-bold tracking-tight text-stone-900">
                 Couldn't load the topics
               </p>
               <Button
@@ -119,7 +119,7 @@ function ChapterViewInner({ chapter }) {
               <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
                 <BookOpen className="h-8 w-8" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+              <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-stone-900">
                 Topics for this chapter are on the way
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
@@ -191,7 +191,7 @@ export default function ChapterView() {
         <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h2 className="mt-4 font-display text-xl font-semibold tracking-tight text-stone-900">
+        <h2 className="mt-4 font-display text-xl font-bold tracking-tight text-stone-900">
           Chapter not found
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">

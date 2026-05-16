@@ -134,10 +134,10 @@ export default function Dashboard() {
   return (
     <div>
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#2D2B55', lineHeight: 1.2 }}>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#2D2B55', lineHeight: 1.2 }}>
           Good {getGreeting()}, {firstName}! 👋
         </h1>
-        <p style={{ color: '#8B89A8', fontSize: '14px', marginTop: '4px' }}>
+        <p style={{ color: '#8B89A8', fontSize: '14px', marginTop: '4px', fontWeight: 500 }}>
           Ready to explore science today?
         </p>
       </div>
@@ -164,21 +164,21 @@ export default function Dashboard() {
             }}
           >
             <div style={{ fontSize: '26px' }}>{s.icon}</div>
-            <div style={{ fontSize: '22px', fontWeight: '700', color: s.color }}>{s.value}</div>
-            <div style={{ fontSize: '12px', color: '#9CA3AF', fontWeight: '500' }}>{s.label}</div>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: s.color }}>{s.value}</div>
+            <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: 600 }}>{s.label}</div>
           </div>
         ))}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '17px', fontWeight: '700', color: '#2D2B55' }}>Your Subjects</h2>
+        <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#2D2B55' }}>Your Subjects</h2>
         {classLevel && (
           <span
             style={{
               background: '#F0EDFF',
               color: '#7B5EA7',
               fontSize: '11px',
-              fontWeight: '600',
+              fontWeight: 700,
               padding: '3px 10px',
               borderRadius: '999px',
             }}
@@ -232,7 +232,7 @@ export default function Dashboard() {
                       background: s.badgeBg,
                       color: s.badgeText,
                       fontSize: '10px',
-                      fontWeight: '700',
+                      fontWeight: 700,
                       padding: '4px 10px',
                       borderRadius: '999px',
                     }}
@@ -243,7 +243,7 @@ export default function Dashboard() {
                 <div
                   style={{
                     fontSize: '16px',
-                    fontWeight: '700',
+                    fontWeight: 700,
                     color: s.text,
                     marginBottom: '3px',
                   }}
@@ -267,7 +267,7 @@ export default function Dashboard() {
                       color: s.text,
                       border: `1px solid ${s.border}`,
                       fontSize: '10px',
-                      fontWeight: '600',
+                      fontWeight: 700,
                       padding: '3px 9px',
                       borderRadius: '999px',
                     }}
@@ -280,7 +280,7 @@ export default function Dashboard() {
                         background: '#EDFFF5',
                         color: '#276649',
                         fontSize: '10px',
-                        fontWeight: '600',
+                        fontWeight: 700,
                         padding: '3px 9px',
                         borderRadius: '999px',
                       }}
@@ -309,7 +309,7 @@ export default function Dashboard() {
                 <div
                   style={{
                     fontSize: '12px',
-                    fontWeight: '700',
+                    fontWeight: 700,
                     color: s.accent,
                     marginTop: '6px',
                     textAlign: 'right',

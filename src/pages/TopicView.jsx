@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
@@ -72,7 +73,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
               style={{
                 fontSize: '10px',
                 color: '#9CA3AF',
-                fontWeight: '700',
+                fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
                 marginBottom: '2px',
@@ -80,7 +81,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
             >
               Previous
             </div>
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1A2E' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
               {prevTopic.title}
             </div>
           </div>
@@ -110,7 +111,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
               style={{
                 fontSize: '10px',
                 color: '#9CA3AF',
-                fontWeight: '700',
+                fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
                 marginBottom: '2px',
@@ -118,7 +119,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
             >
               Next
             </div>
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1A2E' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
               {nextTopic.title}
             </div>
           </div>
@@ -210,8 +211,8 @@ function TopicViewInner({ topic }) {
         >
           <h1
             style={{
-              fontSize: '20px',
-              fontWeight: '700',
+              fontSize: '22px',
+              fontWeight: 800,
               color: subjectStyle?.text ?? '#3D1F8A',
               lineHeight: 1.3,
             }}
@@ -230,7 +231,7 @@ function TopicViewInner({ topic }) {
                 borderRadius: '999px',
                 padding: '8px 18px',
                 fontSize: '12px',
-                fontWeight: '700',
+                fontWeight: 700,
                 cursor: isCompleted || marking ? 'default' : 'pointer',
                 flexShrink: 0,
                 whiteSpace: 'nowrap',
@@ -255,7 +256,7 @@ function TopicViewInner({ topic }) {
                 background: subjectStyle?.badgeBg,
                 color: subjectStyle?.badgeText,
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
               }}
@@ -269,7 +270,7 @@ function TopicViewInner({ topic }) {
                 background: '#EDFFF5',
                 color: '#276649',
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
               }}
@@ -283,7 +284,7 @@ function TopicViewInner({ topic }) {
                 background: '#FFFBEE',
                 color: '#92400E',
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
               }}
@@ -299,7 +300,7 @@ function TopicViewInner({ topic }) {
           background: 'white',
           border: '1.5px solid #EDEDF5',
           borderRadius: '16px',
-          padding: '18px 20px',
+          padding: '20px 24px',
           marginBottom: '14px',
         }}
       >
@@ -315,7 +316,7 @@ function TopicViewInner({ topic }) {
           <span
             style={{
               fontSize: '11px',
-              fontWeight: '700',
+              fontWeight: 700,
               color: '#9CA3AF',
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
@@ -324,8 +325,11 @@ function TopicViewInner({ topic }) {
             Explanation
           </span>
         </div>
-        <div style={{ fontSize: '14px', color: '#374151', lineHeight: '1.8' }}>
-          <ReactMarkdown>{topic.explanation ?? ''}</ReactMarkdown>
+        <div
+          className="explanation-prose"
+          style={{ fontSize: '15px', color: '#1A1A2E', lineHeight: 1.9 }}
+        >
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{topic.explanation ?? ''}</ReactMarkdown>
         </div>
       </div>
 
@@ -351,7 +355,7 @@ function TopicViewInner({ topic }) {
             <span
               style={{
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 color: '#92400E',
                 textTransform: 'uppercase',
                 letterSpacing: '0.07em',
@@ -366,7 +370,7 @@ function TopicViewInner({ topic }) {
               color: 'white',
               fontFamily: 'monospace',
               fontSize: '18px',
-              fontWeight: '700',
+              fontWeight: 700,
               padding: '10px 22px',
               borderRadius: '12px',
               display: 'inline-block',
@@ -388,7 +392,7 @@ function TopicViewInner({ topic }) {
                       color: '#92400E',
                       fontFamily: 'monospace',
                       fontSize: '12px',
-                      fontWeight: '700',
+                      fontWeight: 700,
                       padding: '3px 8px',
                       borderRadius: '6px',
                       flexShrink: 0,
@@ -421,7 +425,7 @@ function TopicViewInner({ topic }) {
                 background: subjectStyle?.bg,
                 color: subjectStyle?.text,
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
                 textTransform: 'uppercase',
@@ -464,7 +468,7 @@ function TopicViewInner({ topic }) {
             <div
               style={{
                 fontSize: '10px',
-                fontWeight: '700',
+                fontWeight: 700,
                 color: '#065F46',
                 textTransform: 'uppercase',
                 letterSpacing: '0.07em',
@@ -490,7 +494,7 @@ function TopicViewInner({ topic }) {
               marginBottom: '12px',
             }}
           >
-            <span style={{ fontSize: '14px', fontWeight: '700', color: '#2D2B55' }}>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#2D2B55' }}>
               ⭐ Key Points — Quick Recall
             </span>
             <span
@@ -498,7 +502,7 @@ function TopicViewInner({ topic }) {
                 background: '#FFFBEE',
                 color: '#92400E',
                 fontSize: '11px',
-                fontWeight: '700',
+                fontWeight: 700,
                 padding: '2px 8px',
                 borderRadius: '999px',
               }}
@@ -536,7 +540,7 @@ function TopicViewInner({ topic }) {
                       background: c.nb,
                       color: c.nt,
                       fontSize: '11px',
-                      fontWeight: '800',
+                      fontWeight: 800,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -550,7 +554,7 @@ function TopicViewInner({ topic }) {
                       fontSize: '13px',
                       color: '#374151',
                       lineHeight: '1.5',
-                      fontWeight: '500',
+                      fontWeight: 600,
                     }}
                   >
                     {pt}
@@ -594,7 +598,7 @@ export default function TopicView() {
         <h2
           style={{
             fontSize: '18px',
-            fontWeight: '700',
+            fontWeight: 700,
             color: '#2D2B55',
             marginBottom: '8px',
           }}
@@ -603,7 +607,7 @@ export default function TopicView() {
         </h2>
         <Link
           to="/dashboard"
-          style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: '600' }}
+          style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: 700 }}
         >
           ← Back to dashboard
         </Link>
