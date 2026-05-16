@@ -13,17 +13,14 @@ const SPEEDS = [
 
 const DEFAULT_STEP_MS = 3000;
 const MIN_STEP_MS = 2500;
-const STEP_TRANSITION_MS = 300;
 
 export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const containerRef = useRef(null);
-  const cleanupRef = useRef(null);
 
   const steps = animationJson?.steps ?? [];
   const totalSteps = steps.length;
@@ -46,27 +43,15 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
     const rawDuration = step?.duration ?? DEFAULT_STEP_MS;
     const stepMs = Math.max(rawDuration, MIN_STEP_MS);
     const delay = stepMs / playbackSpeed;
-    const advanceId = setTimeout(() => {
+    const id = setTimeout(() => {
       if (currentStep >= totalSteps - 1) {
         setIsPlaying(false);
         onComplete?.();
-        return;
-      }
-      setIsTransitioning(true);
-      const stepId = setTimeout(() => {
+      } else {
         setCurrentStep((s) => s + 1);
-        setIsTransitioning(false);
-      }, STEP_TRANSITION_MS);
-      // Store on ref via closure cleanup
-      cleanupRef.current = () => clearTimeout(stepId);
-    }, delay);
-    return () => {
-      clearTimeout(advanceId);
-      if (cleanupRef.current) {
-        cleanupRef.current();
-        cleanupRef.current = null;
       }
-    };
+    }, delay);
+    return () => clearTimeout(id);
   }, [isPlaying, currentStep, playbackSpeed, steps, totalSteps, onComplete]);
 
   useEffect(() => {
@@ -147,13 +132,12 @@ export function AnimationPlayer({ animationJson, onComplete, onStart, onReplay }
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={`${animationJson?.type ?? 'none'}-${resetKey}-${currentStep}`}
+            key={`${animationJson?.type ?? 'none'}-${resetKey}`}
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
-            style={{ pointerEvents: isTransitioning ? 'none' : 'auto' }}
           >
             <TemplateSelector
               data={animationJson}

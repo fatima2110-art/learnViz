@@ -1716,7 +1716,7 @@ function renderLiquidInGlassThermometer(_step, _data, _params, currentStep) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function renderMagneticFieldLines(_step, _data, _params, currentStep) {
-  // Single bar magnet at (300, 200), 120x40. Step 3 flips polarity.
+  // Single bar magnet at (300, 200), 120x40. Step 3 flips polarity smoothly.
   const flipped = currentStep >= 3;
   const showFull = currentStep >= 1;
   const showDensity = currentStep === 2;
@@ -1735,20 +1735,12 @@ function renderMagneticFieldLines(_step, _data, _params, currentStep) {
   const cx = magnetX + magnetW / 2; // 300
   const cy = magnetY + magnetH / 2; // 220
 
-  // Left half = S (red) when not flipped; right half = N (blue) when not flipped.
-  const leftFill = flipped ? '#3B82F6' : '#EF4444';
-  const rightFill = flipped ? '#EF4444' : '#3B82F6';
-  const leftLabel = flipped ? 'N' : 'S';
-  const rightLabel = flipped ? 'S' : 'N';
-
-  // Field line set: 4 top + 4 bottom (mirrored), with increasing radius.
-  // Each top line goes from N pole (right side, x=360, y=220) curving up
-  // and re-entering S pole (left side, x=240, y=220).
-  // For flipped polarity, direction reverses (arrow points the other way).
+  // 4 top + 4 bottom mirrored field lines with increasing radius.
+  // Each line emerges from N pole (right, x=360, y=220) and re-enters S pole (left, x=240, y=220).
+  // Step 3 flips the whole field+magnet horizontally (scaleX: -1) — smooth, no re-mount.
   const lines = [1, 2, 3, 4].map((idx) => {
     const r = 22 + idx * 28;
-    const topY = cy - r;
-    return { idx, r, topY };
+    return { idx, r };
   });
 
   const lineTransition = { duration: 1.2, ease: [0.22, 1, 0.36, 1] };
@@ -1762,104 +1754,97 @@ function renderMagneticFieldLines(_step, _data, _params, currentStep) {
       {/* Subtle dotted axis */}
       <line x1={60} y1={cy} x2={540} y2={cy} stroke="#E2E8F0" strokeWidth={1} strokeDasharray="2 4" />
 
-      {/* Top field lines */}
-      {lines.map(({ idx, r }) => {
-        const cp1x = flipped ? 240 - r * 0.4 : 360 + r * 0.4;
-        const cp2x = flipped ? 360 + r * 0.4 : 240 - r * 0.4;
-        const startX = flipped ? 240 : 360;
-        const endX = flipped ? 360 : 240;
-        const arcY = cy - r;
-        const d = `M ${startX} ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, ${endX} ${cy}`;
-        return (
-          <motion.path
-            key={`t-${idx}-${flipped ? 'r' : 'f'}`}
-            d={d}
-            fill="none"
-            stroke="#818CF8"
-            strokeWidth={showDensity && idx === 1 ? 2.4 : 1.5}
-            opacity={0.7}
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={
-              showFull
-                ? { pathLength: 1, opacity: 0.75 }
-                : { pathLength: 0.55, opacity: 0.6 }
-            }
-            transition={{ ...lineTransition, delay: (idx - 1) * 0.15 }}
-            markerEnd="url(#phys-arrow-indigo)"
-          />
-        );
-      })}
+      {/* Field + magnet group flips together on step 3 */}
+      <motion.g
+        animate={{ scaleX: flipped ? -1 : 1 }}
+        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+        style={{ transformOrigin: `${cx}px ${cy}px`, transformBox: 'fill-box' }}
+      >
+        {/* Top field lines */}
+        {lines.map(({ idx, r }) => {
+          const cp1x = 360 + r * 0.4;
+          const cp2x = 240 - r * 0.4;
+          const arcY = cy - r;
+          const d = `M 360 ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, 240 ${cy}`;
+          return (
+            <motion.path
+              key={`t-${idx}`}
+              d={d}
+              fill="none"
+              stroke="#818CF8"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{
+                pathLength: showFull ? 1 : 0.55,
+                opacity: showFull ? 0.75 : 0.55,
+                strokeWidth: showDensity && idx === 1 ? 2.4 : 1.5,
+              }}
+              transition={{ ...lineTransition, delay: (idx - 1) * 0.15 }}
+              markerEnd="url(#phys-arrow-indigo)"
+            />
+          );
+        })}
 
-      {/* Bottom field lines (mirrored) */}
-      {lines.map(({ idx, r }) => {
-        const cp1x = flipped ? 240 - r * 0.4 : 360 + r * 0.4;
-        const cp2x = flipped ? 360 + r * 0.4 : 240 - r * 0.4;
-        const startX = flipped ? 240 : 360;
-        const endX = flipped ? 360 : 240;
-        const arcY = cy + r;
-        const d = `M ${startX} ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, ${endX} ${cy}`;
-        return (
-          <motion.path
-            key={`b-${idx}-${flipped ? 'r' : 'f'}`}
-            d={d}
-            fill="none"
-            stroke="#818CF8"
-            strokeWidth={showDensity && idx === 1 ? 2.4 : 1.5}
-            opacity={0.7}
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={
-              showFull
-                ? { pathLength: 1, opacity: 0.75 }
-                : { pathLength: 0.55, opacity: 0.6 }
-            }
-            transition={{ ...lineTransition, delay: (idx - 1) * 0.15 + 0.08 }}
-            markerEnd="url(#phys-arrow-indigo)"
-          />
-        );
-      })}
+        {/* Bottom field lines (mirrored) */}
+        {lines.map(({ idx, r }) => {
+          const cp1x = 360 + r * 0.4;
+          const cp2x = 240 - r * 0.4;
+          const arcY = cy + r;
+          const d = `M 360 ${cy} C ${cp1x} ${arcY}, ${cp2x} ${arcY}, 240 ${cy}`;
+          return (
+            <motion.path
+              key={`b-${idx}`}
+              d={d}
+              fill="none"
+              stroke="#818CF8"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{
+                pathLength: showFull ? 1 : 0.55,
+                opacity: showFull ? 0.75 : 0.55,
+                strokeWidth: showDensity && idx === 1 ? 2.4 : 1.5,
+              }}
+              transition={{ ...lineTransition, delay: (idx - 1) * 0.15 + 0.08 }}
+              markerEnd="url(#phys-arrow-indigo)"
+            />
+          );
+        })}
 
-      {/* Density highlight near poles */}
-      {showDensity && (
+        {/* Density highlight near poles — fades in/out smoothly */}
         <motion.g
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          animate={{ opacity: showDensity ? 1 : 0 }}
+          transition={lineTransition}
         >
           <circle cx={magnetX} cy={cy} r={22} fill="none" stroke="#EF4444" strokeWidth={1.2} strokeDasharray="3 3" opacity={0.7} />
           <circle cx={magnetX + magnetW} cy={cy} r={22} fill="none" stroke="#3B82F6" strokeWidth={1.2} strokeDasharray="3 3" opacity={0.7} />
         </motion.g>
-      )}
 
-      {/* Bar magnet with shadow + rounded corners */}
-      <motion.g
-        key={`magnet-${flipped ? 'r' : 'f'}`}
-        initial={{ rotateY: 90, opacity: 0 }}
-        animate={{ rotateY: 0, opacity: 1 }}
-        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-        style={{ transformOrigin: `${cx}px ${cy}px` }}
-      >
-        <rect
-          x={magnetX}
-          y={magnetY}
-          width={magnetW}
-          height={magnetH}
-          rx={6}
-          fill="#fff"
-          filter="url(#phys-shadow)"
-        />
-        {/* Left half */}
-        <path
-          d={`M ${magnetX + 6} ${magnetY} L ${cx} ${magnetY} L ${cx} ${magnetY + magnetH} L ${magnetX + 6} ${magnetY + magnetH} Q ${magnetX} ${magnetY + magnetH}, ${magnetX} ${magnetY + magnetH - 6} L ${magnetX} ${magnetY + 6} Q ${magnetX} ${magnetY}, ${magnetX + 6} ${magnetY} Z`}
-          fill={leftFill}
-        />
-        {/* Right half */}
-        <path
-          d={`M ${cx} ${magnetY} L ${magnetX + magnetW - 6} ${magnetY} Q ${magnetX + magnetW} ${magnetY}, ${magnetX + magnetW} ${magnetY + 6} L ${magnetX + magnetW} ${magnetY + magnetH - 6} Q ${magnetX + magnetW} ${magnetY + magnetH}, ${magnetX + magnetW - 6} ${magnetY + magnetH} L ${cx} ${magnetY + magnetH} Z`}
-          fill={rightFill}
-        />
-        <line x1={cx} y1={magnetY} x2={cx} y2={magnetY + magnetH} stroke="#fff" strokeWidth={1.5} />
-        <text x={magnetX + 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">{leftLabel}</text>
-        <text x={magnetX + magnetW - 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">{rightLabel}</text>
+        {/* Bar magnet with shadow + rounded corners */}
+        <g>
+          <rect
+            x={magnetX}
+            y={magnetY}
+            width={magnetW}
+            height={magnetH}
+            rx={6}
+            fill="#fff"
+            filter="url(#phys-shadow)"
+          />
+          {/* Left half (S = red) */}
+          <path
+            d={`M ${magnetX + 6} ${magnetY} L ${cx} ${magnetY} L ${cx} ${magnetY + magnetH} L ${magnetX + 6} ${magnetY + magnetH} Q ${magnetX} ${magnetY + magnetH}, ${magnetX} ${magnetY + magnetH - 6} L ${magnetX} ${magnetY + 6} Q ${magnetX} ${magnetY}, ${magnetX + 6} ${magnetY} Z`}
+            fill="#EF4444"
+          />
+          {/* Right half (N = blue) */}
+          <path
+            d={`M ${cx} ${magnetY} L ${magnetX + magnetW - 6} ${magnetY} Q ${magnetX + magnetW} ${magnetY}, ${magnetX + magnetW} ${magnetY + 6} L ${magnetX + magnetW} ${magnetY + magnetH - 6} Q ${magnetX + magnetW} ${magnetY + magnetH}, ${magnetX + magnetW - 6} ${magnetY + magnetH} L ${cx} ${magnetY + magnetH} Z`}
+            fill="#3B82F6"
+          />
+          <line x1={cx} y1={magnetY} x2={cx} y2={magnetY + magnetH} stroke="#fff" strokeWidth={1.5} />
+          {/* Labels: counter-flip so text stays readable when group is mirrored */}
+          <g transform={flipped ? `translate(${2 * cx} 0) scale(-1 1)` : ''}>
+            <text x={magnetX + 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">S</text>
+            <text x={magnetX + magnetW - 30} y={cy + 5} textAnchor="middle" fontSize={16} fontWeight="800" fill="#fff">N</text>
+          </g>
+        </g>
       </motion.g>
 
       <text x={300} y={368} textAnchor="middle" fontSize={11} fill="#64748B">
