@@ -2,14 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#FBFAF7" />
+    <meta name="theme-color" content="#7B5EA7" />
     <meta
       name="description"
-      content="PTB Visual Learning Platform — animated, visual learning for Pakistani Class 9–12 students following the Punjab Textbook Board curriculum."
+      content="VisioLab — animated, visual learning for Pakistani Class 9–12 students following the Punjab Textbook Board curriculum."
     />
-    <title>PTB Visual Learning Platform</title>
+
+    <!-- Favicons & PWA icons. The user is dropping the source files into
+         /public; until /favicon.ico, /visiolab-icon-192.png and
+         /apple-touch-icon.png are present, the browser will silently
+         fall back to no favicon (no build error). -->
+    <link rel="icon" type="image/x-icon" sizes="32x32" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/visiolab-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="VisioLab — See science. Understand it." />
+    <meta
+      property="og:description"
+      content="Pakistan's first animated PTB learning platform. Every chemistry, physics, biology, and math concept brought to life through interactive animation."
+    />
+    <meta property="og:image" content="/visiolab-logo.png" />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <title>VisioLab — Animated PTB Learning Platform</title>
   </head>
   <body>
     <div id="root"></div>

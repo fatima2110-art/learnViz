@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard, BookOpen, List, FileText, Users, CreditCard,
-  BarChart2, LogOut, ExternalLink, ChevronRight, Shield,
+  BarChart2, GraduationCap, LogOut, ExternalLink, ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
+import { supabase } from '@/lib/supabase';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
 
-function AdminNavLink({ to, end = false, icon: Icon, children, indent = false }) {
+function AdminNavLink({ to, end = false, icon: Icon, children, indent = false, badge }) {
   return (
     <NavLink
       to={to}
@@ -36,9 +37,56 @@ function AdminNavLink({ to, end = false, icon: Icon, children, indent = false })
       }
     >
       <Icon className={cn('h-4 w-4 shrink-0', indent && 'h-3.5 w-3.5')} />
-      {children}
+      <span className="flex-1">{children}</span>
+      {badge > 0 && (
+        <span
+          style={{
+            background: '#E8956E',
+            color: 'white',
+            fontSize: '10px',
+            fontWeight: 700,
+            padding: '1px 7px',
+            borderRadius: '999px',
+            minWidth: '18px',
+            textAlign: 'center',
+            lineHeight: '14px',
+          }}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </NavLink>
   );
+}
+
+function usePendingGradeRequestCount() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchCount() {
+      const { count: c, error } = await supabase
+        .from('grade_change_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'pending');
+      if (cancelled) return;
+      if (error) {
+        // Table may not be migrated yet — keep zero, don't toast.
+        return;
+      }
+      setCount(c ?? 0);
+    }
+
+    fetchCount();
+    const interval = setInterval(fetchCount, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
+  return count;
 }
 
 function AdminSidebar() {
@@ -49,6 +97,7 @@ function AdminSidebar() {
   const [contentOpen, setContentOpen] = useState(
     location.pathname.startsWith('/admin/content')
   );
+  const pendingGradeCount = usePendingGradeRequestCount();
 
   async function handleSignOut() {
     const { error } = await signOut();
@@ -132,6 +181,13 @@ function AdminSidebar() {
 
         <AdminNavLink to="/admin/users" icon={Users}>
           Users
+        </AdminNavLink>
+        <AdminNavLink
+          to="/admin/grade-requests"
+          icon={GraduationCap}
+          badge={pendingGradeCount}
+        >
+          Grade Requests
         </AdminNavLink>
         <AdminNavLink to="/admin/subscriptions" icon={CreditCard}>
           Subscriptions

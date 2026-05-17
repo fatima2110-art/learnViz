@@ -82,7 +82,7 @@ function MobileAvatarMenu() {
               <p className="truncate text-xs text-ink-muted">{profile?.email}</p>
             </div>
             <Link
-              to="/settings"
+              to="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas"

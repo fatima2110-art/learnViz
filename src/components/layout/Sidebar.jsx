@@ -4,6 +4,7 @@ import {
   BookOpen,
   TrendingUp,
   Settings,
+  User,
   Sparkles,
   LogOut,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/dashboard#subjects', label: 'My Subjects', Icon: BookOpen, hashMatch: true },
   { to: '/progress', label: 'Progress', Icon: TrendingUp },
   { to: '/settings', label: 'Settings', Icon: Settings },
+  { to: '/profile', label: 'Profile', Icon: User },
 ];
 
 function getInitials(fullName) {
