@@ -1,15 +1,15 @@
 import { ChemistryTemplate, CHEMISTRY_TYPE_SET } from './templates/ChemistryTemplate';
 import { MathTemplate }      from './templates/MathTemplate';
 import { PhysicsTemplate, PHYSICS_TYPE_SET }    from './templates/PhysicsTemplate';
-import { BiologyTemplate }   from './templates/BiologyTemplate';
+import { BiologyTemplate, BIOLOGY_TYPE_SET }   from './templates/BiologyTemplate';
 import { GenericTemplate }   from './templates/GenericTemplate';
 
-// Chemistry / Physics types come straight from their templates' RENDERERS maps
-// so the selector stays in sync whenever a new renderer is added.
+// Chemistry / Physics / Biology types come straight from their templates'
+// RENDERERS maps so the selector stays in sync whenever a new renderer is added.
 const CHEMISTRY_TYPES = CHEMISTRY_TYPE_SET;
 const MATH_TYPES      = new Set(['geometric_proof', 'algebra_step', 'graph_plot']);
 const PHYSICS_TYPES   = PHYSICS_TYPE_SET;
-const BIOLOGY_TYPES   = new Set(['cell_process', 'organ_system', 'life_cycle']);
+const BIOLOGY_TYPES   = BIOLOGY_TYPE_SET;
 
 /**
  * Routes an animation JSON payload to the correct template component based on
