@@ -4,48 +4,57 @@ import { Card, CardTitle, CardDescription, CardContent, CardFooter } from '@/com
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useAuthStore } from '@/store/authStore';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
-const plans = [
-  {
-    name: 'Free',
-    price: 'PKR 0',
-    cadence: 'forever',
-    description: 'First 3 topics per chapter, all 6 subjects, basic progress tracking.',
-    features: ['First 3 topics per chapter', 'Free animations', 'Basic progress tracking'],
-    cta: 'Get started',
-  },
-  {
-    name: 'Premium Monthly',
-    price: 'PKR 499',
-    cadence: 'per month',
-    description: 'Unlock the full library with month-to-month flexibility.',
-    features: [
-      'All topics, every chapter',
-      'All animations',
-      'Urdu explanations',
-      'Streaks &amp; full progress',
-      'Downloadable PDF notes',
-    ],
-    badge: 'Most popular',
-    cta: 'Start premium',
-  },
-  {
-    name: 'Premium Yearly',
-    price: 'PKR 3,999',
-    cadence: 'per year',
-    description: 'Save ~33% versus monthly. Best for board-exam prep.',
-    features: [
-      'Everything in Monthly',
-      'Priority support',
-      'Save PKR 1,989 vs monthly',
-    ],
-    cta: 'Go yearly',
-  },
-];
+function buildPlans(t) {
+  return [
+    {
+      name: t('pricing.free'),
+      price: 'PKR 0',
+      cadence: t('pricing.freeCadence'),
+      description: t('pricing.freeDesc'),
+      features: [
+        t('pricing.feature.firstThree'),
+        t('pricing.feature.freeAnims'),
+        t('pricing.feature.basicProgress'),
+      ],
+      cta: t('pricing.cta.getStarted'),
+    },
+    {
+      name: t('pricing.monthly'),
+      price: 'PKR 499',
+      cadence: t('pricing.monthlyCadence'),
+      description: t('pricing.monthlyDesc'),
+      features: [
+        t('pricing.feature.allTopics'),
+        t('pricing.feature.allAnims'),
+        t('pricing.feature.urdu'),
+        t('pricing.feature.streaks'),
+        t('pricing.feature.pdf'),
+      ],
+      badge: t('pricing.mostPopular'),
+      cta: t('pricing.cta.startPremium'),
+    },
+    {
+      name: t('pricing.yearly'),
+      price: 'PKR 3,999',
+      cadence: t('pricing.yearlyCadence'),
+      description: t('pricing.yearlyDesc'),
+      features: [
+        t('pricing.feature.everythingMonthly'),
+        t('pricing.feature.priority'),
+        t('pricing.feature.savePKR'),
+      ],
+      cta: t('pricing.cta.goYearly'),
+    },
+  ];
+}
 
 export default function Pricing() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const { t } = useLanguage();
+  const plans = buildPlans(t);
 
   function handlePlanClick() {
     navigate(user ? '/dashboard' : '/login');
@@ -55,10 +64,10 @@ export default function Pricing() {
     <div className="mx-auto max-w-6xl px-6 py-16">
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
-          Simple, fair pricing
+          {t('pricing.title')}
         </h1>
         <p className="mt-4 text-lg text-ink-muted">
-          Free for the first three topics of every chapter. Upgrade when you want everything.
+          {t('pricing.subtitle')}
         </p>
       </div>
 
@@ -80,7 +89,7 @@ export default function Pricing() {
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-premium" />
-                    <span dangerouslySetInnerHTML={{ __html: f }} />
+                    <span>{f}</span>
                   </li>
                 ))}
               </ul>

@@ -1,26 +1,27 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Instagram, Youtube, Music2, MessageCircle } from 'lucide-react';
+import { Instagram, Youtube, Music2, MessageCircle, Mail } from 'lucide-react';
 import { Logo } from '@/components/Logo';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const PRODUCT_LINKS = [
-  { label: 'Features', href: '#features' },
-  { label: 'Pricing', href: '/pricing', internal: true },
-  { label: 'Subjects', href: '#subjects' },
-  { label: 'Roadmap', href: '#roadmap' },
+  { key: 'footer.features', href: '#features' },
+  { key: 'footer.pricing', href: '/pricing', internal: true },
+  { key: 'footer.subjects', href: '#subjects' },
+  { key: 'footer.roadmap', href: '#roadmap' },
 ];
 
 const COMPANY_LINKS = [
-  { label: 'About', href: '/about', internal: true },
-  { label: 'Blog', href: '#blog' },
-  { label: 'Contact', href: 'mailto:contact@ptbsciencelab.com' },
-  { label: 'Careers', href: '#careers' },
+  { key: 'footer.about', href: '/about', internal: true },
+  { key: 'footer.blog', href: '#blog' },
+  { key: 'footer.contact', href: 'mailto:contact@ptbsciencelab.com' },
+  { key: 'footer.careers', href: '#careers' },
 ];
 
 const LEGAL_LINKS = [
-  { label: 'Terms', href: '#terms' },
-  { label: 'Privacy', href: '#privacy' },
-  { label: 'Cookies', href: '#cookies' },
+  { key: 'footer.terms', href: '#terms' },
+  { key: 'footer.privacy', href: '#privacy' },
+  { key: 'footer.cookies', href: '#cookies' },
 ];
 
 const SOCIALS = [
@@ -56,6 +57,7 @@ function FooterLink({ href, internal, children }) {
 }
 
 function FooterColumn({ heading, links }) {
+  const { t } = useLanguage();
   return (
     <div>
       <h3
@@ -72,9 +74,9 @@ function FooterColumn({ heading, links }) {
       </h3>
       <ul className="mt-4 space-y-2.5">
         {links.map((link) => (
-          <li key={link.label}>
+          <li key={link.key}>
             <FooterLink href={link.href} internal={link.internal}>
-              {link.label}
+              {t(link.key)}
             </FooterLink>
           </li>
         ))}
@@ -84,6 +86,7 @@ function FooterColumn({ heading, links }) {
 }
 
 export function Footer() {
+  const { t } = useLanguage();
   return (
     <footer
       style={{
@@ -100,7 +103,7 @@ export function Footer() {
               <Logo variant="full" size="sm" />
             </div>
             <p style={{ marginTop: '16px', fontSize: '14px', color: '#64748B', maxWidth: '20rem' }}>
-              Visual learning, made for Pakistan
+              {t('footer.tagline')}
             </p>
             <ul className="mt-5 flex items-center gap-2">
               {SOCIALS.map(({ label, href, Icon }) => (
@@ -138,9 +141,9 @@ export function Footer() {
             </ul>
           </div>
 
-          <FooterColumn heading="Product" links={PRODUCT_LINKS} />
-          <FooterColumn heading="Company" links={COMPANY_LINKS} />
-          <FooterColumn heading="Legal" links={LEGAL_LINKS} />
+          <FooterColumn heading={t('footer.product')} links={PRODUCT_LINKS} />
+          <FooterColumn heading={t('footer.company')} links={COMPANY_LINKS} />
+          <FooterColumn heading={t('footer.legal')} links={LEGAL_LINKS} />
         </div>
 
         {/* Contact section */}
@@ -157,12 +160,22 @@ export function Footer() {
           }}
         >
           <div style={{ flex: 1, minWidth: '200px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: '#F1F5F9', marginBottom: '4px' }}>
-              📧 Contact us
+            <div
+              style={{
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#F1F5F9',
+                marginBottom: '4px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Mail className="h-3.5 w-3.5" /> {t('footer.contactUs')}
             </div>
             <a
               href="mailto:contact@ptbsciencelab.com"
-              style={{ fontSize: '13px', color: '#A78BFA', textDecoration: 'none' }}
+              style={{ display: 'block', fontSize: '13px', color: '#A78BFA', textDecoration: 'none' }}
             >
               contact@ptbsciencelab.com
             </a>
@@ -178,7 +191,7 @@ export function Footer() {
           >
             <input
               name="message"
-              placeholder="Send us a message..."
+              placeholder={t('footer.sendUsAMessage')}
               style={{
                 padding: '8px 14px',
                 borderRadius: '8px',
@@ -203,7 +216,7 @@ export function Footer() {
                 cursor: 'pointer',
               }}
             >
-              Send
+              {t('footer.send')}
             </button>
           </form>
         </div>
@@ -214,54 +227,10 @@ export function Footer() {
             className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between"
             style={{ fontSize: '14px', color: '#475569' }}
           >
-            <p className="text-center sm:text-left">© 2026 PTB Visual Learning Platform</p>
+            <p className="text-center sm:text-left">{t('footer.copyright')}</p>
             <p className="text-center">
-              Made in Pakistan <span aria-hidden="true">🇵🇰</span>
+              {t('footer.madeInPakistan')} <span aria-hidden="true">🇵🇰</span>
             </p>
-            <div
-              role="group"
-              aria-label="Language"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                borderRadius: '999px',
-                border: '1px solid #1E293B',
-                background: '#0F172A',
-                padding: '2px',
-                fontSize: '12px',
-              }}
-            >
-              <button
-                type="button"
-                aria-pressed="true"
-                style={{
-                  borderRadius: '999px',
-                  background: '#1E293B',
-                  padding: '4px 12px',
-                  fontWeight: 600,
-                  color: '#F1F5F9',
-                  border: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                aria-pressed="false"
-                style={{
-                  borderRadius: '999px',
-                  padding: '4px 12px',
-                  fontWeight: 600,
-                  color: '#64748B',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                UR
-              </button>
-            </div>
           </div>
         </div>
       </div>

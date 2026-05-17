@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, BookOpen } from 'lucide-react';
+import {
+  TrendingUp,
+  BookOpen,
+  Library,
+  Trophy,
+  Flame,
+  Repeat,
+  CheckCircle2,
+  ShieldCheck,
+  FlaskConical,
+  Atom,
+  Leaf,
+  Triangle,
+  Check,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/store/authStore';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const SUBJECT_TOTALS = {
   Chemistry: 82,
@@ -14,10 +29,10 @@ const SUBJECT_TOTALS = {
 };
 
 const SUBJECT_COLORS = {
-  Chemistry:   { bar: 'linear-gradient(90deg,#A78BFA,#C4B5FD)', bg: '#F0EDFF', text: '#5B3FA0', emoji: '⚗️' },
-  Physics:     { bar: 'linear-gradient(90deg,#FCA5A5,#F87171)', bg: '#FFF5F0', text: '#A04030', emoji: '⚛️' },
-  Biology:     { bar: 'linear-gradient(90deg,#6EE7B7,#34D399)', bg: '#E8F8F0', text: '#276649', emoji: '🌿' },
-  Mathematics: { bar: 'linear-gradient(90deg,#93C5FD,#60A5FA)', bg: '#F0F8FF', text: '#2A5A8A', emoji: '📐' },
+  Chemistry:   { bar: 'linear-gradient(90deg,#A78BFA,#C4B5FD)', bg: '#F0EDFF', text: '#5B3FA0', Icon: FlaskConical },
+  Physics:     { bar: 'linear-gradient(90deg,#FCA5A5,#F87171)', bg: '#FFF5F0', text: '#A04030', Icon: Atom },
+  Biology:     { bar: 'linear-gradient(90deg,#6EE7B7,#34D399)', bg: '#E8F8F0', text: '#276649', Icon: Leaf },
+  Mathematics: { bar: 'linear-gradient(90deg,#93C5FD,#60A5FA)', bg: '#F0F8FF', text: '#2A5A8A', Icon: Triangle },
 };
 
 function dayKey(date) {
@@ -30,8 +45,6 @@ function calculateStreak(progress) {
   const days = new Set(progress.map((p) => dayKey(p.created_at)));
   let streak = 0;
   const cursor = new Date();
-  // Allow streak to count from today OR yesterday (a student may not have
-  // watched yet today). Otherwise streaks reset every morning at 00:00.
   if (!days.has(dayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
     if (!days.has(dayKey(cursor))) return 0;
@@ -43,7 +56,7 @@ function calculateStreak(progress) {
   return streak;
 }
 
-function StatCard({ emoji, value, label }) {
+function StatCard({ Icon, value, label, color }) {
   return (
     <div
       style={{
@@ -53,7 +66,7 @@ function StatCard({ emoji, value, label }) {
         padding: '18px 20px',
       }}
     >
-      <div style={{ fontSize: '22px', marginBottom: '6px' }}>{emoji}</div>
+      <Icon size={22} color={color ?? '#7B5EA7'} strokeWidth={2} style={{ marginBottom: '6px' }} />
       <div style={{ fontSize: '24px', fontWeight: 800, color: '#2D2B55', lineHeight: 1 }}>
         {value}
       </div>
@@ -65,6 +78,7 @@ function StatCard({ emoji, value, label }) {
 }
 
 function EmptyState() {
+  const { t } = useLanguage();
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -76,15 +90,14 @@ function EmptyState() {
         <TrendingUp className="h-8 w-8" />
       </div>
       <h2 className="mt-6 font-display text-2xl font-semibold tracking-tight text-ink">
-        Nothing to chart yet
+        {t('progress.emptyTitle')}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-        Your progress will appear here once you start watching topics. Pick a subject
-        and watch your first animation to get the streak going.
+        {t('progress.emptyBody')}
       </p>
       <Link to="/dashboard" className="mt-6 inline-block">
         <Button variant="primary" size="md">
-          <BookOpen className="h-4 w-4" /> Browse subjects
+          <BookOpen className="h-4 w-4" /> {t('progress.browseSubjects')}
         </Button>
       </Link>
     </motion.section>
@@ -94,6 +107,7 @@ function EmptyState() {
 export default function Progress() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
+  const { t } = useLanguage();
 
   const [progress, setProgress] = useState([]);
   const [visitCount, setVisitCount] = useState({});
@@ -190,7 +204,6 @@ export default function Progress() {
     const completedChapters = Object.keys(chapterMap).length;
     const streak = calculateStreak(progress);
 
-    // Fallback "revisited" — derive from progress.watch_count if analytics empty.
     const fallbackRevisited = progress
       .filter((p) => (p.watch_count ?? 0) > 1 && p.topics?.title)
       .map((p) => [p.topics.title, p.watch_count])
@@ -219,12 +232,12 @@ export default function Progress() {
   if (profile?.role === 'admin') {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '48px', marginBottom: '16px' }}>🛡️</div>
+        <ShieldCheck size={48} color="#7B5EA7" style={{ marginBottom: '16px', display: 'inline-block' }} />
         <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#2D2B55', marginBottom: '8px' }}>
-          Admin Account
+          {t('progress.adminTitle')}
         </h2>
         <p style={{ color: '#9CA3AF', fontSize: '14px', marginBottom: '24px' }}>
-          Progress tracking is for students only. View student analytics from the admin panel.
+          {t('progress.adminMsg')}
         </p>
         <Link
           to="/admin"
@@ -239,7 +252,7 @@ export default function Progress() {
             display: 'inline-block',
           }}
         >
-          Go to Admin Panel →
+          {t('progress.goToAdmin')}
         </Link>
       </div>
     );
@@ -248,13 +261,13 @@ export default function Progress() {
   const header = (
     <header className="mb-8">
       <p className="text-xs uppercase tracking-[0.18em] text-accent font-medium">
-        Progress
+        {t('progress.eyebrow')}
       </p>
       <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-        Your learning, charted
+        {t('progress.title')}
       </h1>
       <p className="mt-2 text-base text-ink-muted">
-        Streaks, completions, and chapters you've covered — all in one place.
+        {t('progress.subtitle')}
       </p>
     </header>
   );
@@ -274,7 +287,7 @@ export default function Progress() {
             fontSize: '14px',
           }}
         >
-          Loading your progress…
+          {t('progress.loading')}
         </div>
       </div>
     );
@@ -310,10 +323,10 @@ export default function Progress() {
           marginBottom: '32px',
         }}
       >
-        <StatCard emoji="✅" value={stats.completedTopics} label="Topics Completed" />
-        <StatCard emoji="📚" value={stats.completedChapters} label="Chapters Covered" />
-        <StatCard emoji="🏆" value={stats.topSubject} label="Top Subject" />
-        <StatCard emoji="🔥" value={stats.streak} label="Day Streak" />
+        <StatCard Icon={CheckCircle2} color="#3A9E6E" value={stats.completedTopics} label={t('progress.topicsCompleted')} />
+        <StatCard Icon={Library}      color="#7B5EA7" value={stats.completedChapters} label={t('progress.chaptersCovered')} />
+        <StatCard Icon={Trophy}       color="#F59E0B" value={stats.topSubject} label={t('progress.topSubject')} />
+        <StatCard Icon={Flame}        color="#EF4444" value={stats.streak} label={t('progress.dayStreak')} />
       </motion.section>
 
       {/* Section 2 — Subject progress bars */}
@@ -326,7 +339,7 @@ export default function Progress() {
             marginBottom: '12px',
           }}
         >
-          Progress by subject
+          {t('progress.bySubject')}
         </h3>
         {subjectsWithData.map(([name, count]) => {
           const total = SUBJECT_TOTALS[name] ?? 100;
@@ -354,7 +367,7 @@ export default function Progress() {
                   {name}
                 </span>
                 <span style={{ fontSize: '13px', color: '#9CA3AF' }}>
-                  {count} / {total} topics ({pct}%)
+                  {t('progress.topicsCountFraction', { w: count, t: total, p: pct })}
                 </span>
               </div>
               <div
@@ -390,10 +403,11 @@ export default function Progress() {
             marginBottom: '12px',
           }}
         >
-          Chapters covered
+          {t('progress.chaptersDoneHeading')}
         </h3>
         {chapters.map((ch) => {
           const palette = SUBJECT_COLORS[ch.subject];
+          const SubjectIcon = palette?.Icon ?? BookOpen;
           return (
             <div
               key={ch.id}
@@ -417,11 +431,10 @@ export default function Progress() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '18px',
                   flexShrink: 0,
                 }}
               >
-                {palette?.emoji ?? '📘'}
+                <SubjectIcon size={18} color={palette?.text ?? '#5B3FA0'} strokeWidth={1.8} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
@@ -437,7 +450,10 @@ export default function Progress() {
                   {ch.title}
                 </div>
                 <div style={{ fontSize: '11px', color: '#9CA3AF', marginTop: '2px' }}>
-                  {ch.subject ?? 'Subject'} · {ch.topics.length} topics completed
+                  {t('progress.subjectAndCount', {
+                    subject: ch.subject ?? t('profile.subjectLabel'),
+                    n: ch.topics.length,
+                  })}
                 </div>
               </div>
               <span
@@ -449,9 +465,12 @@ export default function Progress() {
                   padding: '3px 10px',
                   borderRadius: '999px',
                   flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
                 }}
               >
-                ✓ {ch.topics.length}
+                <Check size={12} strokeWidth={3} /> {ch.topics.length}
               </span>
             </div>
           );
@@ -467,12 +486,15 @@ export default function Progress() {
               fontSize: '15px',
               color: '#2D2B55',
               marginBottom: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
             }}
           >
-            🔁 Topics you revisited most
+            <Repeat size={16} /> {t('progress.revisited')}
           </h3>
           <p style={{ fontSize: '12px', color: '#9CA3AF', marginBottom: '12px' }}>
-            Topics visited multiple times may need extra review.
+            {t('progress.revisitedDesc')}
           </p>
           {mostVisited.map(([title, count]) => (
             <div
@@ -503,7 +525,7 @@ export default function Progress() {
                   marginLeft: '12px',
                 }}
               >
-                {count}× visited
+                {t('progress.visited', { n: count })}
               </span>
             </div>
           ))}

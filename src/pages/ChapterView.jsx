@@ -9,6 +9,7 @@ import { useProgress } from '@/hooks/useProgress';
 import { Button } from '@/components/ui/Button';
 import { TopicCard, TopicCardSkeleton } from '@/components/content/TopicCard';
 import { getSubjectKey } from '@/components/content/SubjectCard';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 // Soft tinted background for the subject chip (matches ChapterCard / SubjectCard).
 const SUBJECT_PILL = {
@@ -21,10 +22,11 @@ const SUBJECT_PILL = {
 };
 
 function Breadcrumb({ subject, chapter }) {
+  const { t } = useLanguage();
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-stone-500">
       <Link to="/dashboard" className="hover:text-stone-900 transition-colors">
-        Dashboard
+        {t('chapterView.dashboard')}
       </Link>
       <ChevronRight className="h-3.5 w-3.5" />
       {subject ? (
@@ -35,7 +37,7 @@ function Breadcrumb({ subject, chapter }) {
           {subject.name}
         </Link>
       ) : (
-        <span className="truncate max-w-[12rem]">Subject</span>
+        <span className="truncate max-w-[12rem]">{t('chapterView.subject')}</span>
       )}
       <ChevronRight className="h-3.5 w-3.5" />
       <span className="text-stone-900 truncate">{chapter.title}</span>
@@ -44,6 +46,7 @@ function Breadcrumb({ subject, chapter }) {
 }
 
 function ChapterViewInner({ chapter }) {
+  const { t } = useLanguage();
   const { topics, loading, error } = useTopicsByChapter(chapter.id);
   const { canView } = useAccess();
   const isAdmin = useAuthStore((s) => s.isAdmin);
@@ -66,7 +69,7 @@ function ChapterViewInner({ chapter }) {
               >
                 <Sparkles className="h-3 w-3" />
                 {subject.name}
-                {subject.class_level ? ` · Class ${subject.class_level}` : ''}
+                {subject.class_level ? ` · ${t('dashboard.classLevel', { n: subject.class_level })}` : ''}
               </Link>
             )}
             <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
@@ -88,7 +91,7 @@ function ChapterViewInner({ chapter }) {
         {/* Topics */}
         <section>
           <h2 className="mb-4 font-display text-lg font-bold tracking-tight text-stone-900">
-            Topics in this chapter
+            {t('chapterView.topicsHeading')}
           </h2>
 
           {loading ? (
@@ -103,7 +106,7 @@ function ChapterViewInner({ chapter }) {
                 <AlertCircle className="h-6 w-6" />
               </div>
               <p className="mt-4 font-display text-lg font-bold tracking-tight text-stone-900">
-                Couldn't load the topics
+                {t('chapterView.couldNotLoad')}
               </p>
               <Button
                 variant="secondary"
@@ -111,7 +114,7 @@ function ChapterViewInner({ chapter }) {
                 className="mt-4"
                 onClick={() => window.location.reload()}
               >
-                Reload
+                {t('chapterView.reload')}
               </Button>
             </div>
           ) : topics.length === 0 ? (
@@ -120,15 +123,15 @@ function ChapterViewInner({ chapter }) {
                 <BookOpen className="h-8 w-8" />
               </div>
               <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-stone-900">
-                Topics for this chapter are on the way
+                {t('chapterView.onTheWay')}
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
-                We're preparing the content. Check back soon.
+                {t('chapterView.preparing')}
               </p>
               {isAdmin && (
                 <Link to="/admin" className="mt-6 inline-block">
                   <Button variant="primary" size="sm">
-                    Add topics →
+                    {t('chapterView.addTopics')}
                   </Button>
                 </Link>
               )}
@@ -164,6 +167,7 @@ function ChapterViewInner({ chapter }) {
 
 export default function ChapterView() {
   const { id } = useParams();
+  const { t } = useLanguage();
   const { chapter, loading, error } = useChapter(id);
 
   if (loading) {
@@ -192,14 +196,14 @@ export default function ChapterView() {
           <AlertCircle className="h-6 w-6" />
         </div>
         <h2 className="mt-4 font-display text-xl font-bold tracking-tight text-stone-900">
-          Chapter not found
+          {t('chapterView.notFound')}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
-          This chapter may have been removed or the link is incorrect.
+          {t('chapterView.notFoundBody')}
         </p>
         <Link to="/dashboard" className="mt-6 inline-block">
           <Button variant="secondary" size="sm">
-            Back to dashboard
+            {t('chapterView.backDashboard')}
           </Button>
         </Link>
       </div>

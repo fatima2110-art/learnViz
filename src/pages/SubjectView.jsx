@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { FlaskConical, Atom, Leaf, Triangle, Library, CheckCircle2, Check } from 'lucide-react';
 import { getSubjectById } from '@/lib/queries/subjects';
 import { useChaptersBySubject } from '@/hooks/useChapters';
 import { useProgress } from '@/hooks/useProgress';
 import { getTopicIdsByChapters } from '@/lib/queries/progress';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const SUBJECT_STYLE = {
-  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️', desc:'Atoms, bonds & reactions' },
-  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️', desc:'Motion, forces & energy' },
-  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿', desc:'Cells, tissues & life' },
-  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐', desc:'Algebra & geometry' },
+  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', Icon: FlaskConical },
+  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', Icon: Atom },
+  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', Icon: Leaf },
+  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', Icon: Triangle },
 };
 
 function getStyle(name = '') {
@@ -18,14 +20,16 @@ function getStyle(name = '') {
   if (k.includes('phys')) return SUBJECT_STYLE.physics;
   if (k.includes('bio'))  return SUBJECT_STYLE.biology;
   if (k.includes('math')) return SUBJECT_STYLE.mathematics;
-  return { bg:'#F5F5F5', border:'#E0E0E0', text:'#555', badgeBg:'#E0E0E0', badgeText:'#555', bar:'#999', accent:'#666', emoji:'📚', desc:'' };
+  return { bg:'#F5F5F5', border:'#E0E0E0', text:'#555', badgeBg:'#E0E0E0', badgeText:'#555', bar:'#999', accent:'#666', Icon: Library };
 }
 
 function SubjectViewInner({ subject }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { chapters, loading } = useChaptersBySubject(subject.id);
   const { progressMap } = useProgress();
   const s = getStyle(subject.name);
+  const SubjectIcon = s.Icon;
 
   const totalChapters = chapters?.length ?? 0;
 
@@ -75,20 +79,19 @@ function SubjectViewInner({ subject }) {
           overflow: 'hidden',
         }}
       >
-        <div
+        <SubjectIcon
           aria-hidden="true"
           style={{
             position: 'absolute',
             right: '20px',
             top: '50%',
             transform: 'translateY(-50%)',
-            fontSize: '90px',
             opacity: 0.12,
-            lineHeight: 1,
+            color: s.text,
           }}
-        >
-          {s.emoji}
-        </div>
+          size={90}
+          strokeWidth={1.4}
+        />
         <div
           style={{
             fontSize: '12px',
@@ -97,7 +100,7 @@ function SubjectViewInner({ subject }) {
             fontWeight: 700,
           }}
         >
-          Class {subject.class_level ?? 9} · Punjab Board
+          {t('subjectView.classBoard', { n: subject.class_level ?? 9 })}
         </div>
         <h1
           style={{
@@ -110,7 +113,7 @@ function SubjectViewInner({ subject }) {
           {subject.name}
         </h1>
         <div style={{ fontSize: '13px', color: '#9CA3AF' }}>
-          {totalChapters} chapters · {totalTopics} topics
+          {t('subjectView.chaptersAndTopics', { c: totalChapters, t: totalTopics })}
         </div>
       </div>
 
@@ -136,7 +139,7 @@ function SubjectViewInner({ subject }) {
                 marginBottom: '8px',
               }}
             >
-              {completedCount} of {totalTopics} topics completed
+              {t('subjectView.topicsCompletedOf', { w: completedCount, t: totalTopics })}
             </div>
             <div
               style={{
@@ -169,11 +172,11 @@ function SubjectViewInner({ subject }) {
           marginBottom: '12px',
         }}
       >
-        Chapters
+        {t('subjectView.chapters')}
       </h2>
 
       {loading ? (
-        <div style={{ color: '#9CA3AF', fontSize: '14px' }}>Loading chapters…</div>
+        <div style={{ color: '#9CA3AF', fontSize: '14px' }}>{t('subjectView.loadingChapters')}</div>
       ) : (
         chapters.map((ch, i) => {
           const total = topicsByChapter[ch.id]?.length ?? 0;
@@ -234,9 +237,11 @@ function SubjectViewInner({ subject }) {
                     gap: '10px',
                   }}
                 >
-                  <span>{total} topics</span>
+                  <span>{t('subjectView.topicsCount', { n: total })}</span>
                   {watched > 0 && (
-                    <span style={{ color: '#3A9E6E' }}>✓ {watched} done</span>
+                    <span style={{ color: '#3A9E6E', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      <Check size={11} strokeWidth={3} /> {t('subjectView.doneCount', { n: watched })}
+                    </span>
                   )}
                 </div>
                 <div
@@ -271,9 +276,11 @@ function SubjectViewInner({ subject }) {
                     fontSize: '14px',
                     fontWeight: 700,
                     color: chPct === 100 ? '#3A9E6E' : s.accent,
+                    display: 'inline-flex',
+                    alignItems: 'center',
                   }}
                 >
-                  {chPct === 100 ? '✅' : `${chPct}%`}
+                  {chPct === 100 ? <CheckCircle2 size={18} color="#3A9E6E" /> : `${chPct}%`}
                 </div>
                 {ch.title_ur && (
                   <div
@@ -297,6 +304,7 @@ function SubjectViewInner({ subject }) {
 
 export default function SubjectView() {
   const { id } = useParams();
+  const { t } = useLanguage();
   const [subject, setSubject] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -313,7 +321,7 @@ export default function SubjectView() {
   }, [id]);
 
   if (loading) {
-    return <div style={{ color: '#9CA3AF', fontSize: '14px' }}>Loading…</div>;
+    return <div style={{ color: '#9CA3AF', fontSize: '14px' }}>{t('subjectView.loading')}</div>;
   }
   if (!subject) {
     return (
@@ -334,13 +342,13 @@ export default function SubjectView() {
             marginBottom: '8px',
           }}
         >
-          Subject not found
+          {t('subjectView.notFound')}
         </h2>
         <Link
           to="/dashboard"
           style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: 700 }}
         >
-          ← Back to dashboard
+          {t('subjectView.backDashboard')}
         </Link>
       </div>
     );

@@ -1,19 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import {
+  Shield,
+  Hand,
+  Film,
+  Timer,
+  Flame,
+  CheckCircle2,
+  FlaskConical,
+  Atom,
+  Leaf,
+  Triangle,
+  BookOpen,
+  Library,
+} from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useSubjects } from '@/hooks/useSubjects';
 import { useProgress } from '@/hooks/useProgress';
 import { getChaptersBySubjects } from '@/lib/queries/chapters';
 import { getTopicIdsByChapters } from '@/lib/queries/progress';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const HIDDEN = ['english', 'computer science', 'cs', 'urdu'];
 
 const SUBJECT_STYLE = {
-  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️', desc:'Atoms, bonds & reactions' },
-  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️', desc:'Motion, forces & energy' },
-  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿', desc:'Cells, tissues & life' },
-  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐', desc:'Algebra & geometry' },
+  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', Icon: FlaskConical, descKey:'dashboard.descChemistry' },
+  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', Icon: Atom, descKey:'dashboard.descPhysics' },
+  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', Icon: Leaf, descKey:'dashboard.descBiology' },
+  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', Icon: Triangle, descKey:'dashboard.descMath' },
 };
 
 function getStyle(name = '') {
@@ -22,20 +36,21 @@ function getStyle(name = '') {
   if (k.includes('phys')) return SUBJECT_STYLE.physics;
   if (k.includes('bio'))  return SUBJECT_STYLE.biology;
   if (k.includes('math')) return SUBJECT_STYLE.mathematics;
-  return { bg:'#F5F5F5', border:'#E0E0E0', text:'#555', badgeBg:'#E0E0E0', badgeText:'#555', bar:'#999', accent:'#666', emoji:'📚', desc:'' };
+  return { bg:'#F5F5F5', border:'#E0E0E0', text:'#555', badgeBg:'#E0E0E0', badgeText:'#555', bar:'#999', accent:'#666', Icon: Library, descKey:null };
 }
 
-function getGreeting() {
+function getGreetingKey() {
   const h = new Date().getHours();
-  if (h < 12) return 'morning';
-  if (h < 17) return 'afternoon';
-  return 'evening';
+  if (h < 12) return 'dashboard.goodMorning';
+  if (h < 17) return 'dashboard.goodAfternoon';
+  return 'dashboard.goodEvening';
 }
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const profile = useAuthStore((s) => s.profile);
   const classLevel = useAuthStore((s) => s.profile?.class_level ?? null);
+  const { t } = useLanguage();
 
   const { subjects, loading: subjectsLoading } = useSubjects();
   const { progressMap, loading: progressLoading } = useProgress();
@@ -71,9 +86,9 @@ export default function Dashboard() {
 
       getTopicIdsByChapters(chapterIds).then(({ data: topicRows }) => {
         if (cancelled) return;
-        const topicMeta = (topicRows ?? []).map((t) => ({
-          id: t.id,
-          subjectId: chapterToSubject[t.chapter_id],
+        const topicMeta = (topicRows ?? []).map((row) => ({
+          id: row.id,
+          subjectId: chapterToSubject[row.chapter_id],
         }));
         setTopology({ topicMeta, chaptersBySubject });
         setTopologyLoading(false);
@@ -121,13 +136,13 @@ export default function Dashboard() {
     return m;
   }, [bySubject]);
 
-  const firstName = profile?.full_name?.split(' ')[0] || 'Student';
+  const firstName = profile?.full_name?.split(' ')[0] || t('nav.student');
 
   const stats = [
-    { icon: '🎬', label: 'Topics Watched', value: watchedCount ?? 0, bg: '#E8DAFF', border: '#C4AFFF', color: '#7B5EA7' },
-    { icon: '⏱️', label: 'Time Spent',     value: '0h',              bg: '#FFE4D8', border: '#FFBB99', color: '#C06080' },
-    { icon: '🔥', label: 'Day Streak',     value: '0',               bg: '#D4FFEC', border: '#88DDAF', color: '#3A9E6E' },
-    { icon: '✅', label: 'Completion',     value: `${pct ?? 0}%`,    bg: '#D4E8FF', border: '#99CAFF', color: '#4A90C4' },
+    { Icon: Film,         label: t('dashboard.topicsWatched'), value: watchedCount ?? 0, bg: '#E8DAFF', border: '#C4AFFF', color: '#7B5EA7' },
+    { Icon: Timer,        label: t('dashboard.timeSpent'),     value: '0h',              bg: '#FFE4D8', border: '#FFBB99', color: '#C06080' },
+    { Icon: Flame,        label: t('dashboard.dayStreak'),     value: '0',               bg: '#D4FFEC', border: '#88DDAF', color: '#3A9E6E' },
+    { Icon: CheckCircle2, label: t('dashboard.completion'),    value: `${pct ?? 0}%`,    bg: '#D4E8FF', border: '#99CAFF', color: '#4A90C4' },
   ];
 
   const loading = subjectsLoading || progressLoading || topologyLoading;
@@ -155,15 +170,27 @@ export default function Dashboard() {
             boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
           }}
         >
-          <Shield size={15} /> Admin Panel
+          <Shield size={15} /> {t('dashboard.adminPanel')}
         </Link>
       )}
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#2D2B55', lineHeight: 1.2 }}>
-          Good {getGreeting()}, {firstName}! 👋
+        <h1
+          style={{
+            fontSize: '24px',
+            fontWeight: 800,
+            color: '#2D2B55',
+            lineHeight: 1.2,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}
+        >
+          {t(getGreetingKey())}, {firstName}!
+          <Hand className="inline-block" size={22} color="#F59E0B" />
         </h1>
         <p style={{ color: '#8B89A8', fontSize: '14px', marginTop: '4px', fontWeight: 500 }}>
-          Ready to explore science today?
+          {t('dashboard.readyToExplore')}
         </p>
       </div>
 
@@ -175,28 +202,31 @@ export default function Dashboard() {
           marginBottom: '32px',
         }}
       >
-        {stats.map((s) => (
-          <div
-            key={s.label}
-            style={{
-              background: s.bg,
-              border: `1.5px solid ${s.border}`,
-              borderRadius: '16px',
-              padding: '16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-            }}
-          >
-            <div style={{ fontSize: '26px' }}>{s.icon}</div>
-            <div style={{ fontSize: '22px', fontWeight: 800, color: s.color }}>{s.value}</div>
-            <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: 600 }}>{s.label}</div>
-          </div>
-        ))}
+        {stats.map((s) => {
+          const Icon = s.Icon;
+          return (
+            <div
+              key={s.label}
+              style={{
+                background: s.bg,
+                border: `1.5px solid ${s.border}`,
+                borderRadius: '16px',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+              }}
+            >
+              <Icon size={26} color={s.color} strokeWidth={2} />
+              <div style={{ fontSize: '22px', fontWeight: 800, color: s.color }}>{s.value}</div>
+              <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: 600 }}>{s.label}</div>
+            </div>
+          );
+        })}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#2D2B55' }}>Your Subjects</h2>
+        <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#2D2B55' }}>{t('dashboard.yourSubjects')}</h2>
         {classLevel && (
           <span
             style={{
@@ -208,13 +238,13 @@ export default function Dashboard() {
               borderRadius: '999px',
             }}
           >
-            Class {classLevel}
+            {t('dashboard.classLevel', { n: classLevel })}
           </span>
         )}
       </div>
 
       {loading && visibleSubjects.length === 0 ? (
-        <div style={{ color: '#9CA3AF', fontSize: '14px' }}>Loading subjects…</div>
+        <div style={{ color: '#9CA3AF', fontSize: '14px' }}>{t('dashboard.loadingSubjects')}</div>
       ) : (
         <div
           style={{
@@ -225,10 +255,11 @@ export default function Dashboard() {
         >
           {visibleSubjects.map((subject) => {
             const s = getStyle(subject.name);
+            const SubjectIcon = s.Icon;
             const subjectPct = Math.round(progressMapForCards?.[subject.id] ?? 0);
-            const stats = bySubject[subject.id];
-            const chapterCount = stats?.chapterCount ?? 0;
-            const topicCount = stats?.total ?? 0;
+            const stat = bySubject[subject.id];
+            const chapterCount = stat?.chapterCount ?? 0;
+            const topicCount = stat?.total ?? 0;
             const animCount = subject.animation_count ?? 0;
             return (
               <div
@@ -251,7 +282,7 @@ export default function Dashboard() {
                     marginBottom: '12px',
                   }}
                 >
-                  <span style={{ fontSize: '32px' }}>{s.emoji}</span>
+                  <SubjectIcon size={32} color={s.accent} strokeWidth={1.8} />
                   <span
                     style={{
                       background: s.badgeBg,
@@ -262,7 +293,7 @@ export default function Dashboard() {
                       borderRadius: '999px',
                     }}
                   >
-                    {chapterCount} chapters
+                    {t('dashboard.chapters', { n: chapterCount })}
                   </span>
                 </div>
                 <div
@@ -276,7 +307,7 @@ export default function Dashboard() {
                   {subject.name}
                 </div>
                 <div style={{ fontSize: '12px', color: '#9CA3AF', marginBottom: '10px' }}>
-                  {s.desc}
+                  {s.descKey ? t(s.descKey) : ''}
                 </div>
                 <div
                   style={{
@@ -295,9 +326,12 @@ export default function Dashboard() {
                       fontWeight: 700,
                       padding: '3px 9px',
                       borderRadius: '999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
                     }}
                   >
-                    📚 {topicCount} topics
+                    <BookOpen size={11} /> {t('dashboard.topics', { n: topicCount })}
                   </span>
                   {animCount > 0 && (
                     <span
@@ -308,9 +342,12 @@ export default function Dashboard() {
                         fontWeight: 700,
                         padding: '3px 9px',
                         borderRadius: '999px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
                       }}
                     >
-                      🎬 {animCount}
+                      <Film size={11} /> {animCount}
                     </span>
                   )}
                 </div>
@@ -340,7 +377,7 @@ export default function Dashboard() {
                     textAlign: 'right',
                   }}
                 >
-                  {subjectPct}% complete
+                  {t('dashboard.percentComplete', { p: subjectPct })}
                 </div>
               </div>
             );

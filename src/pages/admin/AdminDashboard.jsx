@@ -3,9 +3,21 @@ import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { Users, Crown, Play, Banknote } from 'lucide-react';
+import {
+  Users,
+  Crown,
+  Play,
+  Banknote,
+  X,
+  BookOpen,
+  Clock,
+  Flame,
+  BarChart3,
+  BadgePlus,
+} from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { toast } from '@/store/toastStore';
+import { useLanguage } from '@/i18n/LanguageProvider';
 import {
   getAdminStats,
   getRecentSignups,
@@ -59,10 +71,10 @@ function fmtShortDatePK(value) {
 // ── Theme tokens ──────────────────────────────────────────────────────────────
 
 const KPI_CARDS = [
-  { key: 'totalUsers',    title: 'Total Users',          icon: Users,   color: '#7B5EA7', bg: '#F0EDFF', border: '#DDD0FF' },
-  { key: 'premiumUsers',  title: 'Premium Users',        icon: Crown,   color: '#C06080', bg: '#FFF5F0', border: '#FFD8C8' },
-  { key: 'watchedToday',  title: 'Topics Watched Today', icon: Play,    color: '#3A9E6E', bg: '#E8F8F0', border: '#B8EDCF' },
-  { key: 'revenueMonth',  title: 'Revenue This Month',   icon: Banknote, color: '#4A90C4', bg: '#F0F8FF', border: '#C0DCFF' },
+  { key: 'totalUsers',    titleKey: 'admin.totalUsers',          icon: Users,   color: '#7B5EA7', bg: '#F0EDFF', border: '#DDD0FF' },
+  { key: 'premiumUsers',  titleKey: 'admin.premiumUsers',        icon: Crown,   color: '#C06080', bg: '#FFF5F0', border: '#FFD8C8' },
+  { key: 'watchedToday',  titleKey: 'admin.topicsWatchedToday',  icon: Play,    color: '#3A9E6E', bg: '#E8F8F0', border: '#B8EDCF' },
+  { key: 'revenueMonth',  titleKey: 'admin.revenueThisMonth',    icon: Banknote, color: '#4A90C4', bg: '#F0F8FF', border: '#C0DCFF' },
 ];
 
 const SUBJECT_BAR_COLORS = {
@@ -84,6 +96,7 @@ const CHART_TOOLTIP = {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function KpiCard({ card, value, loading }) {
+  const { t } = useLanguage();
   const Icon = card.icon;
   return (
     <div
@@ -121,7 +134,7 @@ function KpiCard({ card, value, loading }) {
           </div>
         )}
         <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '6px', fontWeight: 500 }}>
-          {card.title}
+          {t(card.titleKey)}
         </div>
       </div>
     </div>
@@ -191,6 +204,7 @@ function computeStudentSummary(student, totalTopics) {
 }
 
 function StudentCard({ student, totalTopics, onClick }) {
+  const { t } = useLanguage();
   const { completed, pct, lastActive, topSubject } = computeStudentSummary(student, totalTopics);
   return (
     <div
@@ -261,7 +275,7 @@ function StudentCard({ student, totalTopics, onClick }) {
 
       <div style={{ marginBottom: '8px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
-          <span style={{ fontSize: '11px', color: '#9CA3AF' }}>{completed} topics completed</span>
+          <span style={{ fontSize: '11px', color: '#9CA3AF' }}>{t('admin.topicsCompleted', { n: completed })}</span>
           <span style={{ fontSize: '11px', fontWeight: 700, color: '#7B5EA7' }}>{pct}%</span>
         </div>
         <div style={{ height: '5px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden' }}>
@@ -286,9 +300,12 @@ function StudentCard({ student, totalTopics, onClick }) {
             fontWeight: 600,
             padding: '2px 8px',
             borderRadius: '999px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
           }}
         >
-          📚 {topSubject}
+          <BookOpen size={11} /> {topSubject}
         </span>
         <span
           style={{
@@ -298,9 +315,12 @@ function StudentCard({ student, totalTopics, onClick }) {
             fontWeight: 600,
             padding: '2px 8px',
             borderRadius: '999px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
           }}
         >
-          🕐 {lastActive ? fmtShortDatePK(lastActive) : 'No activity'}
+          <Clock size={11} /> {lastActive ? fmtShortDatePK(lastActive) : t('admin.noActivity')}
         </span>
       </div>
     </div>
@@ -310,6 +330,7 @@ function StudentCard({ student, totalTopics, onClick }) {
 // ── Student detail modal ──────────────────────────────────────────────────────
 
 function StudentDetailModal({ student, totalTopics, onClose }) {
+  const { t } = useLanguage();
   const denom = totalTopics > 0 ? totalTopics : 150;
   const rows = student.user_progress ?? [];
   const watched = rows.filter((p) => p.watched);
@@ -342,10 +363,10 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
   }, [watched]);
 
   const statCards = [
-    { label: 'Completed', value: comp, bg: '#F0EDFF', color: '#7B5EA7' },
-    { label: 'Completion', value: `${pct}%`, bg: '#E8F8F0', color: '#3A9E6E' },
-    { label: 'Class', value: `Class ${student.class_level ?? 9}`, bg: '#FFF5F0', color: '#A04030' },
-    { label: 'Last Active', value: lastActive ? fmtShortDatePK(lastActive) : 'Never', bg: '#F0F8FF', color: '#2A5A8A' },
+    { label: t('admin.completed'),  value: comp, bg: '#F0EDFF', color: '#7B5EA7' },
+    { label: t('admin.completion'), value: `${pct}%`, bg: '#E8F8F0', color: '#3A9E6E' },
+    { label: t('admin.col.class'),  value: t('dashboard.classLevel', { n: student.class_level ?? 9 }), bg: '#FFF5F0', color: '#A04030' },
+    { label: t('admin.lastActive'), value: lastActive ? fmtShortDatePK(lastActive) : t('admin.never'), bg: '#F0F8FF', color: '#2A5A8A' },
   ];
 
   return (
@@ -391,9 +412,12 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
             cursor: 'pointer',
             fontSize: '16px',
             color: '#6B7280',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          ✕
+          <X size={14} />
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
@@ -420,7 +444,7 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
             </div>
             <div style={{ fontSize: '13px', color: '#9CA3AF' }}>{student.email}</div>
             <div style={{ fontSize: '12px', color: '#9CA3AF', marginTop: '2px' }}>
-              Joined: {fmtDatePK(student.created_at)}
+              {t('admin.joined', { date: fmtDatePK(student.created_at) })}
             </div>
           </div>
         </div>
@@ -443,8 +467,18 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
         </div>
 
         <div style={{ marginBottom: '20px' }}>
-          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
-            🔥 Most Visited Topics
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: '14px',
+              color: '#2D2B55',
+              marginBottom: '10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <Flame size={14} color="#F97316" /> {t('admin.mostVisited')}
           </div>
           {topicCounts.length === 0 ? (
             <div
@@ -457,7 +491,7 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
                 textAlign: 'center',
               }}
             >
-              No topics visited yet
+              {t('admin.noTopicsVisited')}
             </div>
           ) : (
             topicCounts.map(([title, count]) => (
@@ -506,8 +540,18 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
         </div>
 
         <div>
-          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
-            📊 Progress by Subject
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: '14px',
+              color: '#2D2B55',
+              marginBottom: '10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <BarChart3 size={14} /> {t('admin.progressBySubject')}
           </div>
           {subjectBreakdown.length === 0 ? (
             <div
@@ -520,7 +564,7 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
                 textAlign: 'center',
               }}
             >
-              No subject data yet
+              {t('admin.noSubjectData')}
             </div>
           ) : (
             subjectBreakdown.map(({ name, count, pct: subPct }) => (
@@ -552,6 +596,7 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 export default function AdminDashboard() {
+  const { t } = useLanguage();
   const [stats, setStats] = useState(null);
   const [growthData, setGrowthData] = useState([]);
   const [topicsData, setTopicsData] = useState([]);
@@ -614,10 +659,10 @@ export default function AdminDashboard() {
               color: '#1A1A2E',
             }}
           >
-            Dashboard
+            {t('admin.dashboard')}
           </h1>
           <p style={{ marginTop: '4px', fontSize: '13px', color: '#8B89A8' }}>
-            Platform overview
+            {t('admin.platformOverview')}
           </p>
         </div>
         <span
@@ -656,7 +701,7 @@ export default function AdminDashboard() {
           gap: '16px',
         }}
       >
-        <PanelCard title="User Growth — last 30 days">
+        <PanelCard title={t('admin.userGrowth')}>
           {loading ? (
             <LoadingBlock />
           ) : (
@@ -680,12 +725,12 @@ export default function AdminDashboard() {
           )}
         </PanelCard>
 
-        <PanelCard title="Top 5 Topics — this week">
+        <PanelCard title={t('admin.topTopics')}>
           {loading ? (
             <LoadingBlock />
           ) : topicsData.length === 0 ? (
             <p style={{ color: '#9CA3AF', fontSize: '13px', textAlign: 'center', padding: '48px 0' }}>
-              No watch data this week.
+              {t('admin.noWatchData')}
             </p>
           ) : (
             <ResponsiveContainer width="100%" height={220}>
@@ -731,8 +776,17 @@ export default function AdminDashboard() {
             gap: '8px',
           }}
         >
-          <h2 style={{ fontWeight: 700, fontSize: '16px', color: '#2D2B55' }}>
-            👥 Student Analytics
+          <h2
+            style={{
+              fontWeight: 700,
+              fontSize: '16px',
+              color: '#2D2B55',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <Users size={16} /> {t('admin.studentAnalytics')}
           </h2>
           <span
             style={{
@@ -744,7 +798,7 @@ export default function AdminDashboard() {
               borderRadius: '999px',
             }}
           >
-            {loading ? '…' : `${students.length} students`}
+            {loading ? '…' : t('admin.studentsCount', { n: students.length })}
           </span>
         </div>
 
@@ -752,7 +806,7 @@ export default function AdminDashboard() {
           <LoadingBlock height={160} />
         ) : students.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px', color: '#9CA3AF', fontSize: '14px' }}>
-            No students registered yet.
+            {t('admin.noStudents')}
           </div>
         ) : (
           <div
@@ -784,21 +838,32 @@ export default function AdminDashboard() {
         }}
       >
         <div style={{ padding: '16px 20px', borderBottom: '1.5px solid #EDEDF5' }}>
-          <h2 style={{ fontWeight: 700, fontSize: '15px', color: '#2D2B55' }}>🆕 Recent Signups</h2>
+          <h2
+            style={{
+              fontWeight: 700,
+              fontSize: '15px',
+              color: '#2D2B55',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <BadgePlus size={16} /> {t('admin.recentSignups')}
+          </h2>
         </div>
 
         {loading ? (
           <LoadingBlock />
         ) : recentSignups.length === 0 ? (
           <div style={{ padding: '32px', color: '#9CA3AF', fontSize: '13px', textAlign: 'center' }}>
-            No signups yet.
+            {t('admin.noSignups')}
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: '#F9FAFB' }}>
-                  {['Name', 'Email', 'Class', 'Role', 'Joined'].map((h) => (
+                  {[t('admin.col.name'), t('admin.col.email'), t('admin.col.class'), t('admin.col.role'), t('admin.col.joined')].map((h) => (
                     <th
                       key={h}
                       style={{
@@ -832,7 +897,7 @@ export default function AdminDashboard() {
                       {u.email}
                     </td>
                     <td style={{ padding: '10px 16px', fontSize: '12px', color: '#6B7280' }}>
-                      {u.class_level ? `Class ${u.class_level}` : '—'}
+                      {u.class_level ? t('dashboard.classLevel', { n: u.class_level }) : '—'}
                     </td>
                     <td style={{ padding: '10px 16px' }}>
                       <span

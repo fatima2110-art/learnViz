@@ -10,10 +10,17 @@ import { Spinner } from '@/components/ui/Spinner';
 import { FieldError } from '@/components/ui/FieldError';
 import { AuthLayout, authItemVariants } from '@/components/auth/AuthLayout';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const CLASS_LEVELS = [9, 10, 11, 12];
 
-const STRENGTH_LABELS = ['Too short', 'Weak', 'Okay', 'Strong', 'Very strong'];
+const STRENGTH_KEYS = [
+  'register.strength.tooShort',
+  'register.strength.weak',
+  'register.strength.okay',
+  'register.strength.strong',
+  'register.strength.veryStrong',
+];
 
 const STRENGTH_TONE = [
   'bg-ink/10 text-ink-muted',
@@ -34,8 +41,9 @@ function scorePassword(pw) {
 }
 
 function StrengthMeter({ password }) {
+  const { t } = useLanguage();
   const score = useMemo(() => scorePassword(password), [password]);
-  const label = STRENGTH_LABELS[score];
+  const label = t(STRENGTH_KEYS[score]);
   return (
     <div className="mt-2">
       <div className="flex gap-1.5">
@@ -61,7 +69,7 @@ function StrengthMeter({ password }) {
         </p>
       ) : (
         <p className="mt-1.5 text-xs text-ink-muted">
-          Use 8+ characters, mix upper &amp; lower case, add a number.
+          {t('register.passwordTip')}
         </p>
       )}
     </div>
@@ -71,6 +79,7 @@ function StrengthMeter({ password }) {
 export default function Register() {
   const navigate = useNavigate();
   const signUp = useAuthStore((s) => s.signUp);
+  const { t } = useLanguage();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -125,23 +134,23 @@ export default function Register() {
     <AuthLayout>
       <motion.header variants={authItemVariants} className="mb-8">
         <h1 className="font-display text-4xl font-semibold tracking-tight text-ink">
-          Create your account
+          {t('register.title')}
         </h1>
         <p className="mt-2 text-base text-ink-muted">
-          Join thousands of Punjab Board students learning visually.
+          {t('register.subtitle')}
         </p>
       </motion.header>
 
       <motion.form variants={authItemVariants} onSubmit={handleSubmit} noValidate className="space-y-5">
         <div>
           <label htmlFor="full_name" className="mb-1.5 block text-sm font-medium text-ink">
-            Full name
+            {t('register.fullName')}
           </label>
           <Input
             id="full_name"
             type="text"
             autoComplete="name"
-            placeholder="Ayesha Khan"
+            placeholder={t('register.fullNamePlaceholder')}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             disabled={submitting}
@@ -152,13 +161,13 @@ export default function Register() {
 
         <div>
           <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink">
-            Email
+            {t('login.email')}
           </label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t('login.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={submitting}
@@ -169,13 +178,13 @@ export default function Register() {
 
         <div>
           <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink">
-            Password
+            {t('login.password')}
           </label>
           <Input
             id="password"
             type="password"
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder={t('register.passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={submitting}
@@ -186,8 +195,8 @@ export default function Register() {
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-ink">Your class</p>
-          <div role="radiogroup" aria-label="Select your class" className="grid grid-cols-4 gap-2">
+          <p className="mb-2 text-sm font-medium text-ink">{t('register.yourClass')}</p>
+          <div role="radiogroup" aria-label={t('register.yourClass')} className="grid grid-cols-4 gap-2">
             {CLASS_LEVELS.map((level) => {
               const selected = classLevel === level;
               return (
@@ -213,7 +222,7 @@ export default function Register() {
                       selected ? 'opacity-100 text-ink-muted' : 'opacity-0',
                     )}
                   >
-                    Class
+                    {t('register.classLabel')}
                   </span>
                 </button>
               );
@@ -241,13 +250,13 @@ export default function Register() {
               {agreedToTerms ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
             </span>
             <span className="text-sm text-ink-muted">
-              I agree to the{' '}
+              {t('register.agreePrefix')}{' '}
               <Link to="/terms" className="text-ink hover:text-accent underline underline-offset-2">
-                terms
+                {t('register.terms')}
               </Link>{' '}
-              and{' '}
+              {t('register.and')}{' '}
               <Link to="/privacy" className="text-ink hover:text-accent underline underline-offset-2">
-                privacy policy
+                {t('register.privacy')}
               </Link>
               .
             </span>
@@ -264,17 +273,17 @@ export default function Register() {
           className="w-full"
           disabled={submitting}
         >
-          {submitting ? <Spinner size="sm" className="border-white/30 border-t-white" /> : 'Create account'}
+          {submitting ? <Spinner size="sm" className="border-white/30 border-t-white" /> : t('register.createBtn')}
         </Button>
       </motion.form>
 
       <motion.p variants={authItemVariants} className="mt-8 text-sm text-ink-muted">
-        Already have an account?{' '}
+        {t('register.alreadyAccount')}{' '}
         <Link
           to="/login"
           className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
         >
-          Sign in <ArrowRight className="h-3.5 w-3.5" />
+          {t('login.signIn')} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </motion.p>
     </AuthLayout>

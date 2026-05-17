@@ -3,8 +3,10 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/Logo';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function NotFound() {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-canvas">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
@@ -25,22 +27,22 @@ export default function NotFound() {
           />
         </motion.div>
 
-        <p className="text-sm uppercase tracking-[0.18em] text-ink-muted">404 · Page not found</p>
+        <p className="text-sm uppercase tracking-[0.18em] text-ink-muted">{t('notFound.label')}</p>
         <h1 className="mt-3 font-display text-5xl font-semibold tracking-tight text-ink">
-          You wandered off the syllabus
+          {t('notFound.heading')}
         </h1>
         <p className="mt-4 max-w-md text-lg text-ink-muted">
-          The page you’re looking for doesn’t exist — or maybe it hasn’t been built yet.
+          {t('notFound.body')}
         </p>
 
         <div className="mt-10 flex items-center gap-3">
           <Link to="/">
             <Button variant="primary" size="lg">
-              <ArrowLeft className="h-4 w-4" /> Back to home
+              <ArrowLeft className="h-4 w-4" /> {t('notFound.backHome')}
             </Button>
           </Link>
           <Link to="/dashboard">
-            <Button variant="secondary" size="lg">Go to dashboard</Button>
+            <Button variant="secondary" size="lg">{t('notFound.goDashboard')}</Button>
           </Link>
         </div>
       </main>

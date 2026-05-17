@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/components/AuthProvider';
+import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Toaster } from '@/components/ui/Toaster';
@@ -75,6 +76,7 @@ function RouteTracker() {
 export default function App() {
   return (
     <ErrorBoundary>
+      <LanguageProvider>
       <BrowserRouter>
         <AuthProvider>
           <OfflineBanner />
@@ -132,6 +134,7 @@ export default function App() {
           <Toaster />
         </AuthProvider>
       </BrowserRouter>
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }

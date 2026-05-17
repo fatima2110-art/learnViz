@@ -9,11 +9,13 @@ import { Input } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
 import { FieldError } from '@/components/ui/FieldError';
 import { AuthLayout, authItemVariants } from '@/components/auth/AuthLayout';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const signIn = useAuthStore((s) => s.signIn);
+  const { t } = useLanguage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,21 +52,21 @@ export default function Login() {
     <AuthLayout>
       <motion.header variants={authItemVariants} className="mb-10">
         <h1 className="font-display text-4xl font-semibold tracking-tight text-ink">
-          Welcome back
+          {t('login.welcomeBack')}
         </h1>
-        <p className="mt-2 text-base text-ink-muted">Sign in to continue learning.</p>
+        <p className="mt-2 text-base text-ink-muted">{t('login.signInToContinue')}</p>
       </motion.header>
 
       <motion.form variants={authItemVariants} onSubmit={handleSubmit} noValidate className="space-y-5">
         <div>
           <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink">
-            Email
+            {t('login.email')}
           </label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t('login.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={submitting}
@@ -75,20 +77,20 @@ export default function Login() {
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label htmlFor="password" className="block text-sm font-medium text-ink">
-              Password
+              {t('login.password')}
             </label>
             <Link
               to="/forgot-password"
               className="text-sm text-accent hover:underline underline-offset-2"
             >
-              Forgot password?
+              {t('login.forgot')}
             </Link>
           </div>
           <Input
             id="password"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder={t('login.passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={submitting}
@@ -104,17 +106,17 @@ export default function Login() {
           className="w-full"
           disabled={submitting}
         >
-          {submitting ? <Spinner size="sm" className="border-white/30 border-t-white" /> : 'Sign in'}
+          {submitting ? <Spinner size="sm" className="border-white/30 border-t-white" /> : t('login.signIn')}
         </Button>
       </motion.form>
 
       <motion.p variants={authItemVariants} className="mt-8 text-sm text-ink-muted">
-        New here?{' '}
+        {t('login.newHere')}{' '}
         <Link
           to="/register"
           className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
         >
-          Create account <ArrowRight className="h-3.5 w-3.5" />
+          {t('login.createAccount')} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </motion.p>
     </AuthLayout>

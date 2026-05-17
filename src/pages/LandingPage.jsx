@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const HeroScene = lazy(() => import('@/components/landing/HeroScene'));
 
@@ -123,6 +124,7 @@ function HeroOrb({ Icon, name, size, iconSize, position, delay, bg, border, acce
 }
 
 function Hero() {
+  const { t } = useLanguage();
   function handleHowItWorks(e) {
     e.preventDefault();
     document.getElementById('what-you-learn')?.scrollIntoView({ behavior: 'smooth' });
@@ -186,7 +188,7 @@ function Hero() {
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
           />
           <span className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-700">
-            Punjab Textbook Board · Class 9–12
+            {t('landing.badge')}
           </span>
         </motion.div>
 
@@ -196,9 +198,9 @@ function Hero() {
           className="font-sora font-black text-brand-900 leading-[1.05] tracking-[-0.05em] mt-4 mb-4"
           style={{ fontSize: 'clamp(34px, 7vw, 50px)' }}
         >
-          <span className="block">See Science.</span>
+          <span className="block">{t('landing.heroLine1')}</span>
           <span className="block bg-gradient-to-br from-brand-600 via-brand-400 to-brand-300 bg-clip-text text-transparent">
-            Understand it.
+            {t('landing.heroLine2')}
           </span>
         </motion.h1>
 
@@ -207,10 +209,7 @@ function Hero() {
           variants={itemVariants}
           className="text-sm text-gray-500 leading-[1.75] max-w-[460px] mx-auto mb-7"
         >
-          Pakistan's first visual learning platform — every chemistry, physics,
-          biology, and math concept rendered as an interactive animation
-          aligned with the PTB curriculum. Don't just read it. See it.
-          Understand it.
+          {t('landing.subtitle')}
         </motion.p>
 
         {/* Buttons */}
@@ -226,20 +225,20 @@ function Hero() {
               e.currentTarget.style.boxShadow = '0 6px 20px rgba(123,94,167,0.35)';
             }}
           >
-            Start for free <ArrowRight className="w-4 h-4" />
+            {t('landing.startForFree')} <ArrowRight className="w-4 h-4" />
           </Link>
           <button
             type="button"
             onClick={handleHowItWorks}
             className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60"
           >
-            <PlayCircle className="w-4 h-4" /> How it works
+            <PlayCircle className="w-4 h-4" /> {t('landing.howItWorks')}
           </button>
           <Link
             to="/login?role=admin"
             className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm border-[1.5px] border-brand-300/50 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white/85 hover:border-brand-400/70 hover:-translate-y-0.5 no-underline"
           >
-            <Shield className="w-4 h-4" /> Admin login
+            <Shield className="w-4 h-4" /> {t('landing.adminLogin')}
           </Link>
         </motion.div>
       </motion.div>
@@ -269,7 +268,7 @@ function Hero() {
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         />
         <span className="text-[9px] tracking-[0.12em] uppercase text-brand-300 font-bold">
-          Scroll
+          {t('landing.scroll')}
         </span>
       </div>
     </section>
@@ -281,13 +280,14 @@ function Hero() {
  * ──────────────────────────────────────────────────────────── */
 
 const STATS = [
-  { num: '150+', label: 'Animated topics',     color: 'text-brand-600' },
-  { num: '13',   label: 'Chemistry chapters',  color: 'text-subject-phys-accent' },
-  { num: '9',    label: 'Physics chapters',    color: 'text-subject-bio-accent' },
-  { num: '100%', label: 'PTB aligned',         color: 'text-subject-math-accent' },
+  { num: '150+', labelKey: 'landing.statAnimated',  color: 'text-brand-600' },
+  { num: '13',   labelKey: 'landing.statChemistry', color: 'text-subject-phys-accent' },
+  { num: '9',    labelKey: 'landing.statPhysics',   color: 'text-subject-bio-accent' },
+  { num: '100%', labelKey: 'landing.statPTB',       color: 'text-subject-math-accent' },
 ];
 
 function StatsBand() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
@@ -304,7 +304,7 @@ function StatsBand() {
       >
         {STATS.map((s, i) => (
           <motion.div
-            key={s.label}
+            key={s.labelKey}
             variants={itemVariants}
             className="py-6 px-4 text-center relative"
             style={{
@@ -316,7 +316,7 @@ function StatsBand() {
             >
               {s.num}
             </div>
-            <div className="text-[11px] text-gray-400 font-medium">{s.label}</div>
+            <div className="text-[11px] text-gray-400 font-medium">{t(s.labelKey)}</div>
           </motion.div>
         ))}
       </motion.div>
@@ -471,6 +471,7 @@ function SubjectCard({ subject }) {
 }
 
 function SubjectsGrid() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
@@ -496,19 +497,19 @@ function SubjectsGrid() {
           variants={itemVariants}
           className="inline-block bg-brand-100 text-brand-700 text-[10px] font-bold uppercase tracking-[0.1em] px-3.5 py-1.5 rounded-full"
         >
-          What you will learn
+          {t('landing.whatYouLearn')}
         </motion.span>
         <motion.h2
           variants={itemVariants}
           className="font-sora text-[28px] font-black tracking-[-0.04em] text-brand-900 mt-3 mb-2"
         >
-          Every concept, visualized
+          {t('landing.everyConcept')}
         </motion.h2>
         <motion.p
           variants={itemVariants}
           className="text-[13px] text-gray-400 max-w-[420px] mx-auto"
         >
-          PTB Class 9 curriculum covered with interactive animations you can control.
+          {t('landing.subjectsDesc')}
         </motion.p>
       </motion.div>
 
@@ -570,6 +571,7 @@ const FEATURES = [
 ];
 
 function FeatureCard({ Icon, iconBg, iconColor, glow, linkColor, title, desc }) {
+  const { t } = useLanguage();
   return (
     <motion.div
       variants={itemVariants}
@@ -606,7 +608,7 @@ function FeatureCard({ Icon, iconBg, iconColor, glow, linkColor, title, desc }) 
         <div
           className={`flex items-center gap-1.5 text-[13px] font-semibold ${linkColor} opacity-0 group-hover:opacity-100 transition-opacity duration-200`}
         >
-          Explore <ArrowRight className="w-3.5 h-3.5" />
+          {t('landing.explore')} <ArrowRight className="w-3.5 h-3.5" />
         </div>
       </div>
     </motion.div>
@@ -614,6 +616,7 @@ function FeatureCard({ Icon, iconBg, iconColor, glow, linkColor, title, desc }) 
 }
 
 function Features() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
@@ -642,21 +645,20 @@ function Features() {
           variants={itemVariants}
           className="inline-block bg-brand-100 text-brand-700 text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
         >
-          Why VisioLab
+          {t('landing.whyVisioLab')}
         </motion.span>
         <motion.h2
           variants={itemVariants}
           className="font-sora text-[40px] font-black tracking-[-0.04em] text-brand-900 mb-3 leading-[1.05]"
         >
-          Built for{' '}
-          <em className="not-italic text-brand-600">how you actually learn.</em>
+          {t('landing.builtForLearn')}
+          <em className="not-italic text-brand-600">{t('landing.builtForLearn2')}</em>
         </motion.h2>
         <motion.p
           variants={itemVariants}
           className="text-[15px] text-gray-500 leading-[1.7] max-w-[520px] mx-auto"
         >
-          Not memorization — real understanding. Every feature is built to make
-          concepts stick, so they last well beyond exam night.
+          {t('landing.builtSubtitle')}
         </motion.p>
       </motion.div>
 
@@ -679,6 +681,7 @@ function Features() {
  * ──────────────────────────────────────────────────────────── */
 
 function CTA() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
@@ -707,10 +710,10 @@ function CTA() {
           variants={itemVariants}
           className="font-sora text-[28px] font-black tracking-[-0.04em] text-brand-900 mb-2.5"
         >
-          Ready to see science differently?
+          {t('landing.ctaTitle')}
         </motion.h2>
         <motion.p variants={itemVariants} className="text-sm text-gray-500 mb-6">
-          Join students learning through animation, not memorization.
+          {t('landing.ctaSubtitle')}
         </motion.p>
         <motion.div variants={itemVariants} className="flex gap-3 justify-center flex-wrap">
           <Link
@@ -718,13 +721,13 @@ function CTA() {
             className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
             style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
           >
-            Start for free <ArrowRight className="w-4 h-4" />
+            {t('landing.startForFree')} <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             to="/pricing"
             className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60 no-underline"
           >
-            View pricing
+            {t('landing.viewPricing')}
           </Link>
         </motion.div>
       </motion.div>

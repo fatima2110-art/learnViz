@@ -2,6 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import {
+  FlaskConical,
+  Atom,
+  Leaf,
+  Triangle,
+  Library,
+  CheckCircle2,
+  Circle,
+  Film,
+  Star,
+  BookOpen,
+  Calculator,
+  Globe,
+} from 'lucide-react';
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
 import { useAuthStore } from '@/store/authStore';
@@ -9,12 +23,13 @@ import { markTopicWatched } from '@/lib/queries/progress';
 import { logEvent } from '@/lib/analytics';
 import { toast } from '@/store/toastStore';
 import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const SUBJECT_STYLE = {
-  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'⚗️' },
-  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', emoji:'⚛️' },
-  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', emoji:'🌿' },
-  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', emoji:'📐' },
+  chemistry:   { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', Icon: FlaskConical },
+  physics:     { bg:'#FFE4D8', border:'#FFBB99', text:'#A04030', badgeBg:'#FFBB99', badgeText:'#A04030', bar:'linear-gradient(90deg,#FCA5A5,#F87171)', accent:'#C06080', Icon: Atom },
+  biology:     { bg:'#D4FFEC', border:'#88DDAF', text:'#276649', badgeBg:'#88DDAF', badgeText:'#276649', bar:'linear-gradient(90deg,#6EE7B7,#34D399)', accent:'#3A9E6E', Icon: Leaf },
+  mathematics: { bg:'#D4E8FF', border:'#99CAFF', text:'#2A5A8A', badgeBg:'#99CAFF', badgeText:'#2A5A8A', bar:'linear-gradient(90deg,#93C5FD,#60A5FA)', accent:'#4A90C4', Icon: Triangle },
 };
 
 function getStyle(name = '') {
@@ -23,7 +38,7 @@ function getStyle(name = '') {
   if (k.includes('phys')) return SUBJECT_STYLE.physics;
   if (k.includes('bio'))  return SUBJECT_STYLE.biology;
   if (k.includes('math')) return SUBJECT_STYLE.mathematics;
-  return { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', emoji:'📚' };
+  return { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', Icon: Library };
 }
 
 const KP_COLORS = [
@@ -37,6 +52,7 @@ const KP_COLORS = [
 
 function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
   const { topics } = useRelatedTopics(chapterId, currentTopicId, 100);
+  const { t } = useLanguage();
   if (!Array.isArray(topics) || topics.length === 0) return null;
   const sorted = [...topics].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
   const prevTopic = [...sorted].reverse().find((t) => (t.order_index ?? 0) < currentOrderIndex);
@@ -79,7 +95,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
                 marginBottom: '2px',
               }}
             >
-              Previous
+              {t('topicView.previous')}
             </div>
             <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
               {prevTopic.title}
@@ -117,7 +133,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
                 marginBottom: '2px',
               }}
             >
-              Next
+              {t('topicView.next')}
             </div>
             <div style={{ fontSize: '13px', fontWeight: 700, color: '#1A1A2E' }}>
               {nextTopic.title}
@@ -135,6 +151,7 @@ function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
 function TopicViewInner({ topic }) {
   const userId = useAuthStore((s) => s.user?.id);
   const profile = useAuthStore((s) => s.profile);
+  const { t } = useLanguage();
   const { canView } = useAccess();
   const { progress, refresh: refreshProgress } = useTopicProgress(userId, topic.id);
   const [marking, setMarking] = useState(false);
@@ -142,6 +159,7 @@ function TopicViewInner({ topic }) {
   const subject = topic.chapter?.subject ?? null;
   const chapter = topic.chapter ?? null;
   const subjectStyle = getStyle(subject?.name ?? '');
+  const SubjectIcon = subjectStyle.Icon;
   const allowed = canView(topic);
   const isCompleted = progress?.watched === true;
 
@@ -240,7 +258,17 @@ function TopicViewInner({ topic }) {
                 opacity: marking ? 0.7 : 1,
               }}
             >
-              {isCompleted ? '✅ Completed' : '○ Mark Done'}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                {isCompleted ? (
+                  <>
+                    <CheckCircle2 size={14} /> {t('topicView.completed')}
+                  </>
+                ) : (
+                  <>
+                    <Circle size={14} /> {t('topicView.markDone')}
+                  </>
+                )}
+              </span>
             </button>
           )}
         </div>
@@ -261,9 +289,12 @@ function TopicViewInner({ topic }) {
                 fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
               }}
             >
-              {subjectStyle?.emoji} {subject.name}
+              <SubjectIcon size={12} /> {subject.name}
             </span>
           )}
           {topic.animation_json && (
@@ -275,9 +306,12 @@ function TopicViewInner({ topic }) {
                 fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
               }}
             >
-              🎬 Animated
+              <Film size={12} /> {t('topicView.animated')}
             </span>
           )}
           {topic.is_premium && (
@@ -289,9 +323,12 @@ function TopicViewInner({ topic }) {
                 fontWeight: 700,
                 padding: '4px 12px',
                 borderRadius: '999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
               }}
             >
-              ⭐ Premium
+              <Star size={12} /> {t('topicView.premium')}
             </span>
           )}
         </div>
@@ -314,7 +351,7 @@ function TopicViewInner({ topic }) {
             marginBottom: '12px',
           }}
         >
-          <span>📖</span>
+          <BookOpen size={14} color="#9CA3AF" />
           <span
             style={{
               fontSize: '11px',
@@ -324,7 +361,7 @@ function TopicViewInner({ topic }) {
               letterSpacing: '0.07em',
             }}
           >
-            Explanation
+            {t('topicView.explanation')}
           </span>
         </div>
         <div
@@ -353,7 +390,7 @@ function TopicViewInner({ topic }) {
               marginBottom: '12px',
             }}
           >
-            <span>🧮</span>
+            <Calculator size={14} color="#92400E" />
             <span
               style={{
                 fontSize: '11px',
@@ -363,7 +400,7 @@ function TopicViewInner({ topic }) {
                 letterSpacing: '0.07em',
               }}
             >
-              Formula
+              {t('topicView.formula')}
             </span>
           </div>
           <div
@@ -432,12 +469,15 @@ function TopicViewInner({ topic }) {
                 borderRadius: '999px',
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
               }}
             >
-              🎬 Animated Reaction
+              <Film size={12} /> {t('topicView.animatedReaction')}
             </span>
             <span style={{ fontSize: '11px', color: '#9CA3AF', marginLeft: 'auto' }}>
-              Interactive
+              {t('topicView.interactive')}
             </span>
           </div>
           {allowed && (
@@ -465,7 +505,7 @@ function TopicViewInner({ topic }) {
             alignItems: 'flex-start',
           }}
         >
-          <span style={{ fontSize: '20px', flexShrink: 0 }}>🌍</span>
+          <Globe size={20} color="#065F46" style={{ flexShrink: 0 }} />
           <div>
             <div
               style={{
@@ -477,7 +517,7 @@ function TopicViewInner({ topic }) {
                 marginBottom: '4px',
               }}
             >
-              Real-Life Example
+              {t('topicView.realLifeExample')}
             </div>
             <p style={{ fontSize: '13px', color: '#065F46', lineHeight: '1.6' }}>
               {topic.animation_json.real_life_example}
@@ -496,8 +536,17 @@ function TopicViewInner({ topic }) {
               marginBottom: '12px',
             }}
           >
-            <span style={{ fontSize: '14px', fontWeight: 700, color: '#2D2B55' }}>
-              ⭐ Key Points — Quick Recall
+            <span
+              style={{
+                fontSize: '14px',
+                fontWeight: 700,
+                color: '#2D2B55',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Star size={15} color="#F59E0B" fill="#F59E0B" /> {t('topicView.keyPoints')}
             </span>
             <span
               style={{
@@ -581,10 +630,11 @@ function TopicViewInner({ topic }) {
 
 export default function TopicView() {
   const { id } = useParams();
+  const { t } = useLanguage();
   const { topic, loading, error } = useTopic(id);
 
   if (loading) {
-    return <div style={{ color: '#9CA3AF', fontSize: '14px' }}>Loading…</div>;
+    return <div style={{ color: '#9CA3AF', fontSize: '14px' }}>{t('topicView.loading')}</div>;
   }
   if (error || !topic) {
     return (
@@ -605,13 +655,13 @@ export default function TopicView() {
             marginBottom: '8px',
           }}
         >
-          Topic not found
+          {t('topicView.notFound')}
         </h2>
         <Link
           to="/dashboard"
           style={{ color: '#7B5EA7', fontSize: '14px', fontWeight: 700 }}
         >
-          ← Back to dashboard
+          {t('topicView.backDashboard')}
         </Link>
       </div>
     );

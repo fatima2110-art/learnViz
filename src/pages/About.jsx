@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
 import { Logo } from '@/components/Logo';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 /* ────────────────────────────────────────────────────────────
  * Shared motion presets — match landing page so the visual
@@ -61,6 +62,7 @@ function SectionH2({ children, className = '' }) {
  * ──────────────────────────────────────────────────────────── */
 
 function Hero() {
+  const { t } = useLanguage();
   return (
     <section
       className="relative overflow-hidden py-24 px-6"
@@ -102,25 +104,22 @@ function Hero() {
         <motion.div variants={itemVariants}>
           <Logo variant="full" size="xl" className="mx-auto mb-8" />
         </motion.div>
-        <SectionEyebrow className="mb-4">About the project</SectionEyebrow>
+        <SectionEyebrow className="mb-4">{t('about.eyebrow')}</SectionEyebrow>
         <motion.h1
           variants={itemVariants}
           className="font-sora font-black tracking-[-0.04em] leading-[1.05] text-brand-900"
           style={{ fontSize: 'clamp(36px, 6vw, 60px)' }}
         >
-          We're teaching Pakistan to{' '}
+          {t('about.heroH1a')}
           <span className="bg-gradient-to-br from-brand-600 via-brand-400 to-brand-300 bg-clip-text text-transparent">
-            see science.
+            {t('about.heroH1b')}
           </span>
         </motion.h1>
         <motion.p
           variants={itemVariants}
           className="text-[16px] text-gray-600 leading-[1.7] max-w-[600px] mx-auto mt-6"
         >
-          VisioLab is Pakistan's first animated science learning platform — where
-          every formula, every reaction, and every concept has its own animation.
-          We want Class 9–12 students to stop memorizing facts they don't
-          understand and start seeing the science behind them.
+          {t('about.heroIntro')}
         </motion.p>
       </motion.div>
     </section>
@@ -132,6 +131,7 @@ function Hero() {
  * ──────────────────────────────────────────────────────────── */
 
 function MissionCard() {
+  const { t } = useLanguage();
   return (
     <section className="px-6 bg-white relative z-20">
       <motion.div
@@ -162,17 +162,13 @@ function MissionCard() {
             </div>
             <div className="flex-1 text-center md:text-left">
               <div className="text-[11px] tracking-[0.18em] uppercase font-bold text-brand-600 mb-3">
-                Our mission
+                {t('about.ourMission')}
               </div>
               <h2 className="font-sora text-[28px] font-black tracking-[-0.03em] text-brand-900 mb-4 leading-tight">
-                Replace cramming with understanding.
+                {t('about.missionTitle')}
               </h2>
               <p className="text-[15px] text-gray-600 leading-[1.8]">
-                In most Pakistani classrooms, Grade 9 and 10 students rarely get to
-                perform real lab experiments. They memorize reactions, formulas,
-                and biological cycles without ever seeing them happen. VisioLab
-                brings every PTB topic to life with an animation, so genuine
-                understanding comes first and recall takes care of itself.
+                {t('about.missionBody')}
               </p>
             </div>
           </div>
@@ -187,13 +183,14 @@ function MissionCard() {
  * ──────────────────────────────────────────────────────────── */
 
 const STATS = [
-  { Icon: Sparkles, accent: '#7B5EA7', iconBg: '#F0EDFF', num: '150+', label: 'Animated topics' },
-  { Icon: BookOpen, accent: '#A04030', iconBg: '#FFF5F0', num: '13',   label: 'Chemistry chapters' },
-  { Icon: AtomIcon, accent: '#3A9E6E', iconBg: '#E8F8F0', num: '9',    label: 'Physics chapters' },
-  { Icon: Target,   accent: '#4A90C4', iconBg: '#E8F2FF', num: '100%', label: 'PTB aligned' },
+  { Icon: Sparkles, accent: '#7B5EA7', iconBg: '#F0EDFF', num: '150+', labelKey: 'about.statAnimated' },
+  { Icon: BookOpen, accent: '#A04030', iconBg: '#FFF5F0', num: '13',   labelKey: 'about.statChemistry' },
+  { Icon: AtomIcon, accent: '#3A9E6E', iconBg: '#E8F8F0', num: '9',    labelKey: 'about.statPhysics' },
+  { Icon: Target,   accent: '#4A90C4', iconBg: '#E8F2FF', num: '100%', labelKey: 'about.statPTB' },
 ];
 
-function StatTile({ Icon, accent, iconBg, num, label }) {
+function StatTile({ Icon, accent, iconBg, num, labelKey }) {
+  const { t } = useLanguage();
   return (
     <motion.div
       variants={itemVariants}
@@ -221,13 +218,14 @@ function StatTile({ Icon, accent, iconBg, num, label }) {
         {num}
       </motion.div>
       <div className="text-[12px] uppercase tracking-[0.1em] text-gray-500 mt-1 font-medium">
-        {label}
+        {t(labelKey)}
       </div>
     </motion.div>
   );
 }
 
 function Stats() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
@@ -238,8 +236,8 @@ function Stats() {
         variants={containerVariants}
         className="text-center mb-14"
       >
-        <SectionEyebrow className="mb-4">By the numbers</SectionEyebrow>
-        <SectionH2>Built at scale, for every classroom.</SectionH2>
+        <SectionEyebrow className="mb-4">{t('about.byTheNumbers')}</SectionEyebrow>
+        <SectionH2>{t('about.statsTitle')}</SectionH2>
       </motion.div>
 
       <motion.div
@@ -333,6 +331,7 @@ function ValueCard({ num, Icon, accent, iconBg, title, desc }) {
 }
 
 function Values() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
@@ -343,8 +342,8 @@ function Values() {
         variants={containerVariants}
         className="text-center mb-14"
       >
-        <SectionEyebrow className="mb-4">Our values</SectionEyebrow>
-        <SectionH2>Three things we won't compromise on.</SectionH2>
+        <SectionEyebrow className="mb-4">{t('about.ourValues')}</SectionEyebrow>
+        <SectionH2>{t('about.valuesTitle')}</SectionH2>
       </motion.div>
       <motion.div
         initial="hidden"
@@ -443,6 +442,7 @@ function MentorCard({ initials, name, role, credentials, gradient, pillBg, pillT
 }
 
 function MentorsCollaborators() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
@@ -456,14 +456,13 @@ function MentorsCollaborators() {
         variants={containerVariants}
         className="text-center mb-14"
       >
-        <SectionEyebrow className="mb-4">Mentors & Collaborators</SectionEyebrow>
-        <SectionH2 className="mb-3">The people behind the vision.</SectionH2>
+        <SectionEyebrow className="mb-4">{t('about.mentorsEyebrow')}</SectionEyebrow>
+        <SectionH2 className="mb-3">{t('about.mentorsTitle')}</SectionH2>
         <motion.p
           variants={itemVariants}
           className="text-[14px] text-gray-500 max-w-[520px] mx-auto leading-[1.7]"
         >
-          Guidance and partnership from people who believe science education
-          in Pakistan deserves better.
+          {t('about.mentorsSubtitle')}
         </motion.p>
       </motion.div>
 
@@ -532,6 +531,7 @@ function TeamCard({ initials, name, role, tag, gradient }) {
 }
 
 function Team() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
@@ -545,14 +545,13 @@ function Team() {
         variants={containerVariants}
         className="text-center mb-14"
       >
-        <SectionEyebrow className="mb-4">The team</SectionEyebrow>
-        <SectionH2 className="mb-3">Built by students, for students.</SectionH2>
+        <SectionEyebrow className="mb-4">{t('about.teamEyebrow')}</SectionEyebrow>
+        <SectionH2 className="mb-3">{t('about.teamTitle')}</SectionH2>
         <motion.p
           variants={itemVariants}
           className="text-[15px] text-gray-500 leading-[1.7] max-w-[520px] mx-auto"
         >
-          A small team that's lived the rote-learning grind and decided to build the
-          tool we wish we had in Class 9.
+          {t('about.teamSubtitle')}
         </motion.p>
       </motion.div>
 
@@ -575,6 +574,7 @@ function Team() {
  * ──────────────────────────────────────────────────────────── */
 
 function CTA() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
@@ -603,10 +603,10 @@ function CTA() {
           variants={itemVariants}
           className="font-sora text-[28px] font-black tracking-[-0.04em] text-brand-900 mb-2.5"
         >
-          Ready to see science differently?
+          {t('about.ctaTitle')}
         </motion.h2>
         <motion.p variants={itemVariants} className="text-sm text-gray-500 mb-6">
-          Learn through animation. Stop memorizing — start understanding.
+          {t('about.ctaSubtitle')}
         </motion.p>
         <motion.div
           variants={itemVariants}
@@ -617,13 +617,13 @@ function CTA() {
             className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
             style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
           >
-            Start for free <ArrowRight className="w-4 h-4" />
+            {t('landing.startForFree')} <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             to="/subjects"
             className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60 no-underline"
           >
-            Explore subjects
+            {t('about.exploreSubjects')}
           </Link>
         </motion.div>
       </motion.div>

@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { User as UserIcon, Sliders } from 'lucide-react';
+import {
+  User as UserIcon,
+  Sliders,
+  ClipboardList,
+  Check,
+  CheckCircle2,
+  XCircle,
+  Clock,
+} from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const TABS = [
-  { id: 'profile', label: 'Account', Icon: UserIcon },
-  { id: 'preferences', label: 'Preferences', Icon: Sliders },
+  { id: 'profile', key: 'settings.tab.account', Icon: UserIcon },
+  { id: 'preferences', key: 'settings.tab.preferences', Icon: Sliders },
 ];
 
 const INPUT_STYLE = {
@@ -45,6 +54,7 @@ function ProfileTab() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const { t } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
   const [form, setForm] = useState({
@@ -186,7 +196,7 @@ function ProfileTab() {
             marginBottom: '20px',
           }}
         >
-          Edit Profile
+          {t('settings.editProfile')}
         </h3>
 
         <div
@@ -227,7 +237,7 @@ function ProfileTab() {
                 letterSpacing: '0.06em',
               }}
             >
-              Admin
+              {t('settings.adminLabel')}
             </span>
           )}
         </div>
@@ -243,13 +253,13 @@ function ProfileTab() {
                 marginBottom: '6px',
               }}
             >
-              Full Name
+              {t('profile.fullName')}
             </label>
             <input
               value={form.full_name}
               onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
               style={INPUT_STYLE}
-              placeholder="Your full name"
+              placeholder={t('profile.fullNamePlaceholder')}
             />
           </div>
 
@@ -263,7 +273,7 @@ function ProfileTab() {
                 marginBottom: '6px',
               }}
             >
-              Email (read-only)
+              {t('settings.emailReadOnly')}
             </label>
             <input value={form.email} readOnly style={READONLY_INPUT_STYLE} />
           </div>
@@ -279,7 +289,7 @@ function ProfileTab() {
                   marginBottom: '6px',
                 }}
               >
-                Current Class Level
+                {t('settings.currentClassLevel')}
               </label>
               <div
                 style={{
@@ -293,7 +303,7 @@ function ProfileTab() {
                 }}
               >
                 <span style={{ fontSize: '14px', color: '#1A1A2E', fontWeight: 600 }}>
-                  Class {profile?.class_level ?? 9}
+                  {t('dashboard.classLevel', { n: profile?.class_level ?? 9 })}
                 </span>
                 <button
                   type="button"
@@ -310,7 +320,7 @@ function ProfileTab() {
                     cursor: pendingExists ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {pendingExists ? 'Pending review' : 'Request change'}
+                  {pendingExists ? t('settings.pendingReview') : t('settings.requestChange')}
                 </button>
               </div>
             </div>
@@ -337,16 +347,34 @@ function ProfileTab() {
                 padding: '12px 16px',
               }}
             >
-              <div style={{ fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>
-                {existingRequest.status === 'pending'
-                  ? '⏳ Request pending admin review'
-                  : existingRequest.status === 'approved'
-                  ? '✅ Request approved'
-                  : '❌ Request rejected'}
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  marginBottom: '4px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                {existingRequest.status === 'pending' ? (
+                  <>
+                    <Clock size={14} /> {t('profile.requestPending')}
+                  </>
+                ) : existingRequest.status === 'approved' ? (
+                  <>
+                    <CheckCircle2 size={14} color="#16A34A" /> {t('profile.requestApproved')}
+                  </>
+                ) : (
+                  <>
+                    <XCircle size={14} color="#DC2626" /> {t('profile.requestRejected')}
+                  </>
+                )}
               </div>
               <div style={{ fontSize: '12px', color: '#6B7280' }}>
-                Class {existingRequest.current_grade} → Class {existingRequest.requested_grade}
-                {existingRequest.admin_note && ` · Admin note: ${existingRequest.admin_note}`}
+                {t('dashboard.classLevel', { n: existingRequest.current_grade })} → {t('dashboard.classLevel', { n: existingRequest.requested_grade })}
+                {existingRequest.admin_note &&
+                  ` · ${t('profile.adminNote', { note: existingRequest.admin_note })}`}
               </div>
             </div>
           )}
@@ -367,9 +395,12 @@ function ProfileTab() {
                   color: '#92400E',
                   marginBottom: '8px',
                   fontSize: '14px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
                 }}
               >
-                📋 Request Grade Change
+                <ClipboardList size={14} /> {t('settings.requestGradeChange')}
               </div>
               <p
                 style={{
@@ -379,9 +410,7 @@ function ProfileTab() {
                   lineHeight: 1.5,
                 }}
               >
-                Grade changes require admin approval. You can only have one active
-                request at a time. Your current grade remains active until the
-                request is approved.
+                {t('settings.gradeRequestIntro')}
               </p>
 
               <select
@@ -401,13 +430,13 @@ function ProfileTab() {
                   .filter((g) => g !== profile?.class_level)
                   .map((g) => (
                     <option key={g} value={g}>
-                      Class {g}
+                      {t('dashboard.classLevel', { n: g })}
                     </option>
                   ))}
               </select>
 
               <textarea
-                placeholder="Reason for grade change (optional)…"
+                placeholder={t('settings.gradeReasonPlaceholder')}
                 value={gradeReason}
                 onChange={(e) => setGradeReason(e.target.value)}
                 rows={2}
@@ -435,7 +464,7 @@ function ProfileTab() {
                     cursor: submitting ? 'wait' : 'pointer',
                   }}
                 >
-                  {submitting ? 'Submitting…' : 'Submit Request'}
+                  {submitting ? t('profile.submitting') : t('profile.submitRequest')}
                 </button>
                 <button
                   type="button"
@@ -450,7 +479,7 @@ function ProfileTab() {
                     cursor: 'pointer',
                   }}
                 >
-                  Cancel
+                  {t('settings.cancel')}
                 </button>
               </div>
             </div>
@@ -465,9 +494,20 @@ function ProfileTab() {
               alignSelf: 'flex-start',
               cursor: saving ? 'wait' : 'pointer',
               opacity: saving ? 0.7 : 1,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
             }}
           >
-            {saving ? 'Saving…' : saved ? '✓ Saved!' : 'Save Changes'}
+            {saving ? (
+              t('profile.saving')
+            ) : saved ? (
+              <>
+                <Check size={14} strokeWidth={3} /> {t('settings.saved')}
+              </>
+            ) : (
+              t('profile.saveChanges')
+            )}
           </button>
         </div>
       </form>
@@ -482,12 +522,12 @@ function ProfileTab() {
         }}
       >
         <h4 style={{ fontWeight: 700, color: '#2D2B55', marginBottom: '12px' }}>
-          Change Password
+          {t('profile.changePassword')}
         </h4>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <input
             type="password"
-            placeholder="New password (min 8 chars)"
+            placeholder={t('profile.newPasswordPlaceholder')}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             style={INPUT_STYLE}
@@ -495,7 +535,7 @@ function ProfileTab() {
           />
           <input
             type="password"
-            placeholder="Confirm new password"
+            placeholder={t('profile.confirmPasswordPlaceholder')}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             style={INPUT_STYLE}
@@ -511,7 +551,7 @@ function ProfileTab() {
               cursor: pwSaving ? 'wait' : 'pointer',
             }}
           >
-            {pwSaving ? 'Updating…' : 'Update Password'}
+            {pwSaving ? t('profile.updating') : t('profile.updatePassword')}
           </button>
         </div>
       </form>
@@ -595,6 +635,7 @@ function ToggleRow({ label, desc, value, onChange }) {
 
 function PreferencesTab() {
   const [prefs, setPrefs] = useState(loadPrefs);
+  const { t } = useLanguage();
 
   function updatePref(key, value) {
     const updated = { ...prefs, [key]: value };
@@ -609,18 +650,18 @@ function PreferencesTab() {
   const toggles = [
     {
       key: 'emailReminders',
-      label: 'Email reminders',
-      desc: 'Occasional study reminders sent to your inbox.',
+      label: t('settings.emailReminders'),
+      desc: t('settings.emailRemindersDesc'),
     },
     {
       key: 'animationAutoplay',
-      label: 'Autoplay animations',
-      desc: 'Animations start playing automatically when you open a topic.',
+      label: t('settings.autoplay'),
+      desc: t('settings.autoplayDesc'),
     },
     {
       key: 'showUrduTitles',
-      label: 'Show Urdu titles',
-      desc: 'Display Urdu topic and chapter titles alongside English.',
+      label: t('settings.showUrdu'),
+      desc: t('settings.showUrduDesc'),
     },
   ];
 
@@ -634,10 +675,10 @@ function PreferencesTab() {
           marginBottom: '8px',
         }}
       >
-        Preferences
+        {t('settings.preferences')}
       </h3>
       <p style={{ fontSize: '13px', color: '#9CA3AF', marginBottom: '12px' }}>
-        Saved to this device. They won't sync across browsers.
+        {t('settings.prefsNote')}
       </p>
 
       {toggles.map((t) => (
@@ -652,7 +693,7 @@ function PreferencesTab() {
 
       <div style={{ padding: '14px 0', borderBottom: '1px solid #F3F4F6' }}>
         <div style={{ fontWeight: 600, color: '#1A1A2E', marginBottom: '8px' }}>
-          Default animation speed
+          {t('settings.defaultSpeed')}
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           {[0.5, 1, 1.5, 2].map((s) => {
@@ -686,18 +727,19 @@ function PreferencesTab() {
 
 export default function Settings() {
   const [active, setActive] = useState('profile');
+  const { t } = useLanguage();
 
   return (
     <div>
       <header className="mb-8">
         <p className="text-xs uppercase tracking-[0.18em] text-accent font-medium">
-          Settings
+          {t('settings.eyebrow')}
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          Your settings
+          {t('settings.title')}
         </h1>
         <p className="mt-2 text-base text-ink-muted">
-          Profile, preferences, and account controls.
+          {t('settings.subtitle')}
         </p>
       </header>
 
@@ -717,7 +759,7 @@ export default function Settings() {
               )}
             >
               <tab.Icon className="h-4 w-4" />
-              {tab.label}
+              {t(tab.key)}
               {active === tab.id && (
                 <motion.span
                   layoutId="settings-active-tab"

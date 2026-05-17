@@ -2,16 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  UserIcon,
+  User as UserIcon,
   ShieldCheck,
   GraduationCap,
   Activity as ActivityIcon,
   Inbox,
+  BookOpen,
+  CheckCircle2,
+  XCircle,
+  Clock,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const INPUT_STYLE = {
   width: '100%',
@@ -70,6 +75,7 @@ const FIELD_LABEL_STYLE = {
  * ──────────────────────────────────────────────────────────── */
 
 function SidebarCard({ user, profile, completedCount, activeSubjects }) {
+  const { t } = useLanguage();
   const initial = profile?.full_name?.charAt(0)?.toUpperCase() ?? '?';
   const isAdmin = profile?.role === 'admin';
 
@@ -119,7 +125,7 @@ function SidebarCard({ user, profile, completedCount, activeSubjects }) {
           wordBreak: 'break-word',
         }}
       >
-        {profile?.full_name ?? 'Student'}
+        {profile?.full_name ?? t('nav.student')}
       </div>
       <div
         style={{
@@ -140,13 +146,21 @@ function SidebarCard({ user, profile, completedCount, activeSubjects }) {
           fontWeight: 700,
           padding: '4px 14px',
           borderRadius: '999px',
-          display: 'inline-block',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
           marginBottom: '16px',
         }}
       >
-        {isAdmin
-          ? '🛡️ Admin'
-          : `📚 Class ${profile?.class_level ?? 9} Student`}
+        {isAdmin ? (
+          <>
+            <ShieldCheck size={12} strokeWidth={2.4} /> {t('profile.adminBadge')}
+          </>
+        ) : (
+          <>
+            <BookOpen size={12} strokeWidth={2.2} /> {t('profile.classBadge', { n: profile?.class_level ?? 9 })}
+          </>
+        )}
       </span>
 
       {memberSince && (
@@ -159,7 +173,7 @@ function SidebarCard({ user, profile, completedCount, activeSubjects }) {
             marginTop: '4px',
           }}
         >
-          Member since {memberSince}
+          {t('profile.memberSince', { date: memberSince })}
         </div>
       )}
 
@@ -174,13 +188,13 @@ function SidebarCard({ user, profile, completedCount, activeSubjects }) {
         >
           {[
             {
-              label: 'Completed',
+              label: t('profile.completed'),
               value: completedCount,
               bg: '#F0EDFF',
               color: '#7B5EA7',
             },
             {
-              label: 'Subjects',
+              label: t('profile.subjects'),
               value: activeSubjects,
               bg: '#E8F8F0',
               color: '#276649',
@@ -214,6 +228,7 @@ function SidebarCard({ user, profile, completedCount, activeSubjects }) {
 function EditProfileTab() {
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const { t } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
@@ -237,21 +252,21 @@ function EditProfileTab() {
 
   return (
     <form onSubmit={handleSave} style={CARD_STYLE}>
-      <h3 style={SECTION_HEADING_STYLE}>Personal Information</h3>
+      <h3 style={SECTION_HEADING_STYLE}>{t('profile.personalInfo')}</h3>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div>
-          <label style={FIELD_LABEL_STYLE}>Full Name</label>
+          <label style={FIELD_LABEL_STYLE}>{t('profile.fullName')}</label>
           <input
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             style={INPUT_STYLE}
-            placeholder="Your full name"
+            placeholder={t('profile.fullNamePlaceholder')}
           />
         </div>
 
         <div>
-          <label style={FIELD_LABEL_STYLE}>Email</label>
+          <label style={FIELD_LABEL_STYLE}>{t('profile.email')}</label>
           <input value={profile?.email ?? ''} readOnly style={READONLY_INPUT_STYLE} />
           <p
             style={{
@@ -260,15 +275,15 @@ function EditProfileTab() {
               marginTop: '6px',
             }}
           >
-            Email is locked to keep your sign-in stable. Contact support to change it.
+            {t('profile.emailNote')}
           </p>
         </div>
 
         {!isAdmin && (
           <div>
-            <label style={FIELD_LABEL_STYLE}>Class Level</label>
+            <label style={FIELD_LABEL_STYLE}>{t('profile.classLevel')}</label>
             <input
-              value={`Class ${profile?.class_level ?? 9}`}
+              value={t('profile.classBadge', { n: profile?.class_level ?? 9 })}
               readOnly
               style={READONLY_INPUT_STYLE}
             />
@@ -279,8 +294,7 @@ function EditProfileTab() {
                 marginTop: '6px',
               }}
             >
-              Use the <strong style={{ color: '#7B5EA7' }}>Grade Request</strong> tab
-              to ask an admin to change your class.
+              {t('profile.classNote', { strong: t('profile.gradeRequestLink') })}
             </p>
           </div>
         )}
@@ -296,7 +310,7 @@ function EditProfileTab() {
           cursor: saving ? 'wait' : 'pointer',
         }}
       >
-        {saving ? 'Saving…' : 'Save Changes'}
+        {saving ? t('profile.saving') : t('profile.saveChanges')}
       </button>
     </form>
   );
@@ -310,6 +324,7 @@ function SecurityTab() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -358,11 +373,11 @@ function SecurityTab() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <form onSubmit={handleChangePassword} style={CARD_STYLE}>
-        <h3 style={SECTION_HEADING_STYLE}>Change Password</h3>
+        <h3 style={SECTION_HEADING_STYLE}>{t('profile.changePassword')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <input
             type="password"
-            placeholder="New password (min 8 chars)"
+            placeholder={t('profile.newPasswordPlaceholder')}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             style={INPUT_STYLE}
@@ -370,7 +385,7 @@ function SecurityTab() {
           />
           <input
             type="password"
-            placeholder="Confirm new password"
+            placeholder={t('profile.confirmPasswordPlaceholder')}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             style={INPUT_STYLE}
@@ -386,7 +401,7 @@ function SecurityTab() {
               cursor: pwSaving ? 'wait' : 'pointer',
             }}
           >
-            {pwSaving ? 'Updating…' : 'Update Password'}
+            {pwSaving ? t('profile.updating') : t('profile.updatePassword')}
           </button>
         </div>
       </form>
@@ -407,11 +422,10 @@ function SecurityTab() {
             fontSize: '16px',
           }}
         >
-          Danger Zone
+          {t('profile.dangerZone')}
         </h3>
         <p style={{ fontSize: '13px', color: '#6B7280', marginBottom: '14px' }}>
-          Deleting your account removes your profile, progress, and subscriptions.
-          This cannot be undone.
+          {t('profile.dangerBody')}
         </p>
         <button
           type="button"
@@ -434,7 +448,7 @@ function SecurityTab() {
             opacity: deleting ? 0.6 : 1,
           }}
         >
-          {deleting ? 'Deleting…' : 'Delete my account'}
+          {deleting ? t('profile.deleting') : t('profile.deleteAccount')}
         </button>
       </div>
     </div>
@@ -448,6 +462,7 @@ function SecurityTab() {
 function GradeRequestTab() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
+  const { t } = useLanguage();
 
   const [existingRequest, setExistingRequest] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -514,7 +529,7 @@ function GradeRequestTab() {
 
   return (
     <div style={CARD_STYLE}>
-      <h3 style={SECTION_HEADING_STYLE}>Request a Grade Change</h3>
+      <h3 style={SECTION_HEADING_STYLE}>{t('profile.requestGradeChange')}</h3>
 
       <p
         style={{
@@ -524,9 +539,10 @@ function GradeRequestTab() {
           lineHeight: 1.5,
         }}
       >
-        Your current class is <strong style={{ color: '#1A1A2E' }}>Class {profile?.class_level ?? 9}</strong>.
-        Grade changes require admin approval. Your current class stays active until the
-        request is approved.
+        {t('profile.currentClass', {
+          strong: t('dashboard.classLevel', { n: profile?.class_level ?? 9 }),
+        })}{' '}
+        {t('profile.gradeIntro')}
       </p>
 
       {!loading && existingRequest && (
@@ -550,28 +566,46 @@ function GradeRequestTab() {
             marginBottom: '16px',
           }}
         >
-          <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
-            {existingRequest.status === 'pending'
-              ? '⏳ Request pending admin review'
-              : existingRequest.status === 'approved'
-              ? '✅ Request approved'
-              : '❌ Request rejected'}
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: '13px',
+              marginBottom: '4px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            {existingRequest.status === 'pending' ? (
+              <>
+                <Clock size={14} /> {t('profile.requestPending')}
+              </>
+            ) : existingRequest.status === 'approved' ? (
+              <>
+                <CheckCircle2 size={14} color="#16A34A" /> {t('profile.requestApproved')}
+              </>
+            ) : (
+              <>
+                <XCircle size={14} color="#DC2626" /> {t('profile.requestRejected')}
+              </>
+            )}
           </div>
           <div style={{ fontSize: '12px', color: '#6B7280' }}>
-            Class {existingRequest.current_grade} → Class {existingRequest.requested_grade}
-            {existingRequest.admin_note && ` · Admin note: ${existingRequest.admin_note}`}
+            {t('dashboard.classLevel', { n: existingRequest.current_grade })} → {t('dashboard.classLevel', { n: existingRequest.requested_grade })}
+            {existingRequest.admin_note &&
+              ` · ${t('profile.adminNote', { note: existingRequest.admin_note })}`}
           </div>
         </div>
       )}
 
       {pending ? (
         <p style={{ fontSize: '12px', color: '#9CA3AF' }}>
-          You can submit a new request once the current one is resolved.
+          {t('profile.canSubmitNew')}
         </p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div>
-            <label style={FIELD_LABEL_STYLE}>Requested Class</label>
+            <label style={FIELD_LABEL_STYLE}>{t('profile.requestedClass')}</label>
             <select
               value={requestedGrade}
               onChange={(e) => setRequestedGrade(Number(e.target.value))}
@@ -581,16 +615,16 @@ function GradeRequestTab() {
                 .filter((g) => g !== profile?.class_level)
                 .map((g) => (
                   <option key={g} value={g}>
-                    Class {g}
+                    {t('dashboard.classLevel', { n: g })}
                   </option>
                 ))}
             </select>
           </div>
 
           <div>
-            <label style={FIELD_LABEL_STYLE}>Reason (optional)</label>
+            <label style={FIELD_LABEL_STYLE}>{t('profile.reasonOptional')}</label>
             <textarea
-              placeholder="Why do you want to change your class?"
+              placeholder={t('profile.reasonPlaceholder')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
@@ -614,7 +648,7 @@ function GradeRequestTab() {
               cursor: submitting ? 'wait' : 'pointer',
             }}
           >
-            {submitting ? 'Submitting…' : 'Submit Request'}
+            {submitting ? t('profile.submitting') : t('profile.submitRequest')}
           </button>
         </div>
       )}
@@ -628,6 +662,7 @@ function GradeRequestTab() {
 
 function ActivityTab() {
   const user = useAuthStore((s) => s.user);
+  const { t } = useLanguage();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -660,14 +695,14 @@ function ActivityTab() {
 
   return (
     <div style={CARD_STYLE}>
-      <h3 style={SECTION_HEADING_STYLE}>Recent Activity</h3>
+      <h3 style={SECTION_HEADING_STYLE}>{t('profile.recentActivity')}</h3>
       {loading ? (
-        <p style={{ color: '#9CA3AF', fontSize: '13px' }}>Loading recent activity…</p>
+        <p style={{ color: '#9CA3AF', fontSize: '13px' }}>{t('profile.loadingActivity')}</p>
       ) : items.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '24px 0' }}>
           <Inbox className="h-8 w-8 mx-auto text-ink-muted/40" />
           <p style={{ color: '#9CA3AF', fontSize: '13px', marginTop: '8px' }}>
-            No completed topics yet. Watch a topic to get started.
+            {t('profile.noCompleted')}
           </p>
         </div>
       ) : (
@@ -709,7 +744,7 @@ function ActivityTab() {
                       fontSize: '13px',
                     }}
                   >
-                    {item.topics?.title ?? 'Topic'}
+                    {item.topics?.title ?? t('profile.topic')}
                   </div>
                   <div
                     style={{
@@ -718,8 +753,8 @@ function ActivityTab() {
                       marginTop: '2px',
                     }}
                   >
-                    {item.topics?.chapters?.subjects?.name ?? 'Subject'} ·{' '}
-                    {item.topics?.chapters?.title ?? 'Chapter'}
+                    {item.topics?.chapters?.subjects?.name ?? t('profile.subjectLabel')} ·{' '}
+                    {item.topics?.chapters?.title ?? t('profile.chapterLabel')}
                   </div>
                   <div
                     style={{
@@ -751,17 +786,18 @@ function ActivityTab() {
 export default function Profile() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
+  const { t } = useLanguage();
   const isAdmin = profile?.role === 'admin';
 
   const tabs = useMemo(
     () =>
       [
-        { id: 'profile',  label: 'Edit Profile',   Icon: UserIcon },
-        { id: 'security', label: 'Security',       Icon: ShieldCheck },
-        !isAdmin && { id: 'grade',    label: 'Grade Request', Icon: GraduationCap },
-        !isAdmin && { id: 'activity', label: 'Activity',      Icon: ActivityIcon },
+        { id: 'profile',  label: t('profile.tab.profile'),   Icon: UserIcon },
+        { id: 'security', label: t('profile.tab.security'),  Icon: ShieldCheck },
+        !isAdmin && { id: 'grade',    label: t('profile.tab.grade'),    Icon: GraduationCap },
+        !isAdmin && { id: 'activity', label: t('profile.tab.activity'), Icon: ActivityIcon },
       ].filter(Boolean),
-    [isAdmin],
+    [isAdmin, t],
   );
 
   const [active, setActive] = useState('profile');

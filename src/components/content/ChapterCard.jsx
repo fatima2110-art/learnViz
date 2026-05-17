@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Film } from 'lucide-react';
 import { getSubjectTheme } from '@/components/content/SubjectCard';
 
 export function ChapterCard({
@@ -53,7 +53,7 @@ export function ChapterCard({
           </p>
           {animationCount > 0 && (
             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 border border-rose-200">
-              🎬 {animationCount} {animationCount === 1 ? 'animation' : 'animations'}
+              <Film className="h-3 w-3" /> {animationCount} {animationCount === 1 ? 'animation' : 'animations'}
             </span>
           )}
         </div>

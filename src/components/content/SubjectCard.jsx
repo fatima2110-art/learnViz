@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { FlaskConical, Atom, Leaf, Triangle, Laptop, BookOpen, Film } from 'lucide-react';
 
 /* Subject-name → semantic key */
 const SUBJECT_KEY = {
@@ -23,7 +24,7 @@ export function getSubjectKey(name) {
 export const SUBJECT_THEME = {
   chem: {
     gradient: 'linear-gradient(135deg, #FF6F00 0%, #FFB300 100%)',
-    emoji: '⚗️',
+    Icon: FlaskConical,
     iconBg: 'bg-orange-100',
     iconText: 'text-orange-700',
     chipBg: 'bg-orange-50',
@@ -35,7 +36,7 @@ export const SUBJECT_THEME = {
   },
   phys: {
     gradient: 'linear-gradient(135deg, #1565C0 0%, #42A5F5 100%)',
-    emoji: '⚛️',
+    Icon: Atom,
     iconBg: 'bg-blue-100',
     iconText: 'text-blue-700',
     chipBg: 'bg-blue-50',
@@ -47,7 +48,7 @@ export const SUBJECT_THEME = {
   },
   bio: {
     gradient: 'linear-gradient(135deg, #2E7D32 0%, #66BB6A 100%)',
-    emoji: '🌿',
+    Icon: Leaf,
     iconBg: 'bg-green-100',
     iconText: 'text-green-700',
     chipBg: 'bg-green-50',
@@ -59,7 +60,7 @@ export const SUBJECT_THEME = {
   },
   math: {
     gradient: 'linear-gradient(135deg, #4527A0 0%, #9575CD 100%)',
-    emoji: '📐',
+    Icon: Triangle,
     iconBg: 'bg-purple-100',
     iconText: 'text-purple-700',
     chipBg: 'bg-purple-50',
@@ -71,7 +72,7 @@ export const SUBJECT_THEME = {
   },
   cs: {
     gradient: 'linear-gradient(135deg, #006064 0%, #26C6DA 100%)',
-    emoji: '💻',
+    Icon: Laptop,
     iconBg: 'bg-cyan-100',
     iconText: 'text-cyan-700',
     chipBg: 'bg-cyan-50',
@@ -83,7 +84,7 @@ export const SUBJECT_THEME = {
   },
   eng: {
     gradient: 'linear-gradient(135deg, #880E4F 0%, #F48FB1 100%)',
-    emoji: '📖',
+    Icon: BookOpen,
     iconBg: 'bg-pink-100',
     iconText: 'text-pink-700',
     chipBg: 'bg-pink-50',
@@ -108,6 +109,7 @@ export function SubjectCard({
   animationCount = 0,
 }) {
   const theme = getSubjectTheme(subject.name);
+  const SubjectIcon = theme.Icon;
   const pct = Math.max(0, Math.min(100, progressPercent));
 
   return (
@@ -129,13 +131,12 @@ export function SubjectCard({
           className="relative h-28 overflow-hidden"
           style={{ background: theme.gradient }}
         >
-          {/* Faded emoji decoration */}
-          <div
+          {/* Faded icon decoration */}
+          <SubjectIcon
             aria-hidden="true"
-            className="pointer-events-none absolute -right-2 -bottom-3 text-[6rem] leading-none opacity-20 select-none"
-          >
-            {theme.emoji}
-          </div>
+            className="pointer-events-none absolute -right-2 -bottom-3 h-24 w-24 text-white opacity-20 select-none"
+            strokeWidth={1.4}
+          />
 
           {/* Chapter count badge */}
           {chapterCount > 0 && (
@@ -144,9 +145,9 @@ export function SubjectCard({
             </span>
           )}
 
-          {/* Subject emoji + name */}
+          {/* Subject icon + name */}
           <div className="absolute bottom-3 left-4 flex items-center gap-2">
-            <span className="text-2xl drop-shadow-sm" aria-hidden="true">{theme.emoji}</span>
+            <SubjectIcon className="h-6 w-6 text-white drop-shadow-sm" aria-hidden="true" strokeWidth={1.8} />
             <span className="font-display text-xl font-bold text-white drop-shadow-sm">
               {subject.name}
             </span>
@@ -169,12 +170,12 @@ export function SubjectCard({
           <div className="mt-auto pt-4 flex flex-wrap items-center gap-2">
             {topicCount > 0 && (
               <span className={`inline-flex items-center gap-1 rounded-full ${theme.chipBg} ${theme.chipText} px-2.5 py-1 text-xs font-semibold border ${theme.chipBorder}`}>
-                📚 {topicCount} {topicCount === 1 ? 'topic' : 'topics'}
+                <BookOpen className="h-3 w-3" /> {topicCount} {topicCount === 1 ? 'topic' : 'topics'}
               </span>
             )}
             {animationCount > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700">
-                🎬 {animationCount} {animationCount === 1 ? 'animation' : 'animations'}
+                <Film className="h-3 w-3" /> {animationCount} {animationCount === 1 ? 'animation' : 'animations'}
               </span>
             )}
             <span

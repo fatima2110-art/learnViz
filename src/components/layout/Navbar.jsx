@@ -7,12 +7,14 @@ import { toast } from '@/store/toastStore';
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { LanguageToggle } from '@/i18n/LanguageToggle';
 
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/subjects', label: 'Subjects' },
-  { to: '/pricing', label: 'Pricing' },
-  { to: '/about', label: 'About' },
+  { to: '/', key: 'nav.home' },
+  { to: '/subjects', key: 'nav.subjects' },
+  { to: '/pricing', key: 'nav.pricing' },
+  { to: '/about', key: 'nav.about' },
 ];
 
 function getInitials(fullName) {
@@ -25,6 +27,7 @@ function getInitials(fullName) {
 function DesktopNavLinks({ onActiveLayoutId = 'navbar-active' }) {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   function handleSubjectsClick(e) {
     e.preventDefault();
@@ -49,7 +52,7 @@ function DesktopNavLinks({ onActiveLayoutId = 'navbar-active' }) {
         >
           {({ isActive }) => (
             <>
-              <span className="relative z-10">{link.label}</span>
+              <span className="relative z-10">{t(link.key)}</span>
               {isActive && (
                 <motion.span
                   layoutId={onActiveLayoutId}
@@ -69,6 +72,7 @@ function AvatarDropdown() {
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const menuRef = useRef(null);
@@ -155,7 +159,7 @@ function AvatarDropdown() {
           >
             <div className="px-4 py-3 border-b border-border">
               <p className="text-sm font-medium text-ink truncate">
-                {profile?.full_name ?? 'Student'}
+                {profile?.full_name ?? t('nav.student')}
               </p>
               <p className="text-xs text-ink-muted truncate">{profile?.email}</p>
             </div>
@@ -166,7 +170,7 @@ function AvatarDropdown() {
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
-                <LayoutDashboard className="h-4 w-4 text-ink-muted" /> Dashboard
+                <LayoutDashboard className="h-4 w-4 text-ink-muted" /> {t('nav.dashboard')}
               </Link>
               <Link
                 to="/profile"
@@ -174,7 +178,7 @@ function AvatarDropdown() {
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
-                <User className="h-4 w-4 text-ink-muted" /> Profile
+                <User className="h-4 w-4 text-ink-muted" /> {t('nav.profile')}
               </Link>
             </div>
             <div className="border-t border-border py-1.5">
@@ -184,7 +188,7 @@ function AvatarDropdown() {
                 onClick={handleSignOut}
                 className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 focus-visible:bg-canvas"
               >
-                <LogOut className="h-4 w-4 text-ink-muted" /> Sign out
+                <LogOut className="h-4 w-4 text-ink-muted" /> {t('nav.signOut')}
               </button>
             </div>
           </motion.div>
@@ -199,6 +203,7 @@ function MobileDrawer({ open, onClose }) {
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!open) return;
@@ -242,7 +247,7 @@ function MobileDrawer({ open, onClose }) {
             key="drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Main menu"
+            aria-label={t('nav.mainMenu')}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -254,7 +259,7 @@ function MobileDrawer({ open, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close menu"
+                aria-label={t('nav.closeMenu')}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="h-5 w-5" />
@@ -262,6 +267,9 @@ function MobileDrawer({ open, onClose }) {
             </div>
 
             <nav className="flex-1 overflow-y-auto px-3 py-4">
+              <div className="mb-4 flex justify-center">
+                <LanguageToggle tone="light" />
+              </div>
               <ul className="space-y-1">
                 {NAV_LINKS.map((link) => (
                   <li key={link.to}>
@@ -284,7 +292,7 @@ function MobileDrawer({ open, onClose }) {
                         )
                       }
                     >
-                      {link.label}
+                      {t(link.key)}
                     </NavLink>
                   </li>
                 ))}
@@ -300,7 +308,7 @@ function MobileDrawer({ open, onClose }) {
                         onClick={onClose}
                         className="flex items-center gap-2.5 px-3 py-2.5 text-base font-medium text-ink rounded-lg hover:bg-canvas"
                       >
-                        <LayoutDashboard className="h-4 w-4 text-ink-muted" /> Dashboard
+                        <LayoutDashboard className="h-4 w-4 text-ink-muted" /> {t('nav.dashboard')}
                       </NavLink>
                     </li>
                     <li>
@@ -309,7 +317,7 @@ function MobileDrawer({ open, onClose }) {
                         onClick={onClose}
                         className="flex items-center gap-2.5 px-3 py-2.5 text-base font-medium text-ink rounded-lg hover:bg-canvas"
                       >
-                        <User className="h-4 w-4 text-ink-muted" /> Profile
+                        <User className="h-4 w-4 text-ink-muted" /> {t('nav.profile')}
                       </NavLink>
                     </li>
                   </ul>
@@ -328,14 +336,14 @@ function MobileDrawer({ open, onClose }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink truncate">
-                      {profile?.full_name ?? 'Student'}
+                      {profile?.full_name ?? t('nav.student')}
                     </p>
                     <button
                       type="button"
                       onClick={handleSignOut}
                       className="text-xs text-ink-muted hover:text-ink inline-flex items-center gap-1"
                     >
-                      <LogOut className="h-3 w-3" /> Sign out
+                      <LogOut className="h-3 w-3" /> {t('nav.signOut')}
                     </button>
                   </div>
                 </div>
@@ -343,12 +351,12 @@ function MobileDrawer({ open, onClose }) {
                 <div className="flex flex-col gap-2">
                   <Link to="/login" onClick={onClose}>
                     <Button variant="ghost" size="sm" className="w-full">
-                      Sign in
+                      {t('nav.signIn')}
                     </Button>
                   </Link>
                   <Link to="/register" onClick={onClose}>
                     <Button variant="primary" size="sm" className="w-full">
-                      Get started
+                      {t('nav.getStarted')}
                     </Button>
                   </Link>
                 </div>
@@ -367,6 +375,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
+  const { t } = useLanguage();
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     setScrolled(latest > 24);
@@ -411,15 +420,16 @@ export function Navbar() {
           {/* Right — Auth controls */}
           <div className="flex items-center gap-2">
             <div className="hidden lg:flex items-center gap-2">
+              <LanguageToggle tone="light" />
               {user ? (
                 <AvatarDropdown />
               ) : (
                 <>
                   <Link to="/login">
-                    <Button variant="ghost" size="sm">Sign in</Button>
+                    <Button variant="ghost" size="sm">{t('nav.signIn')}</Button>
                   </Link>
                   <Link to="/register">
-                    <Button variant="primary" size="sm">Get started</Button>
+                    <Button variant="primary" size="sm">{t('nav.getStarted')}</Button>
                   </Link>
                 </>
               )}
@@ -429,7 +439,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('nav.openMenu')}
               aria-expanded={drawerOpen}
               className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             >

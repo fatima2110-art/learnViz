@@ -4,7 +4,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
 import Papa from 'papaparse';
-import { Download } from 'lucide-react';
+import { Download, CheckCircle2, Calendar, BarChart3, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { toast } from '@/store/toastStore';
@@ -13,6 +13,7 @@ import {
   getUsersCreatedSince, getProgressSince, getAllUsers,
   getStudentsWithProgress, getTotalTopicCount,
 } from '@/lib/queries/admin';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 const CHART_STYLE = { fontSize: 11, fontFamily: 'Inter, sans-serif' };
 const TOOLTIP_STYLE = {
@@ -128,6 +129,7 @@ function FunnelBar({ label, value, max, color }) {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 export default function AnalyticsPanel() {
+  const { t } = useLanguage();
   const [range, setRange] = useState(30);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
@@ -204,8 +206,8 @@ export default function AnalyticsPanel() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Analytics</h1>
-          <p className="mt-0.5 text-sm text-ink-muted">Platform engagement overview</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{t('admin.analytics')}</h1>
+          <p className="mt-0.5 text-sm text-ink-muted">{t('admin.engagement')}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex gap-1">
@@ -221,14 +223,14 @@ export default function AnalyticsPanel() {
             ))}
           </div>
           <Button variant="secondary" size="sm" onClick={exportCSV}>
-            <Download className="h-4 w-4" /> Export CSV
+            <Download className="h-4 w-4" /> {t('admin.exportCSV')}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* DAU */}
-        <SectionCard title={`Daily Active Users — last ${range} days`} loading={loading}>
+        <SectionCard title={t('admin.dau', { n: range })} loading={loading}>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={dauData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#EBE8E2" vertical={false} />
@@ -241,7 +243,7 @@ export default function AnalyticsPanel() {
         </SectionCard>
 
         {/* User growth */}
-        <SectionCard title={`New Signups — last ${range} days`} loading={loading}>
+        <SectionCard title={t('admin.newSignups', { n: range })} loading={loading}>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={growthData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#EBE8E2" vertical={false} />
@@ -254,9 +256,9 @@ export default function AnalyticsPanel() {
         </SectionCard>
 
         {/* Completions by type */}
-        <SectionCard title="Animation Completions by Type" loading={loading}>
+        <SectionCard title={t('admin.completionsByType')} loading={loading}>
           {progress.length === 0 ? (
-            <p className="text-sm text-ink-muted text-center py-16">No completion data for this period.</p>
+            <p className="text-sm text-ink-muted text-center py-16">{t('admin.noCompletionData')}</p>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={completionsData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -274,15 +276,15 @@ export default function AnalyticsPanel() {
         </SectionCard>
 
         {/* Conversion funnel */}
-        <SectionCard title="Engagement Funnel" loading={loading}>
+        <SectionCard title={t('admin.engagementFunnel')} loading={loading}>
           <div className="space-y-3">
-            <FunnelBar label="Total Registered Users" value={allUsers} max={allUsers} color="#A78BFA" />
-            <FunnelBar label="Active Learners (this period)" value={completedUsers} max={allUsers} color="#10B981" />
-            <FunnelBar label="Completed ≥1 Topic" value={completedUsers} max={allUsers} color="#8B5CF6" />
-            <FunnelBar label="New Signups (this period)" value={users.length} max={allUsers} color="#E8956E" />
+            <FunnelBar label={t('admin.funnel.totalReg')} value={allUsers} max={allUsers} color="#A78BFA" />
+            <FunnelBar label={t('admin.funnel.active')} value={completedUsers} max={allUsers} color="#10B981" />
+            <FunnelBar label={t('admin.funnel.completed')} value={completedUsers} max={allUsers} color="#8B5CF6" />
+            <FunnelBar label={t('admin.funnel.newSignups')} value={users.length} max={allUsers} color="#E8956E" />
           </div>
           <p className="mt-4 text-[11px] text-ink-muted">
-            Active = at least one topic watched in the selected date range.
+            {t('admin.funnelFootnote')}
           </p>
         </SectionCard>
       </div>
@@ -321,6 +323,7 @@ function computeStudentStats(student, totalTopics) {
 }
 
 function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
+  const { t } = useLanguage();
   return (
     <div
       style={{
@@ -333,10 +336,12 @@ function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
     >
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#2D2B55', letterSpacing: '-0.01em' }}>
-          Student Analytics
+          {t('admin.studentAnalytics')}
         </h2>
         <span style={{ fontSize: '12px', color: '#8B89A8' }}>
-          {loading ? 'Loading…' : `${students.length} students · ${totalTopics} topics total`}
+          {loading
+            ? t('common.loading')
+            : `${t('admin.studentsCount', { n: students.length })} · ${totalTopics} ${t('admin.totalTopics')}`}
         </span>
       </div>
 
@@ -346,7 +351,7 @@ function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
         </div>
       ) : students.length === 0 ? (
         <p style={{ color: '#9CA3AF', fontSize: '13px', textAlign: 'center', padding: '24px 0' }}>
-          No students registered yet.
+          {t('admin.noStudents')}
         </p>
       ) : (
         <div
@@ -451,9 +456,12 @@ function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
                       fontWeight: 600,
                       padding: '3px 8px',
                       borderRadius: '999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
                     }}
                   >
-                    ✅ {completed} topics
+                    <CheckCircle2 size={11} /> {completed} {t('progress.topicsCompleted').toLowerCase()}
                   </span>
                   <span
                     style={{
@@ -463,9 +471,12 @@ function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
                       fontWeight: 600,
                       padding: '3px 8px',
                       borderRadius: '999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
                     }}
                   >
-                    📅 {lastActive ? new Date(lastActive).toLocaleDateString() : 'Never'}
+                    <Calendar size={11} /> {lastActive ? new Date(lastActive).toLocaleDateString() : t('admin.never')}
                   </span>
                 </div>
               </div>
@@ -478,6 +489,7 @@ function StudentAnalyticsSection({ students, totalTopics, loading, onSelect }) {
 }
 
 function StudentDetailModal({ student, totalTopics, onClose }) {
+  const { t } = useLanguage();
   const { completed, completionPct, watched } = computeStudentStats(student, totalTopics);
 
   const subjectBreakdown = useMemo(() => {
@@ -493,10 +505,10 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
   }, [watched]);
 
   const summaryCards = [
-    { label: 'Completed', value: completed, bg: '#F0EDFF', color: '#7B5EA7' },
-    { label: 'Total Topics', value: totalTopics, bg: '#E8F8F0', color: '#276649' },
-    { label: 'Completion', value: `${completionPct}%`, bg: '#FFF5F0', color: '#A04030' },
-    { label: 'Joined', value: new Date(student.created_at).toLocaleDateString(), bg: '#F0F8FF', color: '#2A5A8A' },
+    { label: t('admin.completed'),    value: completed, bg: '#F0EDFF', color: '#7B5EA7' },
+    { label: t('admin.totalTopics'),  value: totalTopics, bg: '#E8F8F0', color: '#276649' },
+    { label: t('admin.completion'),   value: `${completionPct}%`, bg: '#FFF5F0', color: '#A04030' },
+    { label: t('admin.col.joined'),   value: new Date(student.created_at).toLocaleDateString(), bg: '#F0F8FF', color: '#2A5A8A' },
   ];
 
   const sortedWatched = [...watched].sort(
@@ -588,9 +600,12 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
               fontSize: '16px',
               color: '#6B7280',
               flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            ✕
+            <X size={14} />
           </button>
         </div>
 
@@ -619,12 +634,22 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
         </div>
 
         <div style={{ marginBottom: '20px' }}>
-          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
-            ✅ Completed Topics ({completed})
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: '14px',
+              color: '#2D2B55',
+              marginBottom: '10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <CheckCircle2 size={14} color="#16A34A" /> {t('admin.completedTopics')} ({completed})
           </div>
           {sortedWatched.length === 0 ? (
             <p style={{ color: '#9CA3AF', fontSize: '12px', padding: '12px 0' }}>
-              No topics completed yet.
+              {t('admin.noTopicsCompleted')}
             </p>
           ) : (
             <div
@@ -699,12 +724,22 @@ function StudentDetailModal({ student, totalTopics, onClose }) {
         </div>
 
         <div>
-          <div style={{ fontWeight: 700, fontSize: '14px', color: '#2D2B55', marginBottom: '10px' }}>
-            📊 Activity by Subject
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: '14px',
+              color: '#2D2B55',
+              marginBottom: '10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <BarChart3 size={14} /> {t('admin.activityBySubject')}
           </div>
           {subjectBreakdown.length === 0 ? (
             <p style={{ color: '#9CA3AF', fontSize: '12px', padding: '4px 0' }}>
-              No activity yet.
+              {t('admin.noActivityYet')}
             </p>
           ) : (
             subjectBreakdown.map(({ name, count, pct }) => (
