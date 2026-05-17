@@ -16,6 +16,7 @@ import Pricing from '@/pages/Pricing';
 import About from '@/pages/About';
 import Dashboard from '@/pages/Dashboard';
 import Progress from '@/pages/Progress';
+import Profile from '@/pages/Profile';
 import Settings from '@/pages/Settings';
 import SubjectView from '@/pages/SubjectView';
 import ChapterView from '@/pages/ChapterView';
@@ -29,6 +30,7 @@ import TopicEditor from '@/pages/admin/content/TopicEditor';
 import UserManager from '@/pages/admin/UserManager';
 import SubscriptionManager from '@/pages/admin/SubscriptionManager';
 import AnalyticsPanel from '@/pages/admin/AnalyticsPanel';
+import GradeRequests from '@/pages/admin/GradeRequests';
 
 // ── Offline banner ────────────────────────────────────────────────────────────
 
@@ -98,6 +100,7 @@ export default function App() {
             >
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/progress" element={<Progress />} />
+              <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/subject/:id" element={<SubjectView />} />
               <Route path="/chapter/:id" element={<ChapterView />} />
@@ -119,6 +122,7 @@ export default function App() {
               <Route path="/admin/users" element={<UserManager />} />
               <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
               <Route path="/admin/analytics" element={<AnalyticsPanel />} />
+              <Route path="/admin/grade-requests" element={<GradeRequests />} />
             </Route>
 
             {/* 404 */}

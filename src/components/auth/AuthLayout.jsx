@@ -26,7 +26,7 @@ export function AuthLayout({ children }) {
     <div className="min-h-screen flex bg-canvas">
       {/* Form column */}
       <div className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
-        <Logo />
+        <Logo variant="full" size="lg" className="mb-8 mx-auto" />
         <main className="flex flex-1 items-center">
           <motion.div
             variants={containerVariants}

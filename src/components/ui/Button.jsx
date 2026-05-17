@@ -16,6 +16,8 @@ const buttonVariants = cva(
           'bg-transparent text-ink hover:bg-ink/5',
         warm:
           'bg-accent-warm text-white shadow-soft hover:bg-accent-warm/90',
+        glass:
+          'bg-white/[0.04] text-white border border-white/15 backdrop-blur-md hover:bg-white/[0.08] hover:border-white/25',
       },
       size: {
         sm: 'h-9 px-4 text-sm',

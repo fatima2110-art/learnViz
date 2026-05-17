@@ -96,8 +96,8 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
-            <div style={{ color: '#F1F5F9', fontWeight: 700 }}>
-              <Logo />
+            <div>
+              <Logo variant="full" size="sm" />
             </div>
             <p style={{ marginTop: '16px', fontSize: '14px', color: '#64748B', maxWidth: '20rem' }}>
               Visual learning, made for Pakistan

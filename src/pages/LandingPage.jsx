@@ -2,1032 +2,733 @@ import { lazy, Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import {
-  Sparkles,
   PlayCircle,
-  Check,
-  Languages,
-  Smartphone,
-  Wallet,
-  BookOpen,
-  TrendingUp,
-  UserCheck,
-  Play,
-  Trophy,
-  Calculator,
-  Sprout,
   FlaskConical,
-  Atom,
+  Atom as AtomIcon,
+  Sprout,
+  Calculator,
   ArrowRight,
+  Film,
+  TrendingUp,
+  BookOpen,
   Shield,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const HeroScene = lazy(() => import('@/components/landing/HeroScene'));
 
 /* ────────────────────────────────────────────────────────────
- * Animation primitives
+ * Motion presets
  * ──────────────────────────────────────────────────────────── */
 
-const sectionVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.22, 1, 0.36, 1],
-      staggerChildren: 0.07,
-      delayChildren: 0.04,
-    },
-  },
+const containerVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.12 } },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+  hidden: { opacity: 0, y: 18 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
 };
 
-function Section({ children, className = '', id }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-100px' });
-  return (
-    <motion.section
-      id={id}
-      ref={ref}
-      variants={sectionVariants}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      className={className}
-    >
-      {children}
-    </motion.section>
-  );
-}
+/* ────────────────────────────────────────────────────────────
+ * Hero — atom centerpiece + 4 floating subject orbs
+ * ──────────────────────────────────────────────────────────── */
 
-function SectionHeader({ eyebrow, title, subtitle, align = 'center' }) {
+const HERO_ORBS = [
+  {
+    key: 'chemistry',
+    Icon: FlaskConical,
+    name: 'Chemistry',
+    size: 76,
+    iconSize: 30,
+    position: 'left-[4%] bottom-[42%]',
+    delay: 0,
+    bg: '#EDE4FF',
+    border: '#C4AFFF',
+    accent: '#5B3FA0',
+    opacity: 1,
+  },
+  {
+    key: 'physics',
+    Icon: AtomIcon,
+    name: 'Physics',
+    size: 76,
+    iconSize: 30,
+    position: 'right-[4%] bottom-[42%]',
+    delay: 1.5,
+    bg: '#FFE4D8',
+    border: '#FFBB99',
+    accent: '#A04030',
+    opacity: 1,
+  },
+  {
+    key: 'biology',
+    Icon: Sprout,
+    name: 'Biology',
+    size: 58,
+    iconSize: 24,
+    position: 'left-[18%] bottom-[20%]',
+    delay: 0.5,
+    bg: '#D4FFEC',
+    border: '#88DDAF',
+    accent: '#276649',
+    opacity: 0.85,
+  },
+  {
+    key: 'maths',
+    Icon: Calculator,
+    name: 'Maths',
+    size: 58,
+    iconSize: 24,
+    position: 'right-[18%] bottom-[20%]',
+    delay: 2,
+    bg: '#D4E8FF',
+    border: '#99CAFF',
+    accent: '#2A5A8A',
+    opacity: 0.85,
+  },
+];
+
+function HeroOrb({ Icon, name, size, iconSize, position, delay, bg, border, accent, opacity }) {
   return (
     <motion.div
-      variants={itemVariants}
-      className={align === 'center' ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'}
+      className={`absolute ${position} flex flex-col items-center gap-2 z-[3] cursor-default select-none`}
+      style={{ opacity }}
+      animate={{ y: [0, -12, 0] }}
+      transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay }}
+      whileHover={{ scale: 1.08, transition: { duration: 0.2 } }}
     >
-      <p className="text-xs uppercase tracking-[0.18em] text-accent font-medium">
-        {eyebrow}
-      </p>
-      <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-        {title}
-      </h2>
-      {subtitle && <p className="mt-4 text-lg text-ink-muted">{subtitle}</p>}
+      <div
+        className="flex items-center justify-center rounded-full transition-shadow hover:shadow-[0_14px_36px_rgba(123,94,167,0.28)]"
+        style={{
+          width: size,
+          height: size,
+          background: bg,
+          border: `2px solid ${border}`,
+          boxShadow: `0 10px 30px ${accent}33`,
+        }}
+      >
+        <Icon style={{ color: accent, width: iconSize, height: iconSize }} strokeWidth={1.7} />
+      </div>
+      <span
+        className="text-[11px] font-bold tracking-[0.07em] uppercase"
+        style={{ color: accent }}
+      >
+        {name}
+      </span>
     </motion.div>
   );
 }
 
-/* ────────────────────────────────────────────────────────────
- * A — Hero
- * ──────────────────────────────────────────────────────────── */
-
-function HeroHeadline() {
-  const words = ['Visualize.', 'Understand.', 'Master.'];
-  return (
-    <h1 className="font-display font-bold tracking-tight text-ink text-4xl md:text-5xl lg:text-7xl leading-[1.05]">
-      {words.map((word, i) => (
-        <motion.span
-          key={word}
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.6,
-            ease: [0.22, 1, 0.36, 1],
-            delay: 0.1 + i * 0.04,
-          }}
-          className="inline-block mr-2 lg:mr-4"
-        >
-          {i === 2 ? <span className="text-accent">{word}</span> : word}
-        </motion.span>
-      ))}
-    </h1>
-  );
-}
-
 function Hero() {
-  const isLg = useMediaQuery('(min-width: 768px)');
-
-  function handleWatchDemo() {
-    document.getElementById('demo-section')?.scrollIntoView({ behavior: 'smooth' });
+  function handleHowItWorks(e) {
+    e.preventDefault();
+    document.getElementById('what-you-learn')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   return (
-    <section className="relative min-h-[90vh] flex items-center">
-      <div className="mx-auto max-w-7xl w-full px-6 py-20 lg:py-0">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left — copy */}
-          <div>
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent-warm/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-accent-warm"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Punjab Textbook Board · Class 9–12
-            </motion.div>
-
-            <div className="mt-6">
-              <HeroHeadline />
-            </div>
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-6 max-w-xl text-base lg:text-xl text-ink-muted"
-            >
-              Pakistan's first JSON-driven visual learning platform built for the PTB
-              curriculum. Learn through animation, not memorization.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-10 flex flex-col sm:flex-row sm:items-center gap-3"
-            >
-              <Link to="/register">
-                <Button variant="primary" size="lg" className="w-full sm:w-auto">
-                  Start Free <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Button
-                variant="ghost"
-                size="lg"
-                onClick={handleWatchDemo}
-                className="w-full sm:w-auto"
-              >
-                <PlayCircle className="h-5 w-5" /> Watch Demo
-              </Button>
-              <Link
-                to="/login"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'transparent',
-                  color: '#6B7280',
-                  border: '1.5px solid #E5E7EB',
-                  padding: '10px 20px',
-                  borderRadius: '10px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#7B5EA7';
-                  e.currentTarget.style.borderColor = '#DDD0FF';
-                  e.currentTarget.style.background = '#F0EDFF';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = '#6B7280';
-                  e.currentTarget.style.borderColor = '#E5E7EB';
-                  e.currentTarget.style.background = 'transparent';
-                }}
-              >
-                <Shield size={14} /> Login as Admin
-              </Link>
-            </motion.div>
-          </div>
-
-          {/* Right — 3D scene or SVG fallback */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="relative"
-          >
-            {isLg ? (
-              <ErrorBoundary fallback={<HeroSceneFallback />}>
-                <Suspense fallback={<HeroSceneFallback />}>
-                  <HeroScene />
-                </Suspense>
-              </ErrorBoundary>
-            ) : (
-              <HeroSceneFallback />
-            )}
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function DemoSection() {
-  const steps = [
-    { step: '1', icon: '📚', title: 'Pick a topic', desc: 'Choose any chapter from Chemistry or Physics Class 9 curriculum.' },
-    { step: '2', icon: '🎬', title: 'Play the animation', desc: 'Watch interactive SVG animations — atoms, electrons, forces, graphs.' },
-    { step: '3', icon: '⭐', title: 'Review key points', desc: 'Quick-recall cards appear after each animation to test yourself.' },
-  ];
-  return (
     <section
-      id="demo-section"
+      className="relative overflow-hidden flex flex-col items-center pt-[52px] px-6 pb-16"
       style={{
-        padding: '60px 20px',
-        background: '#F5F0FF',
-        borderRadius: '24px',
-        margin: '40px 0',
-        textAlign: 'center',
+        minHeight: '640px',
+        background: 'linear-gradient(160deg, #EDE6FF 0%, #E6EEFF 50%, #DFFAF2 100%)',
       }}
     >
+      {/* Background blobs */}
+      <motion.div
+        aria-hidden="true"
+        className="absolute top-[-100px] right-[-80px] w-[420px] h-[420px] rounded-full pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle, rgba(167,139,250,0.22) 0%, transparent 70%)',
+        }}
+        animate={{ scale: [1, 1.08, 1] }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        aria-hidden="true"
+        className="absolute bottom-[-60px] left-[-80px] w-[360px] h-[360px] rounded-full pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle, rgba(110,231,183,0.18) 0%, transparent 70%)',
+        }}
+        animate={{ scale: [1, 1.08, 1] }}
+        transition={{
+          duration: 10,
+          repeat: Infinity,
+          ease: 'easeInOut',
+          repeatType: 'reverse',
+        }}
+      />
       <div
+        aria-hidden="true"
+        className="absolute top-[30%] left-[20%] w-[200px] h-[200px] rounded-full pointer-events-none"
         style={{
-          display: 'inline-block',
-          background: '#F0EDFF',
-          color: '#7B5EA7',
-          fontSize: '12px',
-          fontWeight: 700,
-          padding: '6px 16px',
-          borderRadius: '999px',
-          marginBottom: '16px',
-          textTransform: 'uppercase',
-          letterSpacing: '0.07em',
+          background: 'radial-gradient(circle, rgba(253,230,138,0.12) 0%, transparent 70%)',
         }}
-      >
-        How it works
-      </div>
-      <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#2D2B55', marginBottom: '12px' }}>
-        See it in action
-      </h2>
-      <p
-        style={{
-          fontSize: '15px',
-          color: '#6B7280',
-          maxWidth: '500px',
-          margin: '0 auto 36px',
-          lineHeight: 1.7,
-        }}
-      >
-        Open any topic, play the animation, adjust the slider — and watch chemistry and physics come alive.
-      </p>
+      />
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          maxWidth: '760px',
-          margin: '0 auto 36px',
-        }}
+      {/* Center content — staggered */}
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="relative z-[5] text-center max-w-[580px] mx-auto"
       >
-        {steps.map((s) => (
-          <div
-            key={s.step}
-            style={{
-              background: 'white',
-              border: '1.5px solid #DDD0FF',
-              borderRadius: '16px',
-              padding: '20px 16px',
-              textAlign: 'center',
+        {/* Badge pill */}
+        <motion.div
+          variants={itemVariants}
+          className="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur-sm border border-brand-400/30 rounded-full px-3.5 py-1.5"
+        >
+          <motion.span
+            className="block w-1.5 h-1.5 rounded-full bg-brand-600"
+            animate={{ opacity: [1, 0.5, 1], scale: [1, 1.4, 1] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <span className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-700">
+            Punjab Textbook Board · Class 9–12
+          </span>
+        </motion.div>
+
+        {/* H1 */}
+        <motion.h1
+          variants={itemVariants}
+          className="font-sora font-black text-brand-900 leading-[1.05] tracking-[-0.05em] mt-4 mb-4"
+          style={{ fontSize: 'clamp(34px, 7vw, 50px)' }}
+        >
+          <span className="block">See Science.</span>
+          <span className="block bg-gradient-to-br from-brand-600 via-brand-400 to-brand-300 bg-clip-text text-transparent">
+            Understand it.
+          </span>
+        </motion.h1>
+
+        {/* Subtitle */}
+        <motion.p
+          variants={itemVariants}
+          className="text-sm text-gray-500 leading-[1.75] max-w-[460px] mx-auto mb-7"
+        >
+          Pakistan's first visual learning platform — every chemistry, physics,
+          biology, and math concept rendered as an interactive animation
+          aligned with the PTB curriculum. Don't just read it. See it.
+          Understand it.
+        </motion.p>
+
+        {/* Buttons */}
+        <motion.div variants={itemVariants} className="flex gap-3 justify-center flex-wrap">
+          <Link
+            to="/register"
+            className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
+            style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.boxShadow = '0 8px 28px rgba(123,94,167,0.45)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.boxShadow = '0 6px 20px rgba(123,94,167,0.35)';
             }}
           >
-            <div style={{ fontSize: '32px', marginBottom: '10px' }}>{s.icon}</div>
-            <div style={{ fontWeight: 800, color: '#7B5EA7', fontSize: '12px', marginBottom: '6px' }}>
-              STEP {s.step}
-            </div>
-            <div style={{ fontWeight: 700, color: '#1A1A2E', fontSize: '14px', marginBottom: '6px' }}>
-              {s.title}
-            </div>
-            <div style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.6 }}>{s.desc}</div>
-          </div>
+            Start for free <ArrowRight className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleHowItWorks}
+            className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60"
+          >
+            <PlayCircle className="w-4 h-4" /> How it works
+          </button>
+          <Link
+            to="/login?role=admin"
+            className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm border-[1.5px] border-brand-300/50 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white/85 hover:border-brand-400/70 hover:-translate-y-0.5 no-underline"
+          >
+            <Shield className="w-4 h-4" /> Admin login
+          </Link>
+        </motion.div>
+      </motion.div>
+
+      {/* Hero scene — atom + floating orbs */}
+      <div className="relative w-full mt-7 flex items-end justify-center" style={{ height: 320, marginBottom: 0 }}>
+        {HERO_ORBS.map((orb) => (
+          <HeroOrb key={orb.key} {...orb} />
         ))}
+        <div className="relative w-[300px] h-[300px] z-[2]">
+          <ErrorBoundary fallback={<HeroSceneFallback />}>
+            <Suspense fallback={<HeroSceneFallback />}>
+              <HeroScene />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
       </div>
 
-      <Link
-        to="/register"
-        style={{
-          display: 'inline-block',
-          background: '#7B5EA7',
-          color: 'white',
-          padding: '12px 28px',
-          borderRadius: '12px',
-          fontSize: '14px',
-          fontWeight: 700,
-          textDecoration: 'none',
-        }}
-      >
-        Start for free →
-      </Link>
+      {/* Scroll cue */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-[10] flex flex-col items-center gap-1">
+        <motion.div
+          className="w-px h-8 origin-top"
+          style={{
+            background: 'linear-gradient(to bottom, transparent 0%, #C4AFFF 100%)',
+          }}
+          animate={{ scaleY: [0, 1, 0] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <span className="text-[9px] tracking-[0.12em] uppercase text-brand-300 font-bold">
+          Scroll
+        </span>
+      </div>
     </section>
   );
 }
 
 /* ────────────────────────────────────────────────────────────
- * B — Social proof
+ * Stats band — overlaps the hero atom
  * ──────────────────────────────────────────────────────────── */
 
-const TRUST_BADGES = [
-  { label: 'Punjab Board Aligned', Icon: Check },
-  { label: 'Bilingual Content', Icon: Languages },
-  { label: 'Mobile First', Icon: Smartphone },
-  { label: 'Affordable Pricing', Icon: Wallet },
+const STATS = [
+  { num: '150+', label: 'Animated topics',     color: 'text-brand-600' },
+  { num: '13',   label: 'Chemistry chapters',  color: 'text-subject-phys-accent' },
+  { num: '9',    label: 'Physics chapters',    color: 'text-subject-bio-accent' },
+  { num: '100%', label: 'PTB aligned',         color: 'text-subject-math-accent' },
 ];
 
-function SocialProof() {
+function StatsBand() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
-    <Section className="py-12">
-      <div className="mx-auto max-w-7xl px-6">
-        <motion.p
-          variants={itemVariants}
-          className="text-center text-sm text-ink-muted"
-        >
-          Trusted by students across Pakistan
-        </motion.p>
-        <motion.ul
-          variants={itemVariants}
-          className="mt-5 flex flex-wrap items-center justify-center gap-3"
-        >
-          {TRUST_BADGES.map(({ label, Icon }) => (
-            <li
-              key={label}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-canvas px-4 py-2 text-sm text-ink-muted"
+    <section ref={ref} className="bg-white px-6 py-10 relative z-[3]">
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="max-w-[720px] mx-auto mt-4 grid grid-cols-2 sm:grid-cols-4 rounded-[20px] overflow-hidden border border-brand-200/40"
+        style={{
+          background: 'linear-gradient(135deg, #F5F0FF 0%, #EEF2FF 100%)',
+          boxShadow: '0 8px 32px rgba(123,94,167,0.1)',
+        }}
+      >
+        {STATS.map((s, i) => (
+          <motion.div
+            key={s.label}
+            variants={itemVariants}
+            className="py-6 px-4 text-center relative"
+            style={{
+              borderRight: i < STATS.length - 1 ? '1px solid rgba(196,175,255,0.35)' : 'none',
+            }}
+          >
+            <div
+              className={`font-sora text-3xl font-black tracking-[-0.04em] mb-1 ${s.color}`}
             >
-              <Icon className="h-4 w-4 text-accent" />
-              {label}
-            </li>
-          ))}
-        </motion.ul>
-      </div>
-    </Section>
+              {s.num}
+            </div>
+            <div className="text-[11px] text-gray-400 font-medium">{s.label}</div>
+          </motion.div>
+        ))}
+      </motion.div>
+    </section>
   );
 }
 
 /* ────────────────────────────────────────────────────────────
- * C — Features
+ * Subjects grid
+ * ──────────────────────────────────────────────────────────── */
+
+const SUBJECTS = [
+  {
+    key: 'chem',
+    Icon: FlaskConical,
+    name: 'Chemistry',
+    meta: '82 topics · 13 chapters',
+    status: 'Active',
+    topics: ['Atomic Structure', 'Chemical Bonding', 'Acids & Bases', 'Electrochemistry'],
+    to: '/subject/chemistry',
+    bg: '#EDE4FF',
+    border: '#C4AFFF',
+    accent: '#5B3FA0',
+    text: '#3D1F8A',
+    progressEnd: '#A78BFA',
+  },
+  {
+    key: 'phys',
+    Icon: AtomIcon,
+    name: 'Physics',
+    meta: '68 topics · 9 chapters',
+    status: 'Active',
+    topics: ['Kinematics', "Newton's Laws", 'Thermodynamics', 'Magnetism'],
+    to: '/subject/physics',
+    bg: '#FFE4D8',
+    border: '#FFBB99',
+    accent: '#A04030',
+    text: '#7A2010',
+    progressEnd: '#FCA5A5',
+  },
+  {
+    key: 'bio',
+    Icon: Sprout,
+    name: 'Biology',
+    meta: 'Coming soon',
+    status: 'In progress',
+    topics: ['Cell Biology', 'Tissues', 'Life Systems', 'Biodiversity'],
+    to: '#',
+    disabled: true,
+    bg: '#D4FFEC',
+    border: '#88DDAF',
+    accent: '#276649',
+    text: '#134430',
+    progressEnd: '#6EE7B7',
+  },
+  {
+    key: 'math',
+    Icon: Calculator,
+    name: 'Mathematics',
+    meta: 'Coming soon',
+    status: 'In progress',
+    topics: ['Algebra', 'Geometry', 'Trigonometry', 'Statistics'],
+    to: '#',
+    disabled: true,
+    bg: '#D4E8FF',
+    border: '#99CAFF',
+    accent: '#2A5A8A',
+    text: '#0F3A6A',
+    progressEnd: '#93C5FD',
+  },
+];
+
+function SubjectCard({ subject }) {
+  const {
+    Icon, name, meta, status, topics,
+    bg, border, accent, text, progressEnd,
+  } = subject;
+
+  return (
+    <motion.div
+      whileHover={{
+        y: -8,
+        rotateX: -4,
+        rotateY: 2,
+        boxShadow: '0 20px 48px rgba(0,0,0,0.12)',
+        transition: { type: 'spring', stiffness: 260, damping: 18 },
+      }}
+      className="relative flex flex-col rounded-[18px] p-5 overflow-hidden h-full cursor-default select-none"
+      style={{
+        background: bg,
+        border: `1.5px solid ${border}`,
+        transformStyle: 'preserve-3d',
+      }}
+    >
+      {/* Decorative glow */}
+      <div
+        aria-hidden="true"
+        className="absolute top-[-30px] right-[-30px] w-[100px] h-[100px] rounded-full pointer-events-none"
+        style={{ background: accent, opacity: 0.15 }}
+      />
+
+      <Icon className="w-7 h-7 mb-3" style={{ color: accent }} strokeWidth={1.7} />
+
+      <div className="text-[15px] font-extrabold mb-0.5" style={{ color: text }}>
+        {name}
+      </div>
+      <div
+        className="text-[11px] font-semibold mb-3.5"
+        style={{ color: accent, opacity: 0.65 }}
+      >
+        {meta}
+      </div>
+
+      <ul className="flex flex-col gap-1.5 list-none flex-1">
+        {topics.map((topic) => (
+          <li
+            key={topic}
+            className="flex items-center gap-1.5 text-[11px] font-medium"
+            style={{ color: text, opacity: 0.8 }}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block w-1 h-1 rounded-full flex-shrink-0"
+              style={{ background: accent }}
+            />
+            {topic}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex items-center mt-auto pt-3.5">
+        <span
+          className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+          style={{
+            background: border,
+            color: text,
+          }}
+        >
+          {status}
+        </span>
+      </div>
+
+      <div
+        className="h-[3px] rounded-full mt-3"
+        style={{
+          background: `linear-gradient(to right, ${accent} 0%, ${progressEnd} 100%)`,
+          opacity: 0.35,
+        }}
+      />
+    </motion.div>
+  );
+}
+
+function SubjectsGrid() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
+  return (
+    <section
+      ref={ref}
+      className="py-10 px-6 bg-[#FAFBFF] relative"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-0 right-0 h-px"
+        style={{
+          background: 'linear-gradient(to right, transparent 0%, rgba(167,139,250,0.3) 50%, transparent 100%)',
+        }}
+      />
+
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="text-center mb-8"
+      >
+        <motion.span
+          variants={itemVariants}
+          className="inline-block bg-brand-100 text-brand-700 text-[10px] font-bold uppercase tracking-[0.1em] px-3.5 py-1.5 rounded-full"
+        >
+          What you will learn
+        </motion.span>
+        <motion.h2
+          variants={itemVariants}
+          className="font-sora text-[28px] font-black tracking-[-0.04em] text-brand-900 mt-3 mb-2"
+        >
+          Every concept, visualized
+        </motion.h2>
+        <motion.p
+          variants={itemVariants}
+          className="text-[13px] text-gray-400 max-w-[420px] mx-auto"
+        >
+          PTB Class 9 curriculum covered with interactive animations you can control.
+        </motion.p>
+      </motion.div>
+
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="max-w-[720px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+      >
+        {SUBJECTS.map((s) => (
+          <motion.div
+            key={s.key}
+            variants={itemVariants}
+            style={{ perspective: '900px' }}
+          >
+            <SubjectCard subject={s} />
+          </motion.div>
+        ))}
+      </motion.div>
+    </section>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+ * Features
  * ──────────────────────────────────────────────────────────── */
 
 const FEATURES = [
   {
-    Icon: Sparkles,
-    title: 'JSON-Powered Animations',
-    description: 'Every concept comes alive through hand-crafted, template-driven animations.',
-    tint: 'accent',
-  },
-  {
-    Icon: BookOpen,
-    title: 'PTB Curriculum Aligned',
-    description: 'Every chapter, every topic — mapped 1:1 to the Punjab Board syllabus.',
-    tint: 'math',
-  },
-  {
-    Icon: Languages,
-    title: 'Bilingual Content',
-    description: 'Read explanations in English or Urdu — pick whichever clicks for you.',
-    tint: 'bio',
+    Icon: Film,
+    iconBg: 'bg-brand-100',
+    iconColor: 'text-brand-700',
+    glow: 'bg-brand-400',
+    linkColor: 'text-brand-600',
+    title: 'Interactive animations',
+    desc:
+      'Every topic gets a unique, scientifically-accurate animation. Pause, rewind, adjust the speed, and use sliders to change variables and watch the outcome update in real time.',
   },
   {
     Icon: TrendingUp,
-    title: 'Track Your Progress',
-    description: 'See exactly which topics you have mastered and what is left to cover.',
-    tint: 'chem',
+    iconBg: 'bg-[#E8F8F0]',
+    iconColor: 'text-[#3A9E6E]',
+    glow: 'bg-[#6EE7B7]',
+    linkColor: 'text-[#3A9E6E]',
+    title: 'Smart progress tracking',
+    desc:
+      'Real-time analytics for completed topics, learning streaks, chapter coverage, and weak areas — all on one clean dashboard.',
   },
   {
-    Icon: Wallet,
-    title: 'Affordable Pakistani Pricing',
-    description: 'Built for Pakistani wallets. JazzCash, EasyPaisa, and bank transfer accepted.',
-    tint: 'phys',
-  },
-  {
-    Icon: Smartphone,
-    title: 'Works On Any Device',
-    description: 'Mobile, tablet, or desktop — the experience travels with you.',
-    tint: 'premium',
+    Icon: BookOpen,
+    iconBg: 'bg-[#FFF5F0]',
+    iconColor: 'text-[#A04030]',
+    glow: 'bg-[#FCA5A5]',
+    linkColor: 'text-[#A04030]',
+    title: '100% PTB curriculum',
+    desc:
+      'Every topic is aligned with the Punjab Textbook Board Class 9–12 curriculum — same chapters, same sequence, same diagrams. Exam-ready.',
   },
 ];
 
-const TINT_CLASS = {
-  accent: { bg: 'bg-accent/10', text: 'text-accent' },
-  math: { bg: 'bg-subject-math/10', text: 'text-subject-math' },
-  bio: { bg: 'bg-subject-bio/10', text: 'text-subject-bio' },
-  chem: { bg: 'bg-subject-chem/10', text: 'text-subject-chem' },
-  phys: { bg: 'bg-subject-phys/10', text: 'text-subject-phys' },
-  premium: { bg: 'bg-premium/10', text: 'text-premium' },
-};
-
-function FeatureCard({ Icon, title, description, tint }) {
-  const t = TINT_CLASS[tint] ?? TINT_CLASS.accent;
+function FeatureCard({ Icon, iconBg, iconColor, glow, linkColor, title, desc }) {
   return (
-    <motion.div variants={itemVariants}>
-      <Card className="group h-full transition-all duration-200 hover:shadow-lift hover:border-accent/40">
-        <div
-          className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${t.bg} transition-transform duration-200 group-hover:scale-110`}
+    <motion.div
+      variants={itemVariants}
+      whileHover={{
+        y: -10,
+        rotateX: -6,
+        rotateY: 4,
+        scale: 1.02,
+        transition: { type: 'spring', stiffness: 260, damping: 20 },
+      }}
+      style={{ transformStyle: 'preserve-3d', perspective: 1000 }}
+      className="group cursor-default p-8 rounded-[24px] bg-white border border-brand-200/30 shadow-[0_4px_24px_rgba(123,94,167,0.06)] hover:shadow-[0_24px_60px_rgba(123,94,167,0.18)] hover:border-brand-300/60 relative overflow-hidden transition-all duration-300 ease-out"
+    >
+      {/* Corner glow */}
+      <div
+        aria-hidden="true"
+        className={`absolute top-[-40px] right-[-40px] w-[140px] h-[140px] rounded-full opacity-[0.12] pointer-events-none ${glow}`}
+      />
+
+      <div className="relative z-10 flex flex-col items-start text-left">
+        <motion.div
+          whileHover={{ scale: 1.15 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+          className={`w-14 h-14 rounded-[18px] flex items-center justify-center mb-5 ${iconBg}`}
         >
-          <Icon className={`h-6 w-6 ${t.text}`} />
-        </div>
-        <h3 className="mt-5 font-display text-xl font-semibold tracking-tight text-ink">
+          <Icon className={`w-7 h-7 ${iconColor}`} strokeWidth={1.8} />
+        </motion.div>
+
+        <h3 className="font-sora text-[20px] font-extrabold tracking-[-0.02em] text-brand-900 mb-2">
           {title}
         </h3>
-        <p className="mt-2 text-sm text-ink-muted leading-relaxed">{description}</p>
-      </Card>
+        <p className="text-[14px] text-gray-500 leading-[1.7] mb-5">{desc}</p>
+
+        <div
+          className={`flex items-center gap-1.5 text-[13px] font-semibold ${linkColor} opacity-0 group-hover:opacity-100 transition-opacity duration-200`}
+        >
+          Explore <ArrowRight className="w-3.5 h-3.5" />
+        </div>
+      </div>
     </motion.div>
   );
 }
 
 function Features() {
-  return (
-    <Section id="features" className="py-12 lg:py-20">
-      <div className="mx-auto max-w-7xl px-6">
-        <SectionHeader
-          eyebrow="Features"
-          title="Everything you need to learn visually"
-          subtitle="Built ground-up for the way Pakistani students actually study — no bloat, no fluff."
-        />
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {FEATURES.map((f) => (
-            <FeatureCard key={f.title} {...f} />
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * D — Stats strip (replaces "How it works")
- * ──────────────────────────────────────────────────────────── */
-
-const LANDING_STATS = [
-  { num: '150+', label: 'Animated topics' },
-  { num: '13', label: 'Chemistry chapters' },
-  { num: '9', label: 'Physics chapters' },
-  { num: '100%', label: 'PTB aligned' },
-];
-
-function StatsStrip() {
-  return (
-    <div
-      style={{
-        background: '#EDE4FF',
-        borderRadius: '20px',
-        padding: '32px 40px',
-        margin: '40px 0',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-        gap: '24px',
-        textAlign: 'center',
-      }}
-    >
-      {LANDING_STATS.map((s) => (
-        <div key={s.label}>
-          <div
-            style={{
-              fontSize: '32px',
-              fontWeight: 800,
-              color: '#5B3FA0',
-              lineHeight: 1,
-              marginBottom: '6px',
-            }}
-          >
-            {s.num}
-          </div>
-          <div style={{ fontSize: '13px', color: '#7B5EA7', fontWeight: 600 }}>{s.label}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * E — Subject preview cards (replaces inline Pricing + old SubjectsPreview)
- * ──────────────────────────────────────────────────────────── */
-
-const LANDING_SUBJECTS = [
-  {
-    emoji: '⚗️',
-    name: 'Chemistry',
-    topics: '82 topics',
-    color: '#5B3FA0',
-    bg: '#F0EDFF',
-    border: '#DDD0FF',
-    items: ['Atomic Structure', 'Chemical Bonding', 'Acids & Bases', 'Electrochemistry'],
-  },
-  {
-    emoji: '⚛️',
-    name: 'Physics',
-    topics: '68 topics',
-    color: '#A04030',
-    bg: '#FFF0EC',
-    border: '#FFD4BC',
-    items: ['Kinematics', "Newton's Laws", 'Magnetism', 'Thermal Properties'],
-  },
-  {
-    emoji: '🌿',
-    name: 'Biology',
-    topics: 'Coming soon',
-    color: '#276649',
-    bg: '#EDFFF5',
-    border: '#B8EDCF',
-    items: ['Cell Biology', 'Tissues', 'Life Systems', 'Biodiversity'],
-  },
-  {
-    emoji: '📐',
-    name: 'Mathematics',
-    topics: 'Coming soon',
-    color: '#2A5A8A',
-    bg: '#EBF4FF',
-    border: '#C0DCFF',
-    items: ['Algebra', 'Geometry', 'Trigonometry', 'Statistics'],
-  },
-];
-
-function SubjectPreviewCards() {
-  return (
-    <div style={{ margin: '48px 0' }}>
-      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-        <div
-          style={{
-            display: 'inline-block',
-            background: '#EDE4FF',
-            color: '#5B3FA0',
-            fontSize: '12px',
-            fontWeight: 700,
-            padding: '6px 16px',
-            borderRadius: '999px',
-            marginBottom: '12px',
-            textTransform: 'uppercase',
-            letterSpacing: '0.07em',
-          }}
-        >
-          What you will learn
-        </div>
-        <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#1E1A3C', marginBottom: '10px' }}>
-          Every concept, visualized
-        </h2>
-        <p style={{ fontSize: '15px', color: '#6B7280', maxWidth: '480px', margin: '0 auto' }}>
-          PTB Class 9 curriculum covered with interactive animations you can control.
-        </p>
-      </div>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        {LANDING_SUBJECTS.map((s) => (
-          <div
-            key={s.name}
-            style={{
-              background: s.bg,
-              border: `1.5px solid ${s.border}`,
-              borderRadius: '18px',
-              padding: '20px',
-            }}
-          >
-            <div style={{ fontSize: '32px', marginBottom: '10px' }}>{s.emoji}</div>
-            <div
-              style={{
-                fontWeight: 800,
-                color: s.color,
-                fontSize: '16px',
-                marginBottom: '2px',
-              }}
-            >
-              {s.name}
-            </div>
-            <div
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: s.color,
-                opacity: 0.7,
-                marginBottom: '12px',
-              }}
-            >
-              {s.topics}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              {s.items.map((item) => (
-                <div
-                  key={item}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12px',
-                    color: s.color,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '5px',
-                      height: '5px',
-                      borderRadius: '50%',
-                      background: s.color,
-                      flexShrink: 0,
-                    }}
-                  />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * D — How it works (REMOVED — kept const for legacy refs)
- * ──────────────────────────────────────────────────────────── */
-
-const STEPS = [
-  {
-    n: 1,
-    Icon: UserCheck,
-    title: 'Pick your class & subject',
-    description: 'Tell us your class and the subjects you are studying — we will match the syllabus.',
-    bgClass: 'bg-subject-math',
-  },
-  {
-    n: 2,
-    Icon: Play,
-    title: 'Watch concepts come alive',
-    description: 'Press play and see animations explain what static text never could.',
-    bgClass: 'bg-subject-bio',
-  },
-  {
-    n: 3,
-    Icon: Trophy,
-    title: 'Master the curriculum',
-    description: 'Track progress, revisit weak topics, and walk into exams confident.',
-    bgClass: 'bg-subject-chem',
-  },
-];
-
-function HowItWorks() {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-100px' });
-
+  const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
-    <section ref={ref} className="py-12 lg:py-20 bg-surface border-y border-border">
-      <div className="mx-auto max-w-7xl px-6">
-        <motion.div
-          variants={sectionVariants}
-          initial="hidden"
-          animate={inView ? 'visible' : 'hidden'}
+    <section
+      ref={ref}
+      id="what-you-learn"
+      className="py-20 px-6 bg-gradient-to-b from-white via-[#FAFBFF] to-white relative overflow-hidden"
+    >
+      {/* Background decoration */}
+      <div
+        aria-hidden="true"
+        className="absolute top-[10%] right-[5%] w-[260px] h-[260px] rounded-full pointer-events-none -z-0"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(167,139,250,0.10) 0%, transparent 70%)',
+        }}
+      />
+
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="relative z-10 text-center mb-14 max-w-[640px] mx-auto"
+      >
+        <motion.span
+          variants={itemVariants}
+          className="inline-block bg-brand-100 text-brand-700 text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
         >
-          <SectionHeader
-            eyebrow="How it works"
-            title="Three steps. No friction."
-            subtitle="From signup to your first animation in under a minute."
-          />
+          Why VisioLab
+        </motion.span>
+        <motion.h2
+          variants={itemVariants}
+          className="font-sora text-[40px] font-black tracking-[-0.04em] text-brand-900 mb-3 leading-[1.05]"
+        >
+          Built for{' '}
+          <em className="not-italic text-brand-600">how you actually learn.</em>
+        </motion.h2>
+        <motion.p
+          variants={itemVariants}
+          className="text-[15px] text-gray-500 leading-[1.7] max-w-[520px] mx-auto"
+        >
+          Not memorization — real understanding. Every feature is built to make
+          concepts stick, so they last well beyond exam night.
+        </motion.p>
+      </motion.div>
 
-          <div className="relative mt-16">
-            {/* Animated connector line — desktop only */}
-            <svg
-              aria-hidden="true"
-              className="hidden lg:block absolute left-0 right-0 top-8 mx-auto pointer-events-none"
-              width="100%"
-              height="2"
-              viewBox="0 0 1000 2"
-              preserveAspectRatio="none"
-              style={{ width: 'calc(100% - 240px)', maxWidth: '900px', left: 0, right: 0 }}
-            >
-              <motion.line
-                x1="0"
-                y1="1"
-                x2="1000"
-                y2="1"
-                stroke="#EBE8E2"
-                strokeWidth="2"
-                strokeDasharray="6 8"
-                initial={{ pathLength: 0 }}
-                animate={inView ? { pathLength: 1 } : { pathLength: 0 }}
-                transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
-              />
-            </svg>
-
-            <ol className="relative grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-8">
-              {STEPS.map((step) => (
-                <motion.li
-                  key={step.n}
-                  variants={itemVariants}
-                  className="relative flex flex-col items-center text-center"
-                >
-                  <div
-                    className={`relative z-10 inline-flex h-16 w-16 items-center justify-center rounded-full ${step.bgClass} text-white font-display text-xl font-bold shadow-soft ring-4 ring-canvas`}
-                  >
-                    {step.n}
-                  </div>
-                  <div className="mt-5 inline-flex items-center justify-center gap-2 text-ink-muted">
-                    <step.Icon className="h-4 w-4" />
-                    <span className="text-xs uppercase tracking-[0.16em] font-medium">
-                      Step {step.n}
-                    </span>
-                  </div>
-                  <h3 className="mt-2 font-display text-xl font-semibold tracking-tight text-ink">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 max-w-xs text-sm text-ink-muted leading-relaxed">
-                    {step.description}
-                  </p>
-                </motion.li>
-              ))}
-            </ol>
-          </div>
-        </motion.div>
-      </div>
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="max-w-[1100px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10"
+      >
+        {FEATURES.map((f) => (
+          <FeatureCard key={f.title} {...f} />
+        ))}
+      </motion.div>
     </section>
   );
 }
 
 /* ────────────────────────────────────────────────────────────
- * E — Subjects preview
+ * CTA
  * ──────────────────────────────────────────────────────────── */
 
-const SUBJECTS = [
-  {
-    name: 'Mathematics',
-    nameUr: 'ریاضی',
-    Icon: Calculator,
-    color: 'math',
-    blurb: 'From algebra to calculus — proofs you can actually see.',
-  },
-  {
-    name: 'Biology',
-    nameUr: 'حیاتیات',
-    Icon: Sprout,
-    color: 'bio',
-    blurb: 'Cells, systems, and ecosystems brought to life on screen.',
-  },
-  {
-    name: 'Chemistry',
-    nameUr: 'کیمیا',
-    Icon: FlaskConical,
-    color: 'chem',
-    blurb: 'Watch molecules react. No more memorizing equations blind.',
-  },
-  {
-    name: 'Physics',
-    nameUr: 'طبیعیات',
-    Icon: Atom,
-    color: 'phys',
-    blurb: 'Forces, motion, and waves rendered as you would expect them.',
-  },
-];
-
-const SUBJECT_TINT = {
-  math: 'bg-subject-math/[0.08] hover:bg-subject-math/[0.16] text-subject-math',
-  bio: 'bg-subject-bio/[0.08] hover:bg-subject-bio/[0.16] text-subject-bio',
-  chem: 'bg-subject-chem/[0.08] hover:bg-subject-chem/[0.16] text-subject-chem',
-  phys: 'bg-subject-phys/[0.08] hover:bg-subject-phys/[0.16] text-subject-phys',
-};
-
-function SubjectCard({ subject }) {
-  const tint = SUBJECT_TINT[subject.color];
+function CTA() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
   return (
-    <motion.div
-      variants={itemVariants}
-      className={`group relative aspect-[4/3] rounded-3xl border border-border p-8 overflow-hidden transition-colors duration-300 ${tint}`}
+    <section
+      ref={ref}
+      className="py-12 px-6 text-center relative overflow-hidden"
+      style={{
+        background: 'linear-gradient(135deg, #EDE6FF 0%, #E6EEFF 100%)',
+      }}
     >
-      <div className="flex flex-col h-full">
-        <subject.Icon
-          className="h-12 w-12 transition-transform duration-300 group-hover:scale-110"
-          strokeWidth={1.5}
-        />
+      <div
+        aria-hidden="true"
+        className="absolute top-[-60px] right-[-60px] w-[300px] h-[300px] rounded-full pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle, rgba(167,139,250,0.2) 0%, transparent 70%)',
+        }}
+      />
 
-        <div className="mt-auto">
-          <Badge variant="subtle" className="bg-surface/60 backdrop-blur-sm">
-            Class 9–12
-          </Badge>
-          <h3 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-            {subject.name}
-          </h3>
-          <p className="mt-1 font-urdu text-xl text-ink-muted" dir="rtl">
-            {subject.nameUr}
-          </p>
-          <p className="mt-3 text-sm text-ink-muted max-w-sm">{subject.blurb}</p>
-        </div>
-
-        <div className="absolute bottom-6 right-6 flex items-center gap-1.5 text-sm font-medium text-ink translate-x-3 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
-          Explore <ArrowRight className="h-4 w-4" />
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-function SubjectsPreview() {
-  return (
-    <Section className="py-12 lg:py-20">
-      <div className="mx-auto max-w-7xl px-6">
-        <SectionHeader
-          eyebrow="Subjects"
-          title="Six subjects. One platform."
-          subtitle="Featuring the four core sciences. CS and English are along for the ride too."
-        />
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {SUBJECTS.map((s) => (
-            <SubjectCard key={s.name} subject={s} />
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * F — Pricing teaser
- * ──────────────────────────────────────────────────────────── */
-
-const PLANS = [
-  {
-    name: 'Free',
-    badge: { label: 'Free', variant: 'subtle' },
-    price: 'PKR 0',
-    cadence: 'forever',
-    features: ['3 free topics per chapter', 'Basic progress tracking', 'Mobile access'],
-    cta: { label: 'Start Free', variant: 'ghost' },
-    highlight: false,
-  },
-  {
-    name: 'Monthly',
-    badge: { label: 'Most Popular', variant: 'default', accent: true },
-    price: 'PKR 499',
-    cadence: 'per month',
-    features: [
-      'All topics unlocked',
-      'All animations',
-      'Urdu explanations',
-      'Progress streaks',
-      'No ads',
-    ],
-    cta: { label: 'Choose Monthly', variant: 'primary' },
-    highlight: false,
-  },
-  {
-    name: 'Yearly',
-    ribbon: 'Best Value · Save PKR 1,989',
-    price: 'PKR 3,999',
-    cadence: 'per year',
-    subPrice: '= PKR 333 / mo',
-    features: [
-      'All topics unlocked',
-      'All animations',
-      'Urdu explanations',
-      'Progress streaks',
-      'No ads',
-      'Early access to new features',
-    ],
-    cta: { label: 'Choose Yearly', variant: 'primary' },
-    highlight: true,
-  },
-];
-
-function PricingCard({ plan }) {
-  return (
-    <motion.div
-      variants={itemVariants}
-      className={`relative flex flex-col rounded-2xl border bg-surface p-8 shadow-soft ${
-        plan.highlight
-          ? 'border-accent/60 lg:scale-105 shadow-lift'
-          : 'border-border'
-      }`}
-    >
-      {plan.ribbon && (
-        <span className="absolute -top-3 right-6 inline-flex items-center rounded-full bg-accent-warm px-3 py-1 text-xs font-semibold text-white shadow-soft">
-          {plan.ribbon}
-        </span>
-      )}
-
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl font-semibold tracking-tight text-ink">
-          {plan.name}
-        </h3>
-        {plan.badge && (
-          <Badge variant={plan.badge.variant}>
-            {plan.badge.accent ? (
-              <span className="text-accent">{plan.badge.label}</span>
-            ) : (
-              plan.badge.label
-            )}
-          </Badge>
-        )}
-      </div>
-
-      <div className="mt-6">
-        <p className="font-display text-4xl font-bold tracking-tight text-ink">
-          {plan.price}
-          <span className="ml-2 text-base font-normal text-ink-muted">/ {plan.cadence}</span>
-        </p>
-        {plan.subPrice && (
-          <p className="mt-1 text-sm text-ink-muted">{plan.subPrice}</p>
-        )}
-      </div>
-
-      <ul className="mt-6 flex-1 space-y-3 text-sm">
-        {plan.features.map((f) => (
-          <li key={f} className="flex items-start gap-2.5 text-ink">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-premium" />
-            {f}
-          </li>
-        ))}
-      </ul>
-
-      <Link to="/register" className="mt-8 block">
-        <Button variant={plan.cta.variant} size="lg" className="w-full">
-          {plan.cta.label}
-        </Button>
-      </Link>
-    </motion.div>
-  );
-}
-
-function Pricing() {
-  return (
-    <Section className="py-12 lg:py-20">
-      <div className="mx-auto max-w-7xl px-6">
-        <SectionHeader
-          eyebrow="Pricing"
-          title="Simple pricing. Real value."
-          subtitle="Start free. Upgrade when you want everything unlocked. Cancel anytime."
-        />
-        <div className="mx-auto mt-12 max-w-5xl grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-stretch">
-          {PLANS.map((p) => (
-            <PricingCard key={p.name} plan={p} />
-          ))}
-        </div>
-        <p className="mt-8 text-center text-sm text-ink-muted">
-          Pay via JazzCash, EasyPaisa, or bank transfer. Cancel anytime.
-        </p>
-      </div>
-    </Section>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * G — Pull quote
- * ──────────────────────────────────────────────────────────── */
-
-function PullQuote() {
-  return (
-    <Section className="py-16 lg:py-24">
-      <div className="mx-auto max-w-7xl px-6">
-        <motion.figure
-          variants={itemVariants}
-          className="relative mx-auto max-w-3xl text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute -top-8 left-1/2 -translate-x-1/2 font-display text-[160px] leading-none text-ink/[0.06] select-none"
-          >
-            “
-          </span>
-          <blockquote className="relative font-display italic text-2xl lg:text-3xl tracking-tight text-ink leading-snug">
-            Education shouldn't feel like memorizing — it should feel like discovering.
-          </blockquote>
-          <figcaption className="mt-6 text-sm text-ink-muted">
-            — The PTB Visual team
-          </figcaption>
-        </motion.figure>
-      </div>
-    </Section>
-  );
-}
-
-/* ────────────────────────────────────────────────────────────
- * H — Final CTA
- * ──────────────────────────────────────────────────────────── */
-
-function FinalCTA() {
-  return (
-    <Section className="py-16 lg:py-24 bg-gradient-to-br from-canvas via-canvas to-accent/5">
-      <div className="mx-auto max-w-2xl px-6 text-center">
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="relative z-[1] max-w-[560px] mx-auto"
+      >
         <motion.h2
           variants={itemVariants}
-          className="font-display text-4xl lg:text-6xl font-semibold tracking-tight text-ink"
+          className="font-sora text-[28px] font-black tracking-[-0.04em] text-brand-900 mb-2.5"
         >
-          Start learning today
+          Ready to see science differently?
         </motion.h2>
-        <motion.p variants={itemVariants} className="mt-4 text-lg text-ink-muted">
-          Join thousands of Pakistani students learning visually.
+        <motion.p variants={itemVariants} className="text-sm text-gray-500 mb-6">
+          Join students learning through animation, not memorization.
         </motion.p>
-        <motion.div variants={itemVariants} className="mt-10">
-          <Link to="/register">
-            <Button variant="primary" size="lg">
-              Get Started Free <ArrowRight className="h-4 w-4" />
-            </Button>
+        <motion.div variants={itemVariants} className="flex gap-3 justify-center flex-wrap">
+          <Link
+            to="/register"
+            className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
+            style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
+          >
+            Start for free <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            to="/pricing"
+            className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60 no-underline"
+          >
+            View pricing
           </Link>
         </motion.div>
-        <motion.p variants={itemVariants} className="mt-6 text-sm text-ink-muted">
-          No credit card required · 3 free topics per chapter forever
-        </motion.p>
-      </div>
-    </Section>
+      </motion.div>
+    </section>
   );
 }
 
@@ -1039,19 +740,10 @@ export default function LandingPage() {
   return (
     <>
       <Hero />
-      <div className="mx-auto max-w-6xl px-6">
-        <StatsStrip />
-      </div>
-      <SocialProof />
-      <div className="mx-auto max-w-6xl px-6">
-        <DemoSection />
-      </div>
+      <StatsBand />
+      <SubjectsGrid />
       <Features />
-      <div className="mx-auto max-w-6xl px-6">
-        <SubjectPreviewCards />
-      </div>
-      <PullQuote />
-      <FinalCTA />
+      <CTA />
     </>
   );
 }

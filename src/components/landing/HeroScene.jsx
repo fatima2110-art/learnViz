@@ -1,138 +1,114 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
-import * as THREE from 'three';
 
-const ELEMENTS = [
-  { symbol: 'H',  name: 'Hydrogen',  number: 1,  color: '#3B82F6' },
-  { symbol: 'O',  name: 'Oxygen',    number: 8,  color: '#EF4444' },
-  { symbol: 'C',  name: 'Carbon',    number: 6,  color: '#6B7280' },
-  { symbol: 'N',  name: 'Nitrogen',  number: 7,  color: '#8B5CF6' },
-  { symbol: 'Na', name: 'Sodium',    number: 11, color: '#F59E0B' },
-  { symbol: 'Cl', name: 'Chlorine',  number: 17, color: '#10B981' },
-  { symbol: 'Fe', name: 'Iron',      number: 26, color: '#F97316' },
-  { symbol: 'Ca', name: 'Calcium',   number: 20, color: '#06B6D4' },
-  { symbol: 'Mg', name: 'Magnesium', number: 12, color: '#84CC16' },
-  { symbol: 'K',  name: 'Potassium', number: 19, color: '#EC4899' },
-  { symbol: 'S',  name: 'Sulfur',    number: 16, color: '#EAB308' },
-  { symbol: 'Cu', name: 'Copper',    number: 29, color: '#14B8A6' },
+// Three.js variant of the same pastel atom rendered by HeroSceneFallback.
+// Kept lazy-loaded behind <Suspense>; the SVG fallback is what users see
+// while this chunk streams in, so the two are tuned to look identical.
+
+const ORBITS = [
+  // Tilt angles match the SVG (0° / 65° around Z / -65° around Z). In 3D,
+  // we tilt around X to give the elliptical foreshortening, and apply Z
+  // rotation to spread the orbits.
+  { tiltX:  0,                  tiltZ:  0,                  speed:  (Math.PI * 2) /  9, color: '#A78BFA', radius: 2.5 },
+  { tiltX:  Math.PI / 2.6,      tiltZ:  (65  * Math.PI) / 180, speed: -(Math.PI * 2) /  7, color: '#C4B5FD', radius: 2.35 },
+  { tiltX:  Math.PI / 2.8,      tiltZ: -((65  * Math.PI) / 180), speed:  (Math.PI * 2) / 11, color: '#DDD6FE', radius: 2.45 },
 ];
 
-const POSITIONS = [
-  [-3.0,  1.5,  -1.0],
-  [ 2.5,  1.8,  -0.5],
-  [-1.5, -1.8,  -0.8],
-  [ 3.0, -1.0,   0.5],
-  [-3.5, -0.5,   0.2],
-  [ 1.0,  2.5,  -1.2],
-  [-0.5, -2.5,   0.8],
-  [ 3.5,  0.8,  -0.3],
-  [-2.0,  2.0,   0.5],
-  [ 0.5, -1.5,  -1.5],
-  [-1.0,  0.8,   1.5],
-  [ 2.0, -0.5,   1.2],
+const ELECTRONS = [
+  { color: '#FDE68A', period: 3.2,  radius: 2.5,  size: 0.13 },
+  { color: '#6EE7B7', period: 4.8,  radius: 2.35, size: 0.11 },
+  { color: '#FCA5A5', period: 6.5,  radius: 2.45, size: 0.11, reverse: true },
 ];
 
-// Cross-browser rounded rect — avoids ctx.roundRect which landed in Chrome 99 / FF 112 / Safari 15.4
-function drawRoundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function makeTexture(element) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const pad = 4;
-  const r = 20;
-
-  // White fill
-  ctx.fillStyle = '#FFFFFF';
-  drawRoundRect(ctx, pad, pad, size - pad * 2, size - pad * 2, r);
-  ctx.fill();
-
-  // Colored border
-  ctx.strokeStyle = element.color;
-  ctx.lineWidth = 8;
-  drawRoundRect(ctx, pad, pad, size - pad * 2, size - pad * 2, r);
-  ctx.stroke();
-
-  // Atomic number (top-left)
-  ctx.fillStyle = '#9CA3AF';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(String(element.number), 18, 16);
-
-  // Symbol (center)
-  ctx.fillStyle = element.color;
-  ctx.font = 'bold 96px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(element.symbol, size / 2, size / 2 + 8);
-
-  // Name (bottom)
-  ctx.fillStyle = '#4B5563';
-  ctx.font = '22px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText(element.name, size / 2, size - 16);
-
-  return new THREE.CanvasTexture(canvas);
-}
-
-function Tile({ element, position, index, reduced }) {
-  const meshRef = useRef(null);
-  const texture = useMemo(() => makeTexture(element), [element]);
-  const speed = useMemo(() => 0.35 + (index % 5) * 0.1, [index]);
-  const phase = useMemo(() => index * (Math.PI * 2 / ELEMENTS.length), [index]);
-  const baseY = position[1];
+function Orbit({ tiltX, tiltZ, color, radius, reduced }) {
+  const groupRef = useRef(null);
 
   useFrame(({ clock }) => {
-    if (!meshRef.current || reduced) return;
-    const t = clock.getElapsedTime();
-    meshRef.current.position.y = baseY + Math.sin(t * speed + phase) * 0.22;
-    meshRef.current.rotation.y = Math.sin(t * 0.18 + phase) * 0.25;
-    meshRef.current.rotation.x = Math.sin(t * 0.12 + phase * 0.6) * 0.08;
+    if (reduced || !groupRef.current) return;
+    // Subtle wobble so the ring isn't perfectly static between electron passes.
+    groupRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.18) * 0.04;
   });
 
   return (
-    <mesh ref={meshRef} position={[position[0], baseY, position[2]]}>
-      <planeGeometry args={[1.35, 1.35]} />
-      <meshStandardMaterial map={texture} transparent side={THREE.DoubleSide} />
+    <group rotation={[tiltX, 0, tiltZ]} ref={groupRef}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius, 0.014, 16, 128]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.6}
+          transparent
+          opacity={0.55}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function Electron({ color, period, radius, size, reverse, reduced }) {
+  const meshRef = useRef(null);
+  const dir = reverse ? -1 : 1;
+
+  useFrame(({ clock }) => {
+    if (reduced || !meshRef.current) return;
+    const t = clock.getElapsedTime();
+    const angle = (t / period) * Math.PI * 2 * dir;
+    meshRef.current.position.x = Math.cos(angle) * radius;
+    meshRef.current.position.z = Math.sin(angle) * radius;
+  });
+
+  return (
+    <mesh ref={meshRef}>
+      <sphereGeometry args={[size, 20, 20]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={color}
+        emissiveIntensity={1.4}
+      />
     </mesh>
   );
 }
 
-function Constellation({ reduced }) {
+function Nucleus({ reduced }) {
+  const meshRef = useRef(null);
+
+  useFrame(({ clock }) => {
+    if (reduced || !meshRef.current) return;
+    meshRef.current.scale.setScalar(1 + Math.sin(clock.getElapsedTime() * 1.4) * 0.04);
+  });
+
+  return (
+    <mesh ref={meshRef}>
+      <sphereGeometry args={[0.58, 48, 48]} />
+      <meshStandardMaterial
+        color="#A78BFA"
+        emissive="#7C3AED"
+        emissiveIntensity={0.9}
+        roughness={0.3}
+        metalness={0.1}
+      />
+    </mesh>
+  );
+}
+
+function Atom({ reduced }) {
   const groupRef = useRef(null);
 
   useFrame(({ clock }) => {
-    if (!groupRef.current || reduced) return;
-    groupRef.current.rotation.y = clock.getElapsedTime() * 0.04;
+    if (reduced || !groupRef.current) return;
+    // Matches the SVG wrapper's 7s full rotation.
+    groupRef.current.rotation.y = (clock.getElapsedTime() / 7) * Math.PI * 2;
   });
 
   return (
     <group ref={groupRef}>
-      {ELEMENTS.map((el, i) => (
-        <Tile
-          key={el.symbol}
-          element={el}
-          position={POSITIONS[i]}
-          index={i}
-          reduced={reduced}
-        />
+      <Nucleus reduced={reduced} />
+      {ORBITS.map((o, i) => (
+        <Orbit key={`o${i}`} {...o} reduced={reduced} />
+      ))}
+      {ELECTRONS.map((e, i) => (
+        <Electron key={`e${i}`} {...e} reduced={reduced} />
       ))}
     </group>
   );
@@ -141,11 +117,12 @@ function Constellation({ reduced }) {
 function Scene({ reduced }) {
   return (
     <>
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[5, 5, 5]} intensity={0.5} />
-      <Constellation reduced={reduced} />
+      <ambientLight intensity={0.6} />
+      <directionalLight position={[4, 5, 4]} intensity={0.8} color="#FFFFFF" />
+      <pointLight position={[-3, -2, 3]} intensity={0.4} color="#A78BFA" />
+      <Atom reduced={reduced} />
       <EffectComposer>
-        <Bloom intensity={0.35} luminanceThreshold={0.75} luminanceSmoothing={0.9} />
+        <Bloom intensity={0.6} luminanceThreshold={0.55} luminanceSmoothing={0.85} />
       </EffectComposer>
     </>
   );
@@ -164,9 +141,9 @@ export function HeroScene() {
   }, []);
 
   return (
-    <div className="relative w-full h-[500px]">
+    <div className="relative w-full h-full">
       <Canvas
-        camera={{ position: [0, 0, 8.5], fov: 52 }}
+        camera={{ position: [0, 0, 6.5], fov: 45 }}
         gl={{ antialias: true, alpha: true }}
         dpr={[1, 2]}
       >

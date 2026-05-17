@@ -380,16 +380,29 @@ export function Navbar() {
     <>
       <motion.header
         className={cn(
-          'sticky top-0 z-30 w-full transition-[background-color,backdrop-filter,box-shadow] duration-300 ease-out',
+          'sticky top-0 z-30 w-full transition-[background-color,backdrop-filter,box-shadow,border-color] duration-300 ease-out',
           scrolled
-            ? 'bg-canvas/90 backdrop-blur-md border-b border-border/60'
-            : 'bg-transparent border-b border-transparent',
+            ? 'border-b'
+            : 'border-b border-transparent',
         )}
+        style={{
+          background: scrolled
+            ? 'rgba(255,255,255,0.95)'
+            : 'rgba(255,255,255,0.7)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottomColor: scrolled
+            ? 'rgba(180,160,240,0.2)'
+            : 'transparent',
+          boxShadow: scrolled
+            ? '0 1px 24px rgba(123,94,167,0.08)'
+            : 'none',
+        }}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           {/* Left — Logo */}
           <div className="flex items-center">
-            <Logo />
+            <Logo variant="full" size="md" />
           </div>
 
           {/* Center — Desktop nav links */}
