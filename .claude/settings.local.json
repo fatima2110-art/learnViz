@@ -38,7 +38,14 @@
       "Bash(node --env-file=.env scripts/audit-biology.mjs)",
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
-      "Bash(node --env-file=.env scripts/check-biology-duplicates.mjs)"
+      "Bash(node --env-file=.env scripts/check-biology-duplicates.mjs)",
+      "Bash(git -C \"e:/Simulation Project\" diff --stat src/components/animation/templates/BiologyTemplate.jsx)",
+      "Bash(git -C \"e:/Simulation Project\" log --oneline -5 -- src/components/animation/templates/BiologyTemplate.jsx)",
+      "Bash(git -C \"e:/Simulation Project\" show HEAD:src/components/animation/templates/BiologyTemplate.jsx)",
+      "Bash(sed 's/=.*$/=<redacted-length>/')",
+      "Bash(awk -F= '/^VITE_SUPABASE_URL=/ {print \"URL len=\"length\\($2\\)} /^VITE_SUPABASE_ANON_KEY=/ {print \"KEY len=\"length\\($2\\)}' \"e:/Simulation Project/.env\")",
+      "Bash(node -e ' *)",
+      "Bash(node tmp_validate.cjs)"
     ]
   }
 }
