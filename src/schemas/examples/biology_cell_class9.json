@@ -1,0 +1,96 @@
+{
+  "version": "1.0",
+  "template_type": "BIOLOGY",
+
+  "metadata": {
+    "title": {
+      "en": "The Animal Cell",
+      "ur": "حیوانی خلیہ"
+    },
+    "description": {
+      "en": "Explore the parts of an animal cell and learn what each organelle does.",
+      "ur": "حیوانی خلیہ کے اجزاء دریافت کریں اور ہر آرگنیل کا کام سیکھیں۔"
+    },
+    "difficulty": "easy",
+    "estimated_duration_seconds": 120,
+    "learning_objectives": [
+      {
+        "en": "Identify the main organelles of an animal cell",
+        "ur": "حیوانی خلیہ کے اہم آرگنیلز کی شناخت کریں"
+      },
+      {
+        "en": "Understand the function of the nucleus and mitochondria",
+        "ur": "نیوکلیئس اور مائٹوکونڈریا کا کام سمجھیں"
+      }
+    ]
+  },
+
+  "steps": [
+    {
+      "id": 1,
+      "duration_ms": 6000,
+      "title": {
+        "en": "Meet the Animal Cell",
+        "ur": "حیوانی خلیہ سے ملیں"
+      },
+      "narration": {
+        "en": "Every living thing is made of cells. This is an animal cell — the basic unit of life in animals and humans.",
+        "ur": "ہر جاندار خلیات سے بنا ہے۔ یہ حیوانی خلیہ ہے — جانوروں اور انسانوں میں زندگی کی بنیادی اکائی۔"
+      },
+      "payload": {
+        "// This shape we will design next when we do BIOLOGY payload": "..."
+      }
+    },
+    {
+      "id": 2,
+      "duration_ms": 7000,
+      "title": {
+        "en": "The Nucleus — Control Center",
+        "ur": "نیوکلیئس — کنٹرول سینٹر"
+      },
+      "narration": {
+        "en": "The nucleus is the control center. It contains DNA and decides what the cell does.",
+        "ur": "نیوکلیئس کنٹرول سینٹر ہے۔ اس میں ڈی این اے ہوتا ہے اور یہ فیصلہ کرتا ہے کہ خلیہ کیا کرے گا۔"
+      },
+      "payload": { "...": "..." }
+    },
+    {
+      "id": 3,
+      "duration_ms": 7000,
+      "title": {
+        "en": "Mitochondria — Powerhouse",
+        "ur": "مائٹوکونڈریا — پاور ہاؤس"
+      },
+      "narration": {
+        "en": "Mitochondria produce energy for the cell. They are called the powerhouse of the cell.",
+        "ur": "مائٹوکونڈریا خلیہ کے لیے توانائی پیدا کرتا ہے۔ اسے خلیہ کا پاور ہاؤس کہا جاتا ہے۔"
+      },
+      "payload": { "...": "..." }
+    }
+  ],
+
+  "summary": {
+    "title": {
+      "en": "Great work!",
+      "ur": "بہت خوب!"
+    },
+    "key_takeaways": [
+      {
+        "en": "Animal cells contain organelles, each with a specific job",
+        "ur": "حیوانی خلیات میں آرگنیلز ہوتے ہیں، ہر ایک کا مخصوص کام ہوتا ہے"
+      },
+      {
+        "en": "The nucleus controls the cell using DNA",
+        "ur": "نیوکلیئس ڈی این اے کے ذریعے خلیہ کو کنٹرول کرتا ہے"
+      },
+      {
+        "en": "Mitochondria provide energy — the powerhouse of the cell",
+        "ur": "مائٹوکونڈریا توانائی فراہم کرتا ہے — خلیہ کا پاور ہاؤس"
+      }
+    ],
+    "closing_message": {
+      "en": "Click 'Mark Complete' to save your progress and continue.",
+      "ur": "اپنی پیشرفت محفوظ کرنے اور آگے بڑھنے کے لیے 'مکمل کریں' پر کلک کریں۔"
+    }
+  }
+}
