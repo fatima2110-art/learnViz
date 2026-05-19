@@ -34,15 +34,68 @@
         "ur": "حیوانی خلیہ سے ملیں"
       },
       "narration": {
-        "en": "Every living thing is made of cells. This is an animal cell — the basic unit of life in animals and humans.",
-        "ur": "ہر جاندار خلیات سے بنا ہے۔ یہ حیوانی خلیہ ہے — جانوروں اور انسانوں میں زندگی کی بنیادی اکائی۔"
+        "en": "Every living thing is made of cells. This is an animal cell — the basic unit of life.",
+        "ur": "ہر جاندار خلیات سے بنا ہے۔ یہ حیوانی خلیہ ہے — زندگی کی بنیادی اکائی۔"
       },
       "payload": {
-        "// This shape we will design next when we do BIOLOGY payload": "..."
+        "primitive": "CellViewer",
+        "primitive_config": {
+          "variant": "animal",
+          "view_mode": "normal"
+        },
+        "highlights": [],
+        "camera": {
+          "preset": "wide",
+          "zoom": 1.0
+        },
+        "labels": []
       }
     },
+
     {
       "id": 2,
+      "duration_ms": 7000,
+      "title": {
+        "en": "The Cell Membrane",
+        "ur": "خلیہ کی جھلی"
+      },
+      "narration": {
+        "en": "The cell membrane is the outer boundary. It controls what enters and leaves the cell.",
+        "ur": "خلیہ کی جھلی بیرونی حد ہے۔ یہ کنٹرول کرتی ہے کہ خلیہ میں کیا داخل اور باہر جاتا ہے۔"
+      },
+      "payload": {
+        "primitive": "CellViewer",
+        "primitive_config": {
+          "variant": "animal",
+          "view_mode": "normal"
+        },
+        "highlights": [
+          {
+            "target": "cell_membrane",
+            "style": "glow",
+            "color": "#10b981"
+          }
+        ],
+        "camera": {
+          "preset": "default",
+          "focus_on": "cell_membrane",
+          "zoom": 1.2
+        },
+        "labels": [
+          {
+            "anchor": "cell_membrane",
+            "position": "right",
+            "text": {
+              "en": "Cell Membrane",
+              "ur": "خلیہ کی جھلی"
+            }
+          }
+        ]
+      }
+    },
+
+    {
+      "id": 3,
       "duration_ms": 7000,
       "title": {
         "en": "The Nucleus — Control Center",
@@ -52,20 +105,134 @@
         "en": "The nucleus is the control center. It contains DNA and decides what the cell does.",
         "ur": "نیوکلیئس کنٹرول سینٹر ہے۔ اس میں ڈی این اے ہوتا ہے اور یہ فیصلہ کرتا ہے کہ خلیہ کیا کرے گا۔"
       },
-      "payload": { "...": "..." }
+      "payload": {
+        "primitive": "CellViewer",
+        "primitive_config": {
+          "variant": "animal",
+          "view_mode": "normal"
+        },
+        "highlights": [
+          {
+            "target": "nucleus",
+            "style": "pulse",
+            "color": "#3b82f6"
+          }
+        ],
+        "camera": {
+          "preset": "close_up",
+          "focus_on": "nucleus",
+          "zoom": 1.8
+        },
+        "labels": [
+          {
+            "anchor": "nucleus",
+            "position": "top",
+            "text": {
+              "en": "Nucleus (contains DNA)",
+              "ur": "نیوکلیئس (ڈی این اے پر مشتمل)"
+            }
+          }
+        ]
+      }
     },
+
     {
-      "id": 3,
+      "id": 4,
       "duration_ms": 7000,
       "title": {
-        "en": "Mitochondria — Powerhouse",
+        "en": "Mitochondria — The Powerhouse",
         "ur": "مائٹوکونڈریا — پاور ہاؤس"
       },
       "narration": {
         "en": "Mitochondria produce energy for the cell. They are called the powerhouse of the cell.",
         "ur": "مائٹوکونڈریا خلیہ کے لیے توانائی پیدا کرتا ہے۔ اسے خلیہ کا پاور ہاؤس کہا جاتا ہے۔"
       },
-      "payload": { "...": "..." }
+      "payload": {
+        "primitive": "CellViewer",
+        "primitive_config": {
+          "variant": "animal",
+          "view_mode": "normal"
+        },
+        "highlights": [
+          {
+            "target": "mitochondria",
+            "style": "glow",
+            "color": "#f59e0b"
+          }
+        ],
+        "camera": {
+          "preset": "close_up",
+          "focus_on": "mitochondria",
+          "zoom": 1.6
+        },
+        "labels": [
+          {
+            "anchor": "mitochondria",
+            "position": "right",
+            "text": {
+              "en": "Mitochondria (Powerhouse)",
+              "ur": "مائٹوکونڈریا (پاور ہاؤس)"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "type": "particles",
+            "target": "mitochondria",
+            "config": {
+              "particle_color": "#fbbf24",
+              "intensity": "medium",
+              "label": "ATP energy"
+            }
+          }
+        ]
+      }
+    },
+
+    {
+      "id": 5,
+      "duration_ms": 6000,
+      "title": {
+        "en": "All Together Now",
+        "ur": "اب سب ایک ساتھ"
+      },
+      "narration": {
+        "en": "Each organelle has a unique job. Together, they keep the cell alive and functioning.",
+        "ur": "ہر آرگنیل کا منفرد کام ہے۔ مل کر، وہ خلیہ کو زندہ اور فعال رکھتے ہیں۔"
+      },
+      "payload": {
+        "primitive": "CellViewer",
+        "primitive_config": {
+          "variant": "animal",
+          "view_mode": "normal"
+        },
+        "highlights": [
+          { "target": "cell_membrane", "style": "outline" },
+          { "target": "nucleus", "style": "outline" },
+          { "target": "mitochondria", "style": "outline" }
+        ],
+        "camera": {
+          "preset": "wide",
+          "zoom": 1.0
+        },
+        "labels": [
+          {
+            "anchor": "cell_membrane",
+            "position": "right",
+            "text": { "en": "Membrane", "ur": "جھلی" }
+          },
+          {
+            "anchor": "nucleus",
+            "position": "top",
+            "text": { "en": "Nucleus", "ur": "نیوکلیئس" }
+          },
+          {
+            "anchor": "mitochondria",
+            "position": "bottom",
+            "text": { "en": "Mitochondria", "ur": "مائٹوکونڈریا" }
+          }
+        ]
+      }
     }
   ],
 
@@ -80,17 +247,21 @@
         "ur": "حیوانی خلیات میں آرگنیلز ہوتے ہیں، ہر ایک کا مخصوص کام ہوتا ہے"
       },
       {
-        "en": "The nucleus controls the cell using DNA",
-        "ur": "نیوکلیئس ڈی این اے کے ذریعے خلیہ کو کنٹرول کرتا ہے"
+        "en": "The cell membrane controls what enters and leaves the cell",
+        "ur": "خلیہ کی جھلی کنٹرول کرتی ہے کہ کیا اندر اور باہر جاتا ہے"
       },
       {
-        "en": "Mitochondria provide energy — the powerhouse of the cell",
-        "ur": "مائٹوکونڈریا توانائی فراہم کرتا ہے — خلیہ کا پاور ہاؤس"
+        "en": "The nucleus is the control center, containing DNA",
+        "ur": "نیوکلیئس کنٹرول سینٹر ہے، جس میں ڈی این اے ہوتا ہے"
+      },
+      {
+        "en": "Mitochondria are the powerhouse — they produce energy",
+        "ur": "مائٹوکونڈریا پاور ہاؤس ہیں — وہ توانائی پیدا کرتے ہیں"
       }
     ],
     "closing_message": {
       "en": "Click 'Mark Complete' to save your progress and continue.",
-      "ur": "اپنی پیشرفت محفوظ کرنے اور آگے بڑھنے کے لیے 'مکمل کریں' پر کلک کریں۔"
+      "ur": "اپنی پیشرفت محفوظ کرنے کے لیے 'مکمل کریں' پر کلک کریں۔"
     }
   }
 }
