@@ -11,7 +11,7 @@ import AdminLayout from '@/pages/admin/AdminLayout';
 import { logEvent } from '@/lib/analytics';
 
 import LandingPage from '@/pages/LandingPage';
-import Login from '@/pages/Login';
+import LoginPage from '@/pages/auth/LoginPage';
 import Register from '@/pages/Register';
 import Pricing from '@/pages/Pricing';
 import About from '@/pages/About';
@@ -89,7 +89,7 @@ export default function App() {
             </Route>
 
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
-            <Route path="/login" element={<Login />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<Register />} />
 
             {/* Protected — student app shell (Sidebar + Outlet) */}
@@ -118,6 +118,7 @@ export default function App() {
               }
             >
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
               <Route path="/admin/content/subjects" element={<SubjectManager />} />
               <Route path="/admin/content/chapters" element={<ChapterManager />} />
               <Route path="/admin/content/topics" element={<TopicEditor />} />

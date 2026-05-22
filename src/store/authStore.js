@@ -3,7 +3,11 @@ import { supabase } from '@/lib/supabase';
 import { logEvent } from '@/lib/analytics';
 
 function deriveIsAdmin(profile) {
-  return profile?.role === 'admin';
+  return profile?.role === 'super_admin';
+}
+
+function deriveIsAcademyOwner(profile) {
+  return profile?.role === 'academy_owner';
 }
 
 function deriveIsPremium(subscription) {
@@ -26,6 +30,7 @@ export const useAuthStore = create((set, get) => ({
   subscription: null,
   loading: true,
   isAdmin: false,
+  isAcademyOwner: false,
   isPremium: false,
 
   signIn: async (email, password) => {
@@ -84,6 +89,7 @@ export const useAuthStore = create((set, get) => ({
       session: null,
       subscription: null,
       isAdmin: false,
+      isAcademyOwner: false,
       isPremium: false,
       loading: false,
     });
@@ -109,6 +115,7 @@ export const useAuthStore = create((set, get) => ({
         session: null,
         subscription: null,
         isAdmin: false,
+        isAcademyOwner: false,
         isPremium: false,
         loading: false,
       });
@@ -118,7 +125,7 @@ export const useAuthStore = create((set, get) => ({
     const [profileRes, subRes] = await Promise.all([
       supabase
         .from('users')
-        .select('id, email, full_name, role, avatar_url, class_level, created_at, updated_at')
+        .select('id, email, full_name, phone, role, avatar_url, class_level, academy_id, academy_class_id, created_at, updated_at')
         .eq('id', session.user.id)
         .maybeSingle(),
       supabase
@@ -147,6 +154,7 @@ export const useAuthStore = create((set, get) => ({
       profile,
       subscription,
       isAdmin: deriveIsAdmin(profile),
+      isAcademyOwner: deriveIsAcademyOwner(profile),
       isPremium: deriveIsPremium(subscription),
       loading: false,
     });
@@ -177,7 +185,11 @@ export const useAuthStore = create((set, get) => ({
       return { error };
     }
 
-    set({ profile: data, isAdmin: deriveIsAdmin(data) });
+    set({
+      profile: data,
+      isAdmin: deriveIsAdmin(data),
+      isAcademyOwner: deriveIsAcademyOwner(data),
+    });
     return { error: null, data };
   },
 }));

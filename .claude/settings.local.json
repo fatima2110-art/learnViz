@@ -45,7 +45,11 @@
       "Bash(sed 's/=.*$/=<redacted-length>/')",
       "Bash(awk -F= '/^VITE_SUPABASE_URL=/ {print \"URL len=\"length\\($2\\)} /^VITE_SUPABASE_ANON_KEY=/ {print \"KEY len=\"length\\($2\\)}' \"e:/Simulation Project/.env\")",
       "Bash(node -e ' *)",
-      "Bash(node tmp_validate.cjs)"
+      "Bash(node tmp_validate.cjs)",
+      "Bash(mkdir -p \"e:/Simulation Project/migrations\")"
+    ],
+    "additionalDirectories": [
+      "e:\\Simulation Project"
     ]
   }
 }
