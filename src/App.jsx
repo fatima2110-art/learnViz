@@ -14,6 +14,8 @@ import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import AcademySignup from '@/pages/auth/AcademySignup';
 import AcademyWelcome from '@/pages/auth/AcademyWelcome';
+import StudentSignup from '@/pages/auth/StudentSignup';
+import PendingApproval from '@/pages/student/PendingApproval';
 import Register from '@/pages/Register';
 import Pricing from '@/pages/Pricing';
 import About from '@/pages/About';
@@ -95,10 +97,12 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<Register />} />
             <Route path="/signup/academy" element={<AcademySignup />} />
+            <Route path="/signup/student" element={<StudentSignup />} />
 
             {/* Protected — standalone full-screen pages (no app shell) */}
             <Route path="/academy/welcome" element={<ProtectedRoute><AcademyWelcome /></ProtectedRoute>} />
             <Route path="/account/suspended" element={<ProtectedRoute><SuspendedAccount /></ProtectedRoute>} />
+            <Route path="/student/pending" element={<ProtectedRoute><PendingApproval /></ProtectedRoute>} />
 
             {/* Protected — student app shell (Sidebar + Outlet) */}
             <Route

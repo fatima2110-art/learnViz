@@ -1,26 +1,47 @@
 // Auth helpers shared across login flows.
 //
-//   • loginWithSecretKey(key)       — invokes the `login-with-secret-key` edge
-//                                     function, then sets the returned session
-//                                     on the local Supabase client.
-//   • signUpAcademyOwner(fields)    — creates auth user + users row + academies
-//                                     row atomically; auto signs in on success.
-//   • getPostLoginRedirect(role, academyStatus)
-//                                   — single source of truth for post-login URL.
+//   • loginWithSecretKey(key)        — invokes the `login-with-secret-key` edge
+//                                      function, then sets the returned session
+//                                      on the local Supabase client.
+//   • signUpAcademyOwner(fields)     — creates auth user + users row + academies
+//                                      row atomically; auto signs in on success.
+//   • signUpStudentIndividual(fields)— creates a student account with
+//                                      status='pending_approval'.
+//   • getPostLoginRedirect(profile, academy)
+//                                    — single source of truth for post-login URL.
 
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 
-const ROLE_HOME = {
-  super_admin: '/admin/dashboard',
-  student: '/dashboard',
-};
+// Centralised post-login routing. Reads the whole profile + academy so a single
+// call covers role, individual-student approval state, and academy suspension.
+//
+// Order of checks matters:
+//   1. super_admin            → admin dashboard, no status gate
+//   2. academy_owner suspended → suspended screen
+//   3. academy_owner active    → academy dashboard
+//   4. student suspended       → suspended screen
+//   5. student pending         → pending-approval screen
+//   6. student active          → /dashboard
+//   7. unknown role            → /dashboard (safe fallback)
+export function getPostLoginRedirect(profile, academy = null) {
+  const role         = profile?.role ?? null;
+  const userStatus   = profile?.status ?? 'active';
+  const academyStatus = academy?.status ?? null;
 
-export function getPostLoginRedirect(role, academyStatus = null) {
+  if (role === 'super_admin') return '/admin/dashboard';
+
   if (role === 'academy_owner') {
     return academyStatus === 'suspended' ? '/account/suspended' : '/academy/dashboard';
   }
-  return ROLE_HOME[role] ?? '/dashboard';
+
+  if (role === 'student') {
+    if (userStatus === 'suspended')        return '/account/suspended';
+    if (userStatus === 'pending_approval') return '/student/pending';
+    return '/dashboard';
+  }
+
+  return '/dashboard';
 }
 
 const KEY_PATTERN = /^[A-Z0-9]{16}$/;
@@ -179,6 +200,59 @@ export async function signUpAcademyOwner({
   }
 
   // Hydrate the store so profile.role + academy.status are readable immediately
+  await useAuthStore.getState().refreshSession();
+
+  return { error: null, needsEmailConfirmation: false };
+}
+
+
+// ── Individual student self-signup ────────────────────────────────────────────
+// Public, no academy affiliation. Lands in status='pending_approval' until a
+// super_admin flips the row. Auto sign-in is fine even while pending — the
+// pending screen is the only place they can reach (post-login redirect routes
+// them there, RLS blocks everything else).
+export async function signUpStudentIndividual({
+  email,
+  password,
+  fullName,
+  phone,
+  grade,
+  city,
+}) {
+  const { data: authData, error: authErr } = await supabase.auth.signUp({
+    email,
+    password,
+  });
+  if (authErr) {
+    return { error: { message: authErr.message } };
+  }
+
+  const userId = authData.user?.id;
+  if (!userId) {
+    return { error: { message: 'Signup failed. Please try again.' } };
+  }
+
+  if (!authData.session) {
+    return { error: null, needsEmailConfirmation: true };
+  }
+
+  // class_level is the legacy v1.0 column; we mirror grade into it so existing
+  // student-facing queries that filter on class_level keep working.
+  const { error: profileErr } = await supabase.from('users').insert({
+    id: userId,
+    email,
+    full_name: fullName,
+    phone: phone || null,
+    role: 'student',
+    grade,
+    class_level: grade,
+    city: city || null,
+    status: 'pending_approval',
+  });
+  if (profileErr) {
+    return { error: { message: profileErr.message } };
+  }
+
   await useAuthStore.getState().refreshSession();
 
   return { error: null, needsEmailConfirmation: false };

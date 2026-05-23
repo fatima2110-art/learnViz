@@ -40,7 +40,7 @@ export default function LoginPage() {
     const { profile, academy } = useAuthStore.getState();
     toast.success('Welcome back!');
     navigate(
-      requestedRedirect ?? getPostLoginRedirect(profile?.role, academy?.status),
+      requestedRedirect ?? getPostLoginRedirect(profile, academy),
       { replace: true },
     );
   }
@@ -144,15 +144,15 @@ export default function LoginPage() {
             </motion.section>
           </div>
 
-          {/* ── Footer: register links + admin login affordance ──────── */}
+          {/* ── Footer: signup links + admin login affordance ────────── */}
           <motion.div variants={fadeInUp} className="mt-10 space-y-3">
             <p className="text-sm text-ink-muted">
-              {t('login.newHere')}{' '}
+              {t('login.newStudent')}{' '}
               <Link
-                to="/register"
+                to="/signup/student"
                 className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
               >
-                {t('login.createAccount')} <ArrowRight className="h-3.5 w-3.5" />
+                {t('login.signUpStudent')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </p>
 
