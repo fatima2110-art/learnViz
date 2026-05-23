@@ -30,6 +30,8 @@ import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
 
 import AdminDashboard from '@/pages/admin/AdminDashboard';
+import PendingStudentsPage from '@/pages/admin/PendingStudentsPage';
+import AcademiesPage from '@/pages/admin/AcademiesPage';
 import SubjectManager from '@/pages/admin/content/SubjectManager';
 import ChapterManager from '@/pages/admin/content/ChapterManager';
 import TopicEditor from '@/pages/admin/content/TopicEditor';
@@ -121,16 +123,18 @@ export default function App() {
               <Route path="/topic/:id" element={<TopicView />} />
             </Route>
 
-            {/* Protected — admin shell */}
+            {/* Protected — admin shell (super_admin only) */}
             <Route
               element={
-                <ProtectedRoute requireAdmin>
+                <ProtectedRoute requiredRole="super_admin">
                   <AdminLayout />
                 </ProtectedRoute>
               }
             >
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/pending-students" element={<PendingStudentsPage />} />
+              <Route path="/admin/academies" element={<AcademiesPage />} />
               <Route path="/admin/content/subjects" element={<SubjectManager />} />
               <Route path="/admin/content/chapters" element={<ChapterManager />} />
               <Route path="/admin/content/topics" element={<TopicEditor />} />
