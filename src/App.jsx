@@ -12,9 +12,12 @@ import { logEvent } from '@/lib/analytics';
 
 import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/auth/LoginPage';
+import AcademySignup from '@/pages/auth/AcademySignup';
+import AcademyWelcome from '@/pages/auth/AcademyWelcome';
 import Register from '@/pages/Register';
 import Pricing from '@/pages/Pricing';
 import About from '@/pages/About';
+import SuspendedAccount from '@/pages/account/SuspendedAccount';
 import Dashboard from '@/pages/Dashboard';
 import Progress from '@/pages/Progress';
 import Profile from '@/pages/Profile';
@@ -91,6 +94,11 @@ export default function App() {
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/signup/academy" element={<AcademySignup />} />
+
+            {/* Protected — standalone full-screen pages (no app shell) */}
+            <Route path="/academy/welcome" element={<ProtectedRoute><AcademyWelcome /></ProtectedRoute>} />
+            <Route path="/account/suspended" element={<ProtectedRoute><SuspendedAccount /></ProtectedRoute>} />
 
             {/* Protected — student app shell (Sidebar + Outlet) */}
             <Route

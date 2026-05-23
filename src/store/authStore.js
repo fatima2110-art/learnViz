@@ -28,6 +28,7 @@ export const useAuthStore = create((set, get) => ({
   profile: null,
   session: null,
   subscription: null,
+  academy: null,
   loading: true,
   isAdmin: false,
   isAcademyOwner: false,
@@ -88,6 +89,7 @@ export const useAuthStore = create((set, get) => ({
       profile: null,
       session: null,
       subscription: null,
+      academy: null,
       isAdmin: false,
       isAcademyOwner: false,
       isPremium: false,
@@ -114,6 +116,7 @@ export const useAuthStore = create((set, get) => ({
         profile: null,
         session: null,
         subscription: null,
+        academy: null,
         isAdmin: false,
         isAcademyOwner: false,
         isPremium: false,
@@ -148,11 +151,27 @@ export const useAuthStore = create((set, get) => ({
     const profile = profileRes.data ?? null;
     const subscription = subRes.data ?? null;
 
+    // For academy_owners, fetch their academy so routing and suspension checks
+    // can read academy.status without a separate query.
+    let academy = null;
+    if (profile?.role === 'academy_owner' && profile?.academy_id) {
+      const { data: academyData, error: academyErr } = await supabase
+        .from('academies')
+        .select('id, name, status, suspension_reason, suspended_at')
+        .eq('id', profile.academy_id)
+        .maybeSingle();
+      if (academyErr) {
+        console.error('[auth] refreshSession academy load failed:', academyErr.message);
+      }
+      academy = academyData ?? null;
+    }
+
     set({
       user: session.user,
       session,
       profile,
       subscription,
+      academy,
       isAdmin: deriveIsAdmin(profile),
       isAcademyOwner: deriveIsAcademyOwner(profile),
       isPremium: deriveIsPremium(subscription),
@@ -189,6 +208,7 @@ export const useAuthStore = create((set, get) => ({
       profile: data,
       isAdmin: deriveIsAdmin(data),
       isAcademyOwner: deriveIsAcademyOwner(data),
+      // academy is not updated here — call refreshSession if academy fields change
     });
     return { error: null, data };
   },

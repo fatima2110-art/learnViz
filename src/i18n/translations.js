@@ -376,6 +376,9 @@ export const en = {
   'login.tagline2': 'Understand it.',
   'login.or': 'or',
   'login.invalidKey': 'Please enter the full 16-character key.',
+  'login.runAcademy': 'Running an academy?',
+  'login.registerAcademy': 'Register your academy',
+
   'register.title': 'Create your account',
   'register.subtitle': 'Join thousands of Punjab Board students learning visually.',
   'register.fullName': 'Full name',
@@ -831,6 +834,9 @@ export const ur = {
   'login.tagline2': 'اسے سمجھیں۔',
   'login.or': 'یا',
   'login.invalidKey': 'مہربانی کرکے مکمل ۱۶ حروف کی کلید درج کریں۔',
+  'login.runAcademy': 'اکیڈمی چلاتے ہیں؟',
+  'login.registerAcademy': 'اپنی اکیڈمی رجسٹر کریں',
+
   'register.title': 'اپنا اکاؤنٹ بنائیں',
   'register.subtitle': 'ہزاروں پنجاب بورڈ طلباء کے ساتھ بصری انداز میں سیکھیں۔',
   'register.fullName': 'پورا نام',

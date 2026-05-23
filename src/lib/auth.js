@@ -1,22 +1,25 @@
 // Auth helpers shared across login flows.
 //
-//   • loginWithSecretKey(key)   — invokes the `login-with-secret-key` edge
-//                                  function, then sets the returned session
-//                                  on the local Supabase client so the rest
-//                                  of the app treats the user as signed in.
-//   • getPostLoginRedirect(role) — single source of truth for the URL each
-//                                  role lands on after a successful sign-in.
+//   • loginWithSecretKey(key)       — invokes the `login-with-secret-key` edge
+//                                     function, then sets the returned session
+//                                     on the local Supabase client.
+//   • signUpAcademyOwner(fields)    — creates auth user + users row + academies
+//                                     row atomically; auto signs in on success.
+//   • getPostLoginRedirect(role, academyStatus)
+//                                   — single source of truth for post-login URL.
 
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 
 const ROLE_HOME = {
   super_admin: '/admin/dashboard',
-  academy_owner: '/academy/dashboard',
   student: '/dashboard',
 };
 
-export function getPostLoginRedirect(role) {
+export function getPostLoginRedirect(role, academyStatus = null) {
+  if (role === 'academy_owner') {
+    return academyStatus === 'suspended' ? '/account/suspended' : '/academy/dashboard';
+  }
   return ROLE_HOME[role] ?? '/dashboard';
 }
 
@@ -91,4 +94,92 @@ export async function loginWithSecretKey(key) {
   await useAuthStore.getState().refreshSession();
 
   return { error: null };
+}
+
+// ── Academy owner self-signup ─────────────────────────────────────────────────
+// Three-step atomic flow (within the limits of client-side Supabase):
+//   1. Create auth.users entry via signUp
+//   2. Insert public.users row with role='academy_owner'
+//   3. Insert public.academies row → get academy.id → patch users.academy_id
+// All inserts run under the new user's authenticated session so RLS applies
+// (INSERT policies on both tables allow owner_user_id = auth.uid()).
+//
+// needsEmailConfirmation: true means Supabase sent a confirmation email and
+// there is no active session yet. In that case the caller should show a
+// "check your email" message and skip the dashboard redirect.
+export async function signUpAcademyOwner({
+  ownerEmail,
+  password,
+  ownerFullName,
+  academyName,
+  contactEmail,
+  contactPhone,
+  city,
+  description,
+}) {
+  // Step 1 — create auth user
+  const { data: authData, error: authErr } = await supabase.auth.signUp({
+    email: ownerEmail,
+    password,
+  });
+  if (authErr) {
+    return { error: { message: authErr.message } };
+  }
+
+  const userId = authData.user?.id;
+  if (!userId) {
+    return { error: { message: 'Signup failed. Please try again.' } };
+  }
+
+  // If email confirmation is required the session is null and the inserts
+  // below would fail (no auth context for RLS). Surface as a recoverable state.
+  const hasSession = !!authData.session;
+  if (!hasSession) {
+    return { error: null, needsEmailConfirmation: true };
+  }
+
+  // Step 2 — create the public.users profile row
+  const { error: profileErr } = await supabase.from('users').insert({
+    id: userId,
+    email: ownerEmail,
+    full_name: ownerFullName,
+    role: 'academy_owner',
+  });
+  if (profileErr) {
+    return { error: { message: profileErr.message } };
+  }
+
+  // Step 3a — create the academies row
+  const { data: academy, error: acadErr } = await supabase
+    .from('academies')
+    .insert({
+      name: academyName,
+      owner_user_id: userId,
+      contact_email: contactEmail,
+      contact_phone: contactPhone,
+      city: city || null,
+      description: description || null,
+      status: 'active',
+    })
+    .select('id')
+    .single();
+
+  if (acadErr) {
+    return { error: { message: acadErr.message } };
+  }
+
+  // Step 3b — back-link users.academy_id so get_my_academy_id() works
+  const { error: linkErr } = await supabase
+    .from('users')
+    .update({ academy_id: academy.id })
+    .eq('id', userId);
+
+  if (linkErr) {
+    return { error: { message: linkErr.message } };
+  }
+
+  // Hydrate the store so profile.role + academy.status are readable immediately
+  await useAuthStore.getState().refreshSession();
+
+  return { error: null, needsEmailConfirmation: false };
 }

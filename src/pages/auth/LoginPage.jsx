@@ -37,9 +37,12 @@ export default function LoginPage() {
   const requestedRedirect = location.state?.from?.pathname || null;
 
   function routeAfterLogin() {
-    const role = useAuthStore.getState().profile?.role;
+    const { profile, academy } = useAuthStore.getState();
     toast.success('Welcome back!');
-    navigate(requestedRedirect ?? getPostLoginRedirect(role), { replace: true });
+    navigate(
+      requestedRedirect ?? getPostLoginRedirect(profile?.role, academy?.status),
+      { replace: true },
+    );
   }
 
   function focusEmailForm() {
@@ -141,7 +144,7 @@ export default function LoginPage() {
             </motion.section>
           </div>
 
-          {/* ── Footer: register link + admin login affordance ────────── */}
+          {/* ── Footer: register links + admin login affordance ──────── */}
           <motion.div variants={fadeInUp} className="mt-10 space-y-3">
             <p className="text-sm text-ink-muted">
               {t('login.newHere')}{' '}
@@ -150,6 +153,16 @@ export default function LoginPage() {
                 className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
               >
                 {t('login.createAccount')} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </p>
+
+            <p className="text-sm text-ink-muted">
+              {t('login.runAcademy')}{' '}
+              <Link
+                to="/signup/academy"
+                className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
+              >
+                {t('login.registerAcademy')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </p>
 
