@@ -32,6 +32,14 @@ import NotFound from '@/pages/NotFound';
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import PendingStudentsPage from '@/pages/admin/PendingStudentsPage';
 import AcademiesPage from '@/pages/admin/AcademiesPage';
+
+import AcademyLayout from '@/pages/academy/AcademyLayout';
+import AcademyDashboard from '@/pages/academy/AcademyDashboard';
+import ClassesPage from '@/pages/academy/ClassesPage';
+import StudentsPage from '@/pages/academy/StudentsPage';
+import AcademyPendingStudentsPage from '@/pages/academy/AcademyPendingStudentsPage';
+import SecretKeysPage from '@/pages/academy/SecretKeysPage';
+import SettingsPage from '@/pages/academy/SettingsPage';
 import SubjectManager from '@/pages/admin/content/SubjectManager';
 import ChapterManager from '@/pages/admin/content/ChapterManager';
 import TopicEditor from '@/pages/admin/content/TopicEditor';
@@ -121,6 +129,23 @@ export default function App() {
               <Route path="/subject/:id" element={<SubjectView />} />
               <Route path="/chapter/:id" element={<ChapterView />} />
               <Route path="/topic/:id" element={<TopicView />} />
+            </Route>
+
+            {/* Protected — academy owner shell (status guard handled by ProtectedRoute) */}
+            <Route
+              element={
+                <ProtectedRoute requiredRole="academy_owner">
+                  <AcademyLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/academy" element={<AcademyDashboard />} />
+              <Route path="/academy/dashboard" element={<AcademyDashboard />} />
+              <Route path="/academy/classes" element={<ClassesPage />} />
+              <Route path="/academy/students" element={<StudentsPage />} />
+              <Route path="/academy/pending-students" element={<AcademyPendingStudentsPage />} />
+              <Route path="/academy/secret-keys" element={<SecretKeysPage />} />
+              <Route path="/academy/settings" element={<SettingsPage />} />
             </Route>
 
             {/* Protected — admin shell (super_admin only) */}

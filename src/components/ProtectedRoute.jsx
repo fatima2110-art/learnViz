@@ -19,14 +19,36 @@ import { Spinner } from '@/components/ui/Spinner';
 export function ProtectedRoute({ children, requireAdmin = false, requiredRole = null }) {
   const user     = useAuthStore((s) => s.user);
   const profile  = useAuthStore((s) => s.profile);
+  const academy  = useAuthStore((s) => s.academy);
   const loading  = useAuthStore((s) => s.loading);
   const location = useLocation();
 
   // Normalise: requireAdmin is shorthand for super_admin
   const required = requireAdmin ? ['super_admin'] : toArray(requiredRole);
 
-  const role          = profile?.role ?? null;
-  const roleMismatch  = !loading && !!user && required.length > 0 && !required.includes(role);
+  const role         = profile?.role ?? null;
+  const roleMismatch = !loading && !!user && required.length > 0 && !required.includes(role);
+
+  // Bail-out states for academy_owners whose account is no longer live.
+  // We do NOT block on the /account/suspended route itself (the user has to
+  // be able to land there) — only on every other authed route.
+  const onSuspendedScreen = location.pathname === '/account/suspended';
+  const academySuspended  =
+    !loading &&
+    !!user &&
+    role === 'academy_owner' &&
+    academy?.status === 'suspended' &&
+    !onSuspendedScreen;
+
+  // Individual students stuck in the approval queue may only see the pending
+  // screen and the suspended screen (when applicable). Anything else punts
+  // them back to the pending screen so they don't see half-rendered UI.
+  const studentPendingRedirect =
+    !loading &&
+    !!user &&
+    role === 'student' &&
+    profile?.status === 'pending_approval' &&
+    !['/student/pending', '/account/suspended'].includes(location.pathname);
 
   useEffect(() => {
     if (roleMismatch) toast.error('You do not have access to that page.');
@@ -42,6 +64,14 @@ export function ProtectedRoute({ children, requireAdmin = false, requiredRole = 
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (academySuspended) {
+    return <Navigate to="/account/suspended" replace />;
+  }
+
+  if (studentPendingRedirect) {
+    return <Navigate to="/student/pending" replace />;
   }
 
   if (roleMismatch) {
