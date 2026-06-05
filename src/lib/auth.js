@@ -55,6 +55,10 @@ function messageForCode(code) {
       return 'Invalid key. Please check and try again.';
     case 'key_revoked':
       return 'This key has been revoked. Please contact your academy.';
+    case 'account_pending':
+      return "Your account isn't activated yet. Please ask your academy to approve you.";
+    case 'account_suspended':
+      return 'Your account has been deactivated. Please contact your academy.';
     case 'rate_limited':
       return 'Too many attempts. Please try again in 15 minutes.';
     case 'invalid_request':

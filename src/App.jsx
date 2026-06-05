@@ -12,6 +12,7 @@ import { logEvent } from '@/lib/analytics';
 
 import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/auth/LoginPage';
+import AdminLoginPage from '@/pages/auth/AdminLoginPage';
 import AcademySignup from '@/pages/auth/AcademySignup';
 import AcademyWelcome from '@/pages/auth/AcademyWelcome';
 import StudentSignup from '@/pages/auth/StudentSignup';
@@ -105,6 +106,7 @@ export default function App() {
 
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/admin-login" element={<AdminLoginPage />} />
             <Route path="/register" element={<Register />} />
             <Route path="/signup/academy" element={<AcademySignup />} />
             <Route path="/signup/student" element={<StudentSignup />} />

@@ -160,7 +160,7 @@ Deno.serve(async (req: Request) => {
   //    revoked from missing for the user-facing message).
   const { data: keyRow, error: keyErr } = await admin
     .from('secret_keys')
-    .select('id, status')
+    .select('id, status, student_user_id')
     .eq('key', key)
     .maybeSingle();
 
@@ -176,6 +176,45 @@ Deno.serve(async (req: Request) => {
   }
   if (keyRow.status !== 'active') {
     return json({ error: 'invalid_key' });
+  }
+
+  // 4b. Block login if the student's user row is not active. Academies hand
+  //     out a key the moment they enroll a student, but the student can't use
+  //     it until the academy owner explicitly approves them.
+  //
+  //     account_pending   — academy enrolled but hasn't approved yet
+  //     account_suspended — access revoked (by academy_owner) or super_admin
+  //
+  //     student_user_id should always be set for academy-issued keys (the
+  //     enroll-student edge function stamps it at creation). If it's somehow
+  //     NULL we fall through to invalid_key rather than leaking the state.
+  if (keyRow.student_user_id) {
+    const { data: studentRow, error: studentErr } = await admin
+      .from('users')
+      .select('status')
+      .eq('id', keyRow.student_user_id)
+      .maybeSingle();
+
+    if (studentErr) {
+      console.error('[login-with-secret-key] users lookup failed:', studentErr.message);
+      return json({ error: 'server_error' }, 500);
+    }
+    if (!studentRow) {
+      // Key has a pointer but no matching user row — treat as invalid_key
+      // rather than leaking the internal inconsistency.
+      console.error(
+        '[login-with-secret-key] orphan secret_key — user row missing for',
+        keyRow.student_user_id,
+      );
+      return json({ error: 'invalid_key' });
+    }
+    if (studentRow.status === 'pending_approval') {
+      return json({ error: 'account_pending' });
+    }
+    if (studentRow.status === 'suspended') {
+      return json({ error: 'account_suspended' });
+    }
+    // anything else is treated as active and we fall through to sign-in
   }
 
   // 5. Fetch the synthetic credentials.

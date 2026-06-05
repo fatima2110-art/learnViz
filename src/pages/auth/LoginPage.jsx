@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, KeyRound, Mail } from 'lucide-react';
+import { ArrowRight, KeyRound, X, ArrowLeft, Building2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { Logo } from '@/components/Logo';
@@ -30,9 +30,7 @@ export default function LoginPage() {
   const location = useLocation();
   const { t } = useLanguage();
 
-  const [mobileTab, setMobileTab] = useState('secret');
-  const [highlightEmail, setHighlightEmail] = useState(false);
-  const emailSectionRef = useRef(null);
+  const [mode, setMode] = useState('role-select'); // 'role-select' | 'secret-key' | 'email'
 
   const requestedRedirect = location.state?.from?.pathname || null;
 
@@ -45,13 +43,12 @@ export default function LoginPage() {
     );
   }
 
-  function focusEmailForm() {
-    setMobileTab('email');
-    setHighlightEmail(true);
-    setTimeout(() => setHighlightEmail(false), 1600);
-    requestAnimationFrame(() => {
-      emailSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+  function selectRole(role) {
+    setMode(role === 'student' ? 'secret-key' : 'email');
+  }
+
+  function backToRoleSelect() {
+    setMode('role-select');
   }
 
   return (
@@ -62,119 +59,44 @@ export default function LoginPage() {
       </aside>
 
       {/* Forms column */}
-      <main className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
+      <main className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16 relative">
         <div className="flex items-center justify-between lg:hidden">
           <Logo variant="full" size="md" />
         </div>
         <Logo variant="full" size="lg" className="hidden lg:flex mb-8" />
 
+        {/* Role selector always rendered, dims when modal is open */}
         <motion.div
-          variants={containerStagger}
-          initial="hidden"
-          animate="visible"
-          className="mx-auto w-full max-w-md flex-1 flex flex-col justify-center py-10"
+          animate={{ opacity: mode === 'role-select' ? 1 : 0.4 }}
+          transition={{ duration: 0.2 }}
+          className={mode === 'role-select' ? 'pointer-events-auto' : 'pointer-events-none'}
         >
-          <motion.header variants={fadeInUp} className="mb-8">
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-              {t('login.welcomeBack')}
-            </h1>
-            <p className="mt-2 text-base text-ink-muted">{t('login.signInToContinue')}</p>
-          </motion.header>
+          <RoleSelector onSelectRole={selectRole} />
+        </motion.div>
 
-          {/* ── Mobile: tabs switch between Secret Key / Email ────────── */}
-          <motion.div variants={fadeInUp} className="lg:hidden">
-            <MobileTabs active={mobileTab} onChange={setMobileTab} t={t} />
-
-            <div className="mt-6">
-              <AnimatePresence mode="wait" initial={false}>
-                {mobileTab === 'secret' ? (
-                  <motion.section
-                    key="secret"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <SectionHeading icon={KeyRound} title={t('login.academyStudent')} />
-                    <SecretKeyLogin onSuccess={routeAfterLogin} />
-                  </motion.section>
-                ) : (
-                  <motion.section
-                    key="email"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <SectionHeading icon={Mail} title={t('login.individualOrOwner')} />
-                    <EmailLogin
-                      ref={emailSectionRef}
-                      highlighted={highlightEmail}
-                      onSuccess={routeAfterLogin}
-                    />
-                  </motion.section>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          {/* ── Desktop: both sections stacked, divider between ───────── */}
-          <div className="hidden lg:block">
-            <motion.section variants={fadeInUp}>
-              <SectionHeading icon={KeyRound} title={t('login.academyStudent')} />
-              <SecretKeyLogin onSuccess={routeAfterLogin} />
-            </motion.section>
-
-            <motion.div
-              variants={fadeInUp}
-              className="my-8 flex items-center gap-4 text-xs uppercase tracking-[0.18em] text-ink-muted"
-            >
-              <span className="h-px flex-1 bg-border" />
-              <span>{t('login.or')}</span>
-              <span className="h-px flex-1 bg-border" />
-            </motion.div>
-
-            <motion.section variants={fadeInUp}>
-              <SectionHeading icon={Mail} title={t('login.individualOrOwner')} />
-              <EmailLogin
-                ref={emailSectionRef}
-                highlighted={highlightEmail}
+        {/* Modal appears on top when a role is selected */}
+        <AnimatePresence>
+          {mode !== 'role-select' && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-40 cursor-pointer"
+                style={{ background: 'rgba(0,0,0,0.35)' }}
+                onClick={backToRoleSelect}
+              />
+              {/* Modal */}
+              <LoginModal
+                mode={mode}
+                onBack={backToRoleSelect}
                 onSuccess={routeAfterLogin}
               />
-            </motion.section>
-          </div>
-
-          {/* ── Footer: signup links + admin login affordance ────────── */}
-          <motion.div variants={fadeInUp} className="mt-10 space-y-3">
-            <p className="text-sm text-ink-muted">
-              {t('login.newStudent')}{' '}
-              <Link
-                to="/signup/student"
-                className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
-              >
-                {t('login.signUpStudent')} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </p>
-
-            <p className="text-sm text-ink-muted">
-              {t('login.runAcademy')}{' '}
-              <Link
-                to="/signup/academy"
-                className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent transition-colors"
-              >
-                {t('login.registerAcademy')} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </p>
-
-            <button
-              type="button"
-              onClick={focusEmailForm}
-              className="text-xs text-ink-muted hover:text-accent transition-colors underline-offset-2 hover:underline"
-            >
-              {t('login.adminLogin')}
-            </button>
-          </motion.div>
-        </motion.div>
+            </>
+          )}
+        </AnimatePresence>
 
         <footer className="mt-8 text-xs text-ink-muted">
           © {new Date().getFullYear()} Code Nexus Ltd. · PTB Visual Learning
@@ -186,56 +108,6 @@ export default function LoginPage() {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Local helpers
-
-function SectionHeading({ icon: Icon, title }) {
-  return (
-    <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-ink">
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-accent/10 text-accent">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      {title}
-    </h2>
-  );
-}
-
-function MobileTabs({ active, onChange, t }) {
-  const tabs = [
-    { id: 'secret', label: t('login.tabSecretKey'), icon: KeyRound },
-    { id: 'email', label: t('login.tabEmail'), icon: Mail },
-  ];
-
-  return (
-    <div role="tablist" className="relative grid grid-cols-2 rounded-2xl bg-canvas border border-border p-1">
-      {tabs.map((tab) => {
-        const selected = tab.id === active;
-        const Icon = tab.icon;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onChange(tab.id)}
-            className={cn(
-              'relative z-10 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200',
-              selected ? 'text-ink' : 'text-ink-muted hover:text-ink',
-            )}
-          >
-            {selected && (
-              <motion.span
-                layoutId="login-mobile-tab"
-                className="absolute inset-0 -z-10 rounded-xl bg-surface shadow-soft"
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-              />
-            )}
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function BrandingPanel({ t }) {
   return (
@@ -253,5 +125,153 @@ function BrandingPanel({ t }) {
         </p>
       </div>
     </div>
+  );
+}
+
+// ── Role Selector ──────────────────────────────────────────────────────────
+
+function RoleSelector({ onSelectRole }) {
+  return (
+    <motion.div
+      variants={containerStagger}
+      initial="hidden"
+      animate="visible"
+      className="mx-auto w-full max-w-md flex-1 flex flex-col justify-center py-10"
+    >
+      <motion.header variants={fadeInUp} className="mb-10">
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          Sign in
+        </h1>
+        <p className="mt-2 text-sm text-ink-muted">
+          Select your role to continue
+        </p>
+      </motion.header>
+
+      <div className="space-y-3 mb-10">
+        {/* Academy Student Card */}
+        <motion.button
+          variants={fadeInUp}
+          type="button"
+          onClick={() => onSelectRole('student')}
+          className="w-full group relative overflow-hidden rounded-2xl border border-border bg-surface p-5 text-left transition-all hover:border-premium/50 hover:shadow-md"
+        >
+          <div className="flex items-start gap-4">
+            <div className="mt-1 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-premium/10 text-premium group-hover:bg-premium/15 transition-colors">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-display text-base font-semibold text-ink">
+                Academy Student
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Access with your secret key
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted group-hover:text-premium transition-colors shrink-0 mt-1" />
+          </div>
+        </motion.button>
+
+        {/* Academy Owner Card */}
+        <motion.button
+          variants={fadeInUp}
+          type="button"
+          onClick={() => onSelectRole('owner')}
+          className="w-full group relative overflow-hidden rounded-2xl border border-border bg-surface p-5 text-left transition-all hover:border-premium/50 hover:shadow-md"
+        >
+          <div className="flex items-start gap-4">
+            <div className="mt-1 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-premium/10 text-premium group-hover:bg-premium/15 transition-colors">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-display text-base font-semibold text-ink">
+                Academy Owner
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Access with email & password
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted group-hover:text-premium transition-colors shrink-0 mt-1" />
+          </div>
+        </motion.button>
+      </div>
+
+      {/* Footer */}
+      <motion.div variants={fadeInUp} className="space-y-3 border-t border-border pt-6">
+        <p className="text-xs text-ink-muted text-center">
+          Don't have an account?{' '}
+          <Link
+            to="/signup/student"
+            className="font-medium text-ink hover:text-premium transition-colors"
+          >
+            Sign up as student
+          </Link>
+        </p>
+
+        <p className="text-xs text-ink-muted text-center">
+          Running an academy?{' '}
+          <Link
+            to="/signup/academy"
+            className="font-medium text-ink hover:text-premium transition-colors"
+          >
+            Register your academy
+          </Link>
+        </p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ── Login Modal ─────────────────────────────────────────────────────────────
+
+function LoginModal({ mode, onBack, onSuccess }) {
+  return (
+    <motion.div
+      key={mode}
+      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 12, scale: 0.98 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6 pointer-events-auto"
+      onClick={(e) => e.target === e.currentTarget && onBack()}
+    >
+      <motion.div
+        className="relative w-full max-w-md rounded-3xl bg-surface shadow-lift border border-border p-8 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header with back button */}
+        <div className="flex items-center gap-3 mb-6 -mt-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-ink/5 transition-colors"
+            aria-label="Back to role selector"
+            title="Back"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <h2 className="font-display text-lg font-semibold tracking-tight text-ink flex-1">
+            {mode === 'secret-key' ? 'Academy Student' : 'Academy Owner'}
+          </h2>
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-ink/5 transition-colors"
+            aria-label="Close"
+            title="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Form content */}
+        <div className="mt-4">
+          {mode === 'secret-key' ? (
+            <SecretKeyLogin onSuccess={onSuccess} />
+          ) : (
+            <EmailLogin onSuccess={onSuccess} />
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

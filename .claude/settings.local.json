@@ -46,7 +46,9 @@
       "Bash(awk -F= '/^VITE_SUPABASE_URL=/ {print \"URL len=\"length\\($2\\)} /^VITE_SUPABASE_ANON_KEY=/ {print \"KEY len=\"length\\($2\\)}' \"e:/Simulation Project/.env\")",
       "Bash(node -e ' *)",
       "Bash(node tmp_validate.cjs)",
-      "Bash(mkdir -p \"e:/Simulation Project/migrations\")"
+      "Bash(mkdir -p \"e:/Simulation Project/migrations\")",
+      "Bash(npx eslint *)",
+      "Bash(npx vite *)"
     ],
     "additionalDirectories": [
       "e:\\Simulation Project"

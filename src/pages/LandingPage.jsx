@@ -11,7 +11,6 @@ import {
   Film,
   TrendingUp,
   BookOpen,
-  Shield,
 } from 'lucide-react';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -234,12 +233,6 @@ function Hero() {
           >
             <PlayCircle className="w-4 h-4" /> {t('landing.howItWorks')}
           </button>
-          <Link
-            to="/login?role=admin"
-            className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm border-[1.5px] border-brand-300/50 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white/85 hover:border-brand-400/70 hover:-translate-y-0.5 no-underline"
-          >
-            <Shield className="w-4 h-4" /> {t('landing.adminLogin')}
-          </Link>
         </motion.div>
       </motion.div>
 
