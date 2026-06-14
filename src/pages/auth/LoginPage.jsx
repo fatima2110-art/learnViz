@@ -9,7 +9,7 @@ import { AuthIllustration } from '@/components/auth/AuthIllustration';
 import { SecretKeyLogin } from '@/components/auth/SecretKeyLogin';
 import { EmailLogin } from '@/components/auth/EmailLogin';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { getPostLoginRedirect } from '@/lib/auth';
+import { getPostLoginRedirect, isPathAllowedForRole } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 
 const fadeInUp = {
@@ -36,11 +36,15 @@ export default function LoginPage() {
 
   function routeAfterLogin() {
     const { profile, academy } = useAuthStore.getState();
+    // Honor a saved deep-link only when it belongs to this user's role area;
+    // otherwise fall back to the role's own dashboard.
+    const roleHome = getPostLoginRedirect(profile, academy);
+    const target =
+      requestedRedirect && isPathAllowedForRole(profile?.role, requestedRedirect)
+        ? requestedRedirect
+        : roleHome;
     toast.success('Welcome back!');
-    navigate(
-      requestedRedirect ?? getPostLoginRedirect(profile, academy),
-      { replace: true },
-    );
+    navigate(target, { replace: true });
   }
 
   function selectRole(role) {

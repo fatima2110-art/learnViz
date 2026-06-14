@@ -71,6 +71,12 @@ The upstream skill is installed verbatim from [leonxlnx/taste-skill](https://git
 - Urdu blocks must use the `font-urdu` class. Do **not** force `dir="rtl"` at the app level — Urdu is a content concern, not a layout concern.
 - Never machine-translate. Urdu strings are authored by domain experts.
 
+#### `t()` fallback gotcha — critical
+
+`t('some.key') ?? 'fallback'` **never reaches the fallback.** The `useLanguage` hook returns the key string itself (e.g., `"login.whoAreYou"`) when a translation is missing — that string is truthy, so `??` skips the fallback silently and raw keys appear on screen.
+
+**Rule:** For any page where translations haven't been authored yet, **remove `useLanguage` entirely and hardcode English strings directly.** Only use `t()` where the key is confirmed to exist in `translations.js`.
+
 ### Pakistani market conventions
 
 - Currency: **PKR** shown as `PKR 499` (not `Rs.499`, not `₨499`). Comma-separated thousands: `PKR 3,999`.
@@ -96,9 +102,45 @@ The upstream skill is installed verbatim from [leonxlnx/taste-skill](https://git
 - Admin routes wrap in `AdminLayout` and require `requireAdmin` on `<ProtectedRoute>`.
 - Auth pages (`/login`, `/register`) use their own `AuthLayout` — split-screen, no global chrome.
 
+#### Auth entry points — three-role system
+
+| Route | Visibility | Who |
+|---|---|---|
+| `/login` | Public | Academy Student (secret key) + Academy Owner (email/password) |
+| `/admin-login` | **Private — not linked anywhere** | Super admin only |
+
+- `/login` uses a **role-selector modal overlay** pattern: two role cards always rendered; clicking a card opens a `fixed z-50` modal while the cards dim to `opacity-0.4` with `pointer-events-none` behind it. Mode state: `'role-select' | 'secret-key' | 'email'`.
+- `/admin-login` signs in, hydrates, checks `profile.role === 'super_admin'`, and immediately signs out non-admins. **Never link to `/admin-login` from any public page.**
+- Landing page hero has **no admin button** — removed intentionally. Super admin accesses the platform by typing the URL directly.
+
 ### Stack lock
 
 - **React 18 + Vite 5** — not Next.js. The skill's RSC rules in §2 do not apply.
 - State: **Zustand** for global (auth, toast); local `useState` otherwise.
 - Tailwind: **v3** with the existing config file. Do **not** use v4 syntax (`@theme`, `@source`).
 - Backend: **Supabase only** for MVP — no separate Node server.
+
+---
+
+## 4. Completed feature map
+
+### Auth & login (2026-06-06)
+- [src/pages/auth/LoginPage.jsx](src/pages/auth/LoginPage.jsx) — Role selector + modal overlay
+- [src/pages/auth/AdminLoginPage.jsx](src/pages/auth/AdminLoginPage.jsx) — Private super admin login
+
+### Admin panel (Phase 7 — 2026-05-09)
+Full panel at `/admin/*`: sidebar nav, content CRUD (subjects/chapters/topics), user management, subscription management, analytics, JSON animation builder.
+
+### Academy — student enrollment workflow (Step 10 — 2026-06-06)
+
+| File | Purpose |
+|---|---|
+| [src/components/academy/CredentialsModal.jsx](src/components/academy/CredentialsModal.jsx) | Displays `XXXX-XXXX-XXXX-XXXX` key; Copy / WhatsApp actions |
+| [src/components/academy/EnrollStudentModal.jsx](src/components/academy/EnrollStudentModal.jsx) | Zod form → calls `enroll-student` edge function |
+| [src/components/academy/RejectStudentModal.jsx](src/components/academy/RejectStudentModal.jsx) | Reason textarea → sets student to `suspended` |
+| [src/components/academy/RevokeAccessModal.jsx](src/components/academy/RevokeAccessModal.jsx) | Hard-stop: suspends user + revokes secret key |
+| [src/components/academy/BulkApproveModal.jsx](src/components/academy/BulkApproveModal.jsx) | Post-bulk-approval credential roster |
+| [src/pages/academy/StudentsPage.jsx](src/pages/academy/StudentsPage.jsx) | Active/Suspended tabs, class filter, enroll + revoke |
+| [src/pages/academy/AcademyPendingStudentsPage.jsx](src/pages/academy/AcademyPendingStudentsPage.jsx) | Approval queue with bulk select |
+
+Approval calls hit the `approve-student` Supabase edge function. Single: `{ student_id }`. Bulk: `{ student_ids: [] }`. Credentials are issued **only** at approval time.

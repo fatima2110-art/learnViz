@@ -48,7 +48,11 @@
       "Bash(node tmp_validate.cjs)",
       "Bash(mkdir -p \"e:/Simulation Project/migrations\")",
       "Bash(npx eslint *)",
-      "Bash(npx vite *)"
+      "Bash(npx vite *)",
+      "Bash(ls -la *.env* .env*)",
+      "Bash(find . -maxdepth 2 -name \"*.env*\" -not -path \"*/node_modules/*\")",
+      "Bash(npx supabase *)",
+      "Bash(find . -maxdepth 4 -type d -name \"functions\" -not -path \"*/node_modules/*\")"
     ],
     "additionalDirectories": [
       "e:\\Simulation Project"

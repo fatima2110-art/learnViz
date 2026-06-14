@@ -116,10 +116,12 @@ export default function App() {
             <Route path="/account/suspended" element={<ProtectedRoute><SuspendedAccount /></ProtectedRoute>} />
             <Route path="/student/pending" element={<ProtectedRoute><PendingApproval /></ProtectedRoute>} />
 
-            {/* Protected — student app shell (Sidebar + Outlet) */}
+            {/* Protected — student app shell (Sidebar + Outlet). Locked to the
+                student role so an academy_owner / super_admin who lands here is
+                bounced back to their own dashboard by ProtectedRoute. */}
             <Route
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="student">
                   <AppLayout />
                 </ProtectedRoute>
               }

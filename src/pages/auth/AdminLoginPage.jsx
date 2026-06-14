@@ -48,7 +48,7 @@ export default function AdminLoginPage() {
 
     setLoading(true);
 
-    const { signIn, hydrate } = useAuthStore.getState();
+    const { signIn } = useAuthStore.getState();
     const { error: signInError } = await signIn(email.trim(), password);
 
     if (signInError) {
@@ -57,8 +57,7 @@ export default function AdminLoginPage() {
       return;
     }
 
-    // Hydrate to refresh profile + academy data
-    await hydrate();
+    // signIn already refreshed the session (profile + academy); read it back.
     const { profile: newProfile } = useAuthStore.getState();
 
     if (newProfile?.role !== 'super_admin') {

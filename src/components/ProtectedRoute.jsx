@@ -89,7 +89,10 @@ function toArray(v) {
 function homeForRole(role) {
   if (role === 'super_admin')   return '/admin/dashboard';
   if (role === 'academy_owner') return '/academy/dashboard';
-  return '/dashboard';
+  if (role === 'student')       return '/dashboard';
+  // Authenticated but no/unknown role — can't place them in any shell. Send to
+  // login rather than a guarded route (which would bounce back here forever).
+  return '/login';
 }
 
 export default ProtectedRoute;

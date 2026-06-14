@@ -44,6 +44,19 @@ export function getPostLoginRedirect(profile, academy = null) {
   return '/dashboard';
 }
 
+// Whether a saved deep-link (e.g. location.state.from) belongs to this user's
+// role area. Used after login so a stale link can never drop a user into
+// another role's shell — mirrors the route guards in App.jsx.
+//   /admin/*   → super_admin only
+//   /academy/* → academy_owner only
+//   anything else (student app shell) → student only
+export function isPathAllowedForRole(role, path) {
+  if (!path) return false;
+  if (path.startsWith('/admin'))   return role === 'super_admin';
+  if (path.startsWith('/academy')) return role === 'academy_owner';
+  return role === 'student';
+}
+
 const KEY_PATTERN = /^[A-Z0-9]{16}$/;
 
 // Map the edge function's `error` codes onto messages a 14-year-old would
