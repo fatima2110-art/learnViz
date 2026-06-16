@@ -11,9 +11,12 @@ import AdminLayout from '@/pages/admin/AdminLayout';
 import { logEvent } from '@/lib/analytics';
 
 import LandingPage from '@/pages/LandingPage';
-import LoginPage from '@/pages/auth/LoginPage';
+import UnifiedLogin from '@/pages/auth/UnifiedLogin';
 import AdminLoginPage from '@/pages/auth/AdminLoginPage';
+import SignupChooser from '@/pages/auth/SignupChooser';
 import AcademySignup from '@/pages/auth/AcademySignup';
+import InstituteSignup from '@/pages/auth/InstituteSignup';
+import IndividualSignup from '@/pages/auth/IndividualSignup';
 import AcademyWelcome from '@/pages/auth/AcademyWelcome';
 import StudentSignup from '@/pages/auth/StudentSignup';
 import PendingApproval from '@/pages/student/PendingApproval';
@@ -21,6 +24,7 @@ import Register from '@/pages/Register';
 import Pricing from '@/pages/Pricing';
 import About from '@/pages/About';
 import SuspendedAccount from '@/pages/account/SuspendedAccount';
+import ApprovalStatusScreen from '@/pages/account/ApprovalStatusScreen';
 import Dashboard from '@/pages/Dashboard';
 import Progress from '@/pages/Progress';
 import Profile from '@/pages/Profile';
@@ -105,15 +109,19 @@ export default function App() {
             </Route>
 
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
-            <Route path="/login" element={<LoginPage />} />
+            <Route path="/login" element={<UnifiedLogin />} />
             <Route path="/admin-login" element={<AdminLoginPage />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/signup" element={<SignupChooser />} />
             <Route path="/signup/academy" element={<AcademySignup />} />
+            <Route path="/signup/institute" element={<InstituteSignup />} />
             <Route path="/signup/student" element={<StudentSignup />} />
+            <Route path="/signup/individual" element={<IndividualSignup />} />
 
             {/* Protected — standalone full-screen pages (no app shell) */}
             <Route path="/academy/welcome" element={<ProtectedRoute><AcademyWelcome /></ProtectedRoute>} />
             <Route path="/account/suspended" element={<ProtectedRoute><SuspendedAccount /></ProtectedRoute>} />
+            <Route path="/approval-status" element={<ProtectedRoute><ApprovalStatusScreen /></ProtectedRoute>} />
             <Route path="/student/pending" element={<ProtectedRoute><PendingApproval /></ProtectedRoute>} />
 
             {/* Protected — student app shell (Sidebar + Outlet). Locked to the

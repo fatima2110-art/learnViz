@@ -141,7 +141,23 @@ export async function createTopic(values) {
 }
 
 export async function updateTopic(id, values) {
-  return supabase.from('topics').update(values).eq('id', id).select().single();
+  const res = await supabase.from('topics').update(values).eq('id', id).select().single();
+
+  // Verify the write succeeded by checking the returned row
+  if (res.data && values.animation_json) {
+    const returnedJson = res.data.animation_json;
+    const sentJson = values.animation_json;
+
+    // Check if the returned animation_json matches what was sent
+    if (JSON.stringify(returnedJson) !== JSON.stringify(sentJson)) {
+      console.warn('⚠️ updateTopic: Returned animation_json does not match sent value. Data may not have persisted.', {
+        sent: sentJson,
+        returned: returnedJson,
+      });
+    }
+  }
+
+  return res;
 }
 
 export async function deleteTopic(id) {

@@ -223,6 +223,230 @@ export async function signUpAcademyOwner({
 }
 
 
+// ── Institute (academy) self-signup WITH payment gate ─────────────────────────
+// Like signUpAcademyOwner, but lands the account in the unified payment-approval
+// queue instead of going live immediately, and attaches a payment-proof upload.
+//
+// Column contract (see migration 008/009 — do NOT confuse the two status cols):
+//   • status          — operational lifecycle. Academies RLS INSERT policy
+//                        REQUIRES status='active'; users defaults to 'active'.
+//   • approval_status — the payment gate: 'pending_payment' until a super_admin
+//                        verifies the screenshot. This is what holds the account.
+//   • payment_screenshot_path — Storage object PATH (NOT a public URL) in the
+//                        private `payment-proofs` bucket, under `{uid}/`.
+//
+// Atomicity: there is no creation RPC in this codebase, so we follow the
+// established sequential-insert pattern and add best-effort compensation —
+// on a later failure we roll back the rows/file we just wrote. The one residual
+// we cannot undo from the client is the auth.users row (no admin API); this
+// limitation is identical to signUpAcademyOwner.
+//
+// Order is forced by the FK academies.owner_user_id → users.id (RESTRICT):
+//   signUp → upload proof → insert users → insert academy → link academy_id.
+export async function signUpInstitute({
+  instituteName,
+  adminEmail,
+  password,
+  ownerFullName,
+  contactEmail,
+  contactPhone,
+  city,
+  description,
+  paymentFile,
+}) {
+  // Step 1 — create the auth user (this also becomes the storage/RLS identity).
+  const { data: authData, error: authErr } = await supabase.auth.signUp({
+    email: adminEmail,
+    password,
+  });
+  if (authErr) {
+    return { error: { message: authErr.message } };
+  }
+
+  const userId = authData.user?.id;
+  if (!userId) {
+    return { error: { message: 'Signup failed. Please try again.' } };
+  }
+
+  // Without an active session we have no auth context — the storage upload and
+  // RLS-guarded inserts below would all fail. Surface as a recoverable state.
+  if (!authData.session) {
+    return { error: null, needsEmailConfirmation: true };
+  }
+
+  // Step 2 — upload the payment proof FIRST. Doing it before any DB write means
+  // a failed upload leaves no academy/user rows to clean up. Path MUST start
+  // with `{uid}/` to satisfy the payment-proofs INSERT policy.
+  const ext = (paymentFile?.name?.split('.').pop() || 'png').toLowerCase();
+  const screenshotPath = `${userId}/payment-${Date.now()}.${ext}`;
+
+  const { error: uploadErr } = await supabase.storage
+    .from('payment-proofs')
+    .upload(screenshotPath, paymentFile, {
+      upsert: false,
+      contentType: paymentFile?.type || undefined,
+    });
+  if (uploadErr) {
+    return { error: { message: `Could not upload your payment screenshot: ${uploadErr.message}` } };
+  }
+
+  // Best-effort cleanup of the uploaded proof when a later DB step fails.
+  const removeProof = async () => {
+    try {
+      await supabase.storage.from('payment-proofs').remove([screenshotPath]);
+    } catch {
+      /* swallow — compensation is best-effort */
+    }
+  };
+
+  // Step 3 — public.users row. status falls to its 'active' default; the
+  // payment gate is carried by approval_status.
+  const { error: profileErr } = await supabase.from('users').insert({
+    id: userId,
+    email: adminEmail,
+    full_name: ownerFullName,
+    role: 'academy_owner',
+    approval_status: 'pending_payment',
+    payment_screenshot_path: screenshotPath,
+  });
+  if (profileErr) {
+    await removeProof();
+    return { error: { message: profileErr.message } };
+  }
+
+  // Step 4 — public.academies row. status='active' is REQUIRED by the
+  // academy_owner_insert_own policy; approval_status holds it pending.
+  const { data: academy, error: acadErr } = await supabase
+    .from('academies')
+    .insert({
+      name: instituteName,
+      owner_user_id: userId,
+      contact_email: contactEmail,
+      contact_phone: contactPhone,
+      city: city || null,
+      description: description || null,
+      status: 'active',
+      approval_status: 'pending_payment',
+      payment_screenshot_path: screenshotPath,
+    })
+    .select('id')
+    .single();
+
+  if (acadErr) {
+    // Roll back the just-created user row + proof so we don't strand an
+    // academy_owner with no academy.
+    try {
+      await supabase.from('users').delete().eq('id', userId);
+    } catch {
+      /* best-effort */
+    }
+    await removeProof();
+    return { error: { message: acadErr.message } };
+  }
+
+  // Step 5 — back-link users.academy_id so get_my_academy_id() resolves.
+  const { error: linkErr } = await supabase
+    .from('users')
+    .update({ academy_id: academy.id })
+    .eq('id', userId);
+  if (linkErr) {
+    return { error: { message: linkErr.message } };
+  }
+
+  // Hydrate the store so the caller can route immediately.
+  await useAuthStore.getState().refreshSession();
+
+  return { error: null, needsEmailConfirmation: false };
+}
+
+
+// ── Individual learner self-signup WITH payment gate ──────────────────────────
+// A single student paying for their own access (no academy). Mirrors
+// signUpInstitute's payment flow but is simpler — there's only one row to write
+// (public.users), so no cross-table compensation is needed.
+//
+// Column contract (migration 008/009):
+//   • status          — left at its 'active' default (operational lifecycle).
+//   • approval_status — 'pending_payment' until a super_admin verifies payment.
+//   • payment_screenshot_path — Storage PATH in the private `payment-proofs`
+//                        bucket, under `{uid}/`.
+//
+// IMPORTANT: no secret key is generated here. Academy-bound students get a key
+// at approval time; individual learners follow the same approval gate. This
+// function deliberately does not touch secret_keys / secret_key_auth.
+export async function signUpIndividual({
+  fullName,
+  email,
+  password,
+  phone,
+  grade,
+  city,
+  paymentFile,
+}) {
+  // Step 1 — create the auth user.
+  const { data: authData, error: authErr } = await supabase.auth.signUp({
+    email,
+    password,
+  });
+  if (authErr) {
+    return { error: { message: authErr.message } };
+  }
+
+  const userId = authData.user?.id;
+  if (!userId) {
+    return { error: { message: 'Signup failed. Please try again.' } };
+  }
+
+  // No session → no auth context for the upload/insert below.
+  if (!authData.session) {
+    return { error: null, needsEmailConfirmation: true };
+  }
+
+  // Step 2 — upload the payment proof first (so a failed upload leaves no row).
+  // Path MUST start with `{uid}/` to satisfy the payment-proofs INSERT policy.
+  const ext = (paymentFile?.name?.split('.').pop() || 'png').toLowerCase();
+  const screenshotPath = `${userId}/payment-${Date.now()}.${ext}`;
+
+  const { error: uploadErr } = await supabase.storage
+    .from('payment-proofs')
+    .upload(screenshotPath, paymentFile, {
+      upsert: false,
+      contentType: paymentFile?.type || undefined,
+    });
+  if (uploadErr) {
+    return { error: { message: `Could not upload your payment screenshot: ${uploadErr.message}` } };
+  }
+
+  // Step 3 — public.users row. status falls to its 'active' default; the payment
+  // gate is carried by approval_status. class_level mirrors grade (legacy column).
+  const { error: profileErr } = await supabase.from('users').insert({
+    id: userId,
+    email,
+    full_name: fullName,
+    phone: phone || null,
+    role: 'student',
+    grade,
+    class_level: grade,
+    city: city || null,
+    approval_status: 'pending_payment',
+    payment_screenshot_path: screenshotPath,
+  });
+  if (profileErr) {
+    // Roll back the just-uploaded proof so we don't strand an orphan file.
+    try {
+      await supabase.storage.from('payment-proofs').remove([screenshotPath]);
+    } catch {
+      /* best-effort */
+    }
+    return { error: { message: profileErr.message } };
+  }
+
+  await useAuthStore.getState().refreshSession();
+
+  return { error: null, needsEmailConfirmation: false };
+}
+
+
 // ── Individual student self-signup ────────────────────────────────────────────
 // Public, no academy affiliation. Lands in status='pending_approval' until a
 // super_admin flips the row. Auto sign-in is fine even while pending — the

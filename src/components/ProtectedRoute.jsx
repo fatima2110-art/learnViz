@@ -40,6 +40,18 @@ export function ProtectedRoute({ children, requireAdmin = false, requiredRole = 
     academy?.status === 'suspended' &&
     !onSuspendedScreen;
 
+  // Unified payment-approval gate (migration 008). Any logged-in user whose
+  // approval_status is not 'active' (pending_payment / rejected) is held on the
+  // /approval-status screen and cannot reach a dashboard. Legacy accounts were
+  // back-filled to 'active', so they pass through untouched.
+  const onApprovalScreen = location.pathname === '/approval-status';
+  const approvalGate =
+    !loading &&
+    !!user &&
+    !!profile?.approval_status &&
+    profile.approval_status !== 'active' &&
+    !onApprovalScreen;
+
   // Individual students stuck in the approval queue may only see the pending
   // screen and the suspended screen (when applicable). Anything else punts
   // them back to the pending screen so they don't see half-rendered UI.
@@ -68,6 +80,10 @@ export function ProtectedRoute({ children, requireAdmin = false, requiredRole = 
 
   if (academySuspended) {
     return <Navigate to="/account/suspended" replace />;
+  }
+
+  if (approvalGate) {
+    return <Navigate to="/approval-status" replace />;
   }
 
   if (studentPendingRedirect) {

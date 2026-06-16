@@ -13,6 +13,8 @@ import {
 } from '@/lib/queries/adminApproval';
 import PendingStudentsList from '@/components/admin/PendingStudentsList';
 import RecentAcademies from '@/components/admin/RecentAcademies';
+import ApprovalQueue from '@/components/admin/ApprovalQueue';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 // ── KPI configuration ───────────────────────────────────────────────────────
 
@@ -134,6 +136,7 @@ function PanelCard({ title, action, children }) {
 
 export default function AdminDashboard() {
   const profile = useAuthStore((s) => s.profile);
+  const { t } = useLanguage();
   const [counts, setCounts]   = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -226,6 +229,11 @@ export default function AdminDashboard() {
           />
         ))}
       </div>
+
+      {/* ── Payment approval queue (institutes + individual students) ── */}
+      <PanelCard title={t('approvalQueue.title')}>
+        <ApprovalQueue />
+      </PanelCard>
 
       {/* ── Pending students preview ── */}
       <PanelCard

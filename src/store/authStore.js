@@ -128,7 +128,7 @@ export const useAuthStore = create((set, get) => ({
     const [profileRes, subRes] = await Promise.all([
       supabase
         .from('users')
-        .select('id, email, full_name, phone, role, avatar_url, class_level, grade, academy_id, academy_class_id, status, approved_at, rejection_reason, created_at, updated_at')
+        .select('id, email, full_name, phone, role, avatar_url, class_level, grade, academy_id, academy_class_id, status, approval_status, payment_screenshot_path, approved_at, rejection_reason, created_at, updated_at')
         .eq('id', session.user.id)
         .maybeSingle(),
       supabase

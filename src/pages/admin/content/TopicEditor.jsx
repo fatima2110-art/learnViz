@@ -130,6 +130,18 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
     if (mode === 'edit' && topicId) {
       getTopicForEdit(topicId).then(({ data, error }) => {
         if (error) { toast.error(error.message); onClose(); return; }
+
+        // Ensure animation_json is an object, not a string
+        let animationJson = data.animation_json;
+        if (typeof animationJson === 'string') {
+          try {
+            animationJson = JSON.parse(animationJson);
+          } catch (e) {
+            console.error('Failed to parse animation_json from database', e);
+            animationJson = null;
+          }
+        }
+
         setForm({
           chapter_id: data.chapter_id,
           title: data.title,
@@ -137,7 +149,7 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
           explanation: data.explanation,
           explanation_ur: data.explanation_ur ?? '',
           animation_type: data.animation_type ?? 'generic',
-          animation_json: data.animation_json,
+          animation_json: animationJson,
           is_premium: data.is_premium,
           thumbnail_url: data.thumbnail_url ?? '',
           duration_secs: data.duration_secs ?? 60,
@@ -174,14 +186,34 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
     if (Object.keys(e).length) { setErrors(e); return; }
     setSaving(true);
     const payload = { ...form };
+
+    // Dev: verify payload contains animation_json
+    if (process.env.NODE_ENV === 'development' && !payload.animation_json) {
+      console.warn('handleSave: payload.animation_json is missing or null', payload);
+    }
+
     if (mode === 'add') {
       const { error } = await createTopic(payload);
       if (error) toast.error(error.message);
       else { toast.success('Topic created'); onSaved(); }
     } else {
-      const { error } = await updateTopic(topicId, payload);
-      if (error) toast.error(error.message);
-      else { toast.success('Topic updated'); onSaved(); }
+      const { error, data } = await updateTopic(topicId, payload);
+      if (error) {
+        toast.error(error.message);
+      } else {
+        // Verify the returned row has the new animation_json
+        if (data && payload.animation_json && JSON.stringify(data.animation_json) !== JSON.stringify(payload.animation_json)) {
+          console.error('handleSave: Database returned different animation_json than what was sent', {
+            sent: payload.animation_json,
+            returned: data.animation_json,
+          });
+          toast.error('⚠️ Animation JSON may not have saved correctly. Please reopen and verify.');
+          setSaving(false);
+          return;
+        }
+        toast.success('Topic updated');
+        onSaved();
+      }
     }
     setSaving(false);
   }
@@ -472,6 +504,7 @@ export default function TopicEditor() {
 
       {modal && (
         <TopicModal
+          key={`${modal.mode}-${modal.topicId || 'new'}`}
           mode={modal.mode}
           topicId={modal.topicId}
           subjects={subjects}

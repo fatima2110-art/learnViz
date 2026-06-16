@@ -74,6 +74,66 @@ export async function listRecentAcademies({ limit = 10 } = {}) {
   return { data: data ?? [], error };
 }
 
+// ── Unified payment-approval queue (migration 008) ───────────────────────────
+// These read the `approval_status='pending_payment'` gate — distinct from the
+// legacy `status='pending_approval'` individual-student flow above. super_admin
+// RLS (is_admin()) grants full read access to both tables.
+
+export async function listPendingPaymentAcademies() {
+  const { data, error } = await supabase
+    .from('academies')
+    .select(`
+      id, name, city, contact_email, contact_phone, created_at,
+      payment_screenshot_path,
+      owner:users!academies_owner_user_id_fkey ( id, full_name, email )
+    `)
+    .eq('approval_status', 'pending_payment')
+    .order('created_at', { ascending: false });
+  return { data: data ?? [], error };
+}
+
+export async function listPendingPaymentStudents() {
+  const { data, error } = await supabase
+    .from('users')
+    .select('id, full_name, email, grade, city, phone, created_at, payment_screenshot_path')
+    .eq('role', 'student')
+    .eq('approval_status', 'pending_payment')
+    .order('created_at', { ascending: false });
+  return { data: data ?? [], error };
+}
+
+// Short-lived SIGNED URL for a private payment-proofs object. Never returns a
+// public URL — the bucket is private and admins read via signed URLs only.
+export async function getPaymentProofSignedUrl(path, expiresIn = 300) {
+  if (!path) return { url: null, error: null };
+  const { data, error } = await supabase.storage
+    .from('payment-proofs')
+    .createSignedUrl(path, expiresIn);
+  return { url: data?.signedUrl ?? null, error };
+}
+
+// ── Payment-approval actions (RPC, super_admin-gated in the DB) ──────────────
+// These call the SECURITY DEFINER functions from migration 010. Authorization
+// is enforced inside the function (public.is_admin()); a non-admin caller gets
+// a privilege error rather than a silent no-op. target_user_id is the OWNER's
+// user id for institutes (not the academy id) — the RPC propagates to the
+// academy row internally.
+
+export async function approveAccount(targetUserId) {
+  const { error } = await supabase.rpc('approve_account', {
+    target_user_id: targetUserId,
+  });
+  return { error };
+}
+
+export async function rejectAccount(targetUserId, reason) {
+  const { error } = await supabase.rpc('reject_account', {
+    target_user_id: targetUserId,
+    reason,
+  });
+  return { error };
+}
+
 // ── Moderation actions ───────────────────────────────────────────────────────
 
 export async function approveStudent(studentId, adminId) {

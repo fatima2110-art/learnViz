@@ -3,7 +3,6 @@ import { Plus, Trash2, X, ChevronUp, ChevronDown, Copy, Check } from 'lucide-rea
 import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
-import { CHEMISTRY_TYPE_SET } from '@/components/animation/templates/ChemistryTemplate';
 
 // ── Type catalogue ────────────────────────────────────────────────────────────
 
@@ -126,6 +125,10 @@ const TYPE_GROUPS = [
 
 const PHYSICS_FORCE_TYPE = 'force_simulation';
 
+// Top-level keys that initFromJson explicitly maps into form state.
+// Any other key is "extra" and must be round-tripped verbatim.
+const KNOWN_KEYS = new Set(['type', 'steps', 'equation', 'formula', 'key_points', 'interactive', 'real_life_example']);
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function initFromJson(json) {
@@ -137,8 +140,16 @@ function initFromJson(json) {
       keyPoints: [],
       params: [],
       steps: [{ label: '', text: '', duration: 3000, to_x: 0 }],
+      extra: {},
     };
   }
+
+  // Preserve any top-level keys the form doesn't know about (e.g. atoms, compounds, bond_diagram).
+  const extra = {};
+  for (const key of Object.keys(json)) {
+    if (!KNOWN_KEYS.has(key)) extra[key] = json[key];
+  }
+
   const steps = (json.steps ?? []).map((s) => ({
     label: s.label ?? '',
     text: s.text ?? '',
@@ -146,6 +157,7 @@ function initFromJson(json) {
     to_x: s.animate_block?.to_x ?? 0,
   }));
   if (steps.length === 0) steps.push({ label: '', text: '', duration: 3000, to_x: 0 });
+
   return {
     animType: json.type ?? 'generic',
     meta: {
@@ -172,12 +184,16 @@ function initFromJson(json) {
         }))
       : [],
     steps,
+    extra,
   };
 }
 
-function buildJson(animType, meta, symbols, keyPoints, params, steps) {
-  const isChem = CHEMISTRY_TYPE_SET.has(animType);
+// FIX (Cause 2 + 3): Fields are included based on content, not animation type.
+// Unknown top-level keys from the original JSON are spread first so known keys win on overlap.
+function buildJson(animType, meta, symbols, keyPoints, params, steps, extra) {
   const out = {
+    // Spread preserved bespoke fields first; explicit keys below override any overlap.
+    ...(extra && typeof extra === 'object' ? extra : {}),
     type: animType,
     steps: steps.map((s) => {
       const step = { label: s.label, text: s.text, duration: s.duration || 3000 };
@@ -185,16 +201,27 @@ function buildJson(animType, meta, symbols, keyPoints, params, steps) {
       return step;
     }),
   };
-  if (isChem && meta.equation) out.equation = meta.equation;
-  if (animType === PHYSICS_FORCE_TYPE && meta.formula_phys) out.formula = meta.formula_phys;
-  if (isChem && meta.formula_expr) {
+
+  // equation — include whenever non-empty, regardless of animation type
+  if (meta.equation) out.equation = meta.equation;
+
+  // formula — object form takes priority when both fields are filled
+  if (meta.formula_expr) {
     out.formula = { expression: meta.formula_expr };
     const cleanSyms = symbols.filter((s) => s.sym || s.meaning);
     if (cleanSyms.length) out.formula.symbols = cleanSyms;
+  } else if (meta.formula_phys) {
+    out.formula = meta.formula_phys;
   }
-  if (isChem && meta.real_life_example) out.real_life_example = meta.real_life_example;
+
+  // real_life_example — include whenever non-empty
+  if (meta.real_life_example) out.real_life_example = meta.real_life_example;
+
+  // key_points — include whenever any entry is non-empty
   const cleanKp = keyPoints.filter((k) => k && k.trim());
-  if (isChem && cleanKp.length) out.key_points = cleanKp;
+  if (cleanKp.length) out.key_points = cleanKp;
+
+  // interactive.params — include whenever any valid entry exists
   const cleanParams = params
     .filter((p) => p.id && p.label)
     .map((p) => ({
@@ -206,7 +233,8 @@ function buildJson(animType, meta, symbols, keyPoints, params, steps) {
       step: p.step !== '' && p.step !== undefined ? Number(p.step) : 1,
       ...(p.unit ? { unit: p.unit } : {}),
     }));
-  if (isChem && cleanParams.length) out.interactive = { params: cleanParams };
+  if (cleanParams.length) out.interactive = { params: cleanParams };
+
   return out;
 }
 
@@ -308,19 +336,77 @@ export function JSONBuilder({ value, onChange, onClose }) {
   const [keyPoints, setKeyPoints] = useState(init.keyPoints);
   const [params, setParams] = useState(init.params);
   const [steps, setSteps] = useState(init.steps);
+  // FIX (Cause 3): persist unknown top-level keys so they survive a form round-trip
+  const [extra, setExtra] = useState(init.extra);
   const [copied, setCopied] = useState(false);
 
-  const builtJson = useMemo(
-    () => buildJson(animType, meta, symbols, keyPoints, params, steps),
-    [animType, meta, symbols, keyPoints, params, steps],
-  );
+  // FIX (Cause 1 + 4): proper Raw JSON tab state
+  const [previewTab, setPreviewTab] = useState('preview'); // 'preview' | 'raw'
+  const [rawText, setRawText] = useState(null);   // null = "not in raw mode"
+  const [rawError, setRawError] = useState(null);
+  const [parsedRaw, setParsedRaw] = useState(null);
 
-  function addStep() { setSteps((ss) => [...ss, { label: '', text: '', duration: 3000, to_x: 0 }]); }
-  function removeStep(i) { setSteps((ss) => ss.filter((_, idx) => idx !== i)); }
-  function updateStep(i, key, val) { setSteps((ss) => ss.map((s, idx) => (idx === i ? { ...s, [key]: val } : s))); }
+  // FIX (Cause 2 + 3): pass `extra` into buildJson
+  const builtJson = useMemo(
+    () => buildJson(animType, meta, symbols, keyPoints, params, steps, extra),
+    [animType, meta, symbols, keyPoints, params, steps, extra],
+  );
+  const builtJsonString = useMemo(() => JSON.stringify(builtJson, null, 2), [builtJson]);
+
+  // When not in raw-edit mode, the textarea tracks the built JSON automatically.
+  const displayedRaw = rawText !== null ? rawText : builtJsonString;
+  // rawInUse acts as the "rawJsonMode" flag from the spec.
+  const rawInUse = rawText !== null && rawError === null && parsedRaw !== null;
+  const effectiveJson = rawInUse ? parsedRaw : builtJson;
+
+  // Called by every form-field change to exit raw-JSON mode and re-sync textarea.
+  function clearRaw() {
+    if (rawText !== null) {
+      setRawText(null);
+      setRawError(null);
+      setParsedRaw(null);
+    }
+  }
+
+  function handleRawChange(e) {
+    const val = e.target.value;
+    setRawText(val);
+    if (!val.trim()) {
+      setRawError('JSON is empty');
+      setParsedRaw(null);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(val);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setRawError('JSON must be an object');
+        setParsedRaw(null);
+        return;
+      }
+      setRawError(null);
+      setParsedRaw(parsed);
+      // Re-populate form fields from the parsed JSON so Preview tab stays in sync.
+      const next = initFromJson(parsed);
+      setAnimType(next.animType);
+      setMeta(next.meta);
+      setSymbols(next.symbols);
+      setKeyPoints(next.keyPoints);
+      setParams(next.params);
+      setSteps(next.steps);
+      setExtra(next.extra);
+    } catch (err) {
+      setRawError(err.message);
+      setParsedRaw(null);
+    }
+  }
+
+  function addStep() { clearRaw(); setSteps((ss) => [...ss, { label: '', text: '', duration: 3000, to_x: 0 }]); }
+  function removeStep(i) { clearRaw(); setSteps((ss) => ss.filter((_, idx) => idx !== i)); }
+  function updateStep(i, key, val) { clearRaw(); setSteps((ss) => ss.map((s, idx) => (idx === i ? { ...s, [key]: val } : s))); }
   function moveStep(i, dir) {
     const ni = i + dir;
     if (ni < 0 || ni >= steps.length) return;
+    clearRaw();
     setSteps((ss) => {
       const copy = [...ss];
       [copy[i], copy[ni]] = [copy[ni], copy[i]];
@@ -328,34 +414,39 @@ export function JSONBuilder({ value, onChange, onClose }) {
     });
   }
 
-  function addSymbol()    { setSymbols((s) => [...s, { sym: '', meaning: '' }]); }
-  function removeSymbol(i){ setSymbols((s) => s.filter((_, idx) => idx !== i)); }
-  function updateSymbol(i, key, v) { setSymbols((ss) => ss.map((s, idx) => (idx === i ? { ...s, [key]: v } : s))); }
+  function addSymbol()    { clearRaw(); setSymbols((s) => [...s, { sym: '', meaning: '' }]); }
+  function removeSymbol(i){ clearRaw(); setSymbols((s) => s.filter((_, idx) => idx !== i)); }
+  function updateSymbol(i, key, v) { clearRaw(); setSymbols((ss) => ss.map((s, idx) => (idx === i ? { ...s, [key]: v } : s))); }
 
-  function addKp()    { setKeyPoints((k) => [...k, '']); }
-  function removeKp(i){ setKeyPoints((k) => k.filter((_, idx) => idx !== i)); }
-  function updateKp(i, v) { setKeyPoints((ks) => ks.map((k, idx) => (idx === i ? v : k))); }
+  function addKp()    { clearRaw(); setKeyPoints((k) => [...k, '']); }
+  function removeKp(i){ clearRaw(); setKeyPoints((k) => k.filter((_, idx) => idx !== i)); }
+  function updateKp(i, v) { clearRaw(); setKeyPoints((ks) => ks.map((k, idx) => (idx === i ? v : k))); }
 
-  function addParam()    { setParams((p) => [...p, { id: '', label: '', min: 0, max: 100, default: 0, step: 1, unit: '' }]); }
-  function removeParam(i){ setParams((p) => p.filter((_, idx) => idx !== i)); }
-  function updateParam(i, key, v) { setParams((ps) => ps.map((p, idx) => (idx === i ? { ...p, [key]: v } : p))); }
+  function addParam()    { clearRaw(); setParams((p) => [...p, { id: '', label: '', min: 0, max: 100, default: 0, step: 1, unit: '' }]); }
+  function removeParam(i){ clearRaw(); setParams((p) => p.filter((_, idx) => idx !== i)); }
+  function updateParam(i, key, v) { clearRaw(); setParams((ps) => ps.map((p, idx) => (idx === i ? { ...p, [key]: v } : p))); }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(JSON.stringify(builtJson, null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(effectiveJson, null, 2));
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
 
+  // FIX (Cause 1): disabled while raw JSON is invalid; saves effectiveJson (raw or built)
+  const saveDisabled = rawText !== null && rawError !== null;
+
   function handleSave() {
-    onChange(builtJson);
+    if (saveDisabled) return;
+    onChange(effectiveJson);
     onClose();
   }
 
-  const isChem = CHEMISTRY_TYPE_SET.has(animType);
-  const showEquation = isChem;
-  const showChemMeta = isChem;
+  // Form-field visibility — unchanged from original; controls form UI only.
+  // buildJson now includes fields based on content regardless of these flags.
+  const showEquation    = animType !== PHYSICS_FORCE_TYPE;
+  const showChemMeta    = true; // show key_points / formula / real_life_example for all types
   const showPhysFormula = animType === PHYSICS_FORCE_TYPE;
-  const showToX = animType === PHYSICS_FORCE_TYPE;
+  const showToX         = animType === PHYSICS_FORCE_TYPE;
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-canvas">
@@ -396,7 +487,7 @@ export function JSONBuilder({ value, onChange, onClose }) {
                     <button
                       key={t.value}
                       type="button"
-                      onClick={() => setAnimType(t.value)}
+                      onClick={() => { clearRaw(); setAnimType(t.value); }}
                       className={cn(
                         'px-2.5 py-1 rounded-lg text-xs font-medium transition-colors',
                         animType === t.value
@@ -412,12 +503,12 @@ export function JSONBuilder({ value, onChange, onClose }) {
             ))}
           </div>
 
-          {/* Type-specific meta fields */}
+          {/* equation — shown for all non-physics-force types */}
           {showEquation && (
             <MetaRow
-              label="Chemical Equation"
+              label="Chemical / Reaction Equation"
               value={meta.equation}
-              onChange={(v) => setMeta((m) => ({ ...m, equation: v }))}
+              onChange={(v) => { clearRaw(); setMeta((m) => ({ ...m, equation: v })); }}
               placeholder="2Mg + O₂ → 2MgO"
             />
           )}
@@ -425,49 +516,52 @@ export function JSONBuilder({ value, onChange, onClose }) {
             <MetaRow
               label="Formula"
               value={meta.formula_phys}
-              onChange={(v) => setMeta((m) => ({ ...m, formula_phys: v }))}
+              onChange={(v) => { clearRaw(); setMeta((m) => ({ ...m, formula_phys: v })); }}
               placeholder="F = ma"
             />
           )}
 
+          {/* Meta fields shown for all types so no content is silently hidden */}
           {showChemMeta && (
             <>
               {/* Formula box */}
-              <div className="space-y-2">
-                <MetaRow
-                  label="Formula expression (chemistry)"
-                  value={meta.formula_expr}
-                  onChange={(v) => setMeta((m) => ({ ...m, formula_expr: v }))}
-                  placeholder="NaCl"
-                />
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-ink-muted">Formula symbols</p>
-                  <button type="button" onClick={addSymbol} className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-                    <Plus className="h-3.5 w-3.5" /> Add symbol
-                  </button>
-                </div>
-                {symbols.map((s, i) => (
-                  <div key={i} className="rounded-lg border border-border bg-canvas p-2 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <input
-                        value={s.sym}
-                        onChange={(e) => updateSymbol(i, 'sym', e.target.value)}
-                        placeholder="Na⁺"
-                        className="flex-1 rounded-md border border-border bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
-                      />
-                      <button type="button" onClick={() => removeSymbol(i)} className="p-1 rounded text-ink-muted hover:text-red-600 hover:bg-red-50">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <input
-                      value={s.meaning}
-                      onChange={(e) => updateSymbol(i, 'meaning', e.target.value)}
-                      placeholder="Sodium cation — lost 1 electron"
-                      className="w-full rounded-md border border-border bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
-                    />
+              {!showPhysFormula && (
+                <div className="space-y-2">
+                  <MetaRow
+                    label="Formula expression"
+                    value={meta.formula_expr}
+                    onChange={(v) => { clearRaw(); setMeta((m) => ({ ...m, formula_expr: v })); }}
+                    placeholder="NaCl"
+                  />
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-ink-muted">Formula symbols</p>
+                    <button type="button" onClick={addSymbol} className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+                      <Plus className="h-3.5 w-3.5" /> Add symbol
+                    </button>
                   </div>
-                ))}
-              </div>
+                  {symbols.map((s, i) => (
+                    <div key={i} className="rounded-lg border border-border bg-canvas p-2 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={s.sym}
+                          onChange={(e) => updateSymbol(i, 'sym', e.target.value)}
+                          placeholder="Na⁺"
+                          className="flex-1 rounded-md border border-border bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
+                        />
+                        <button type="button" onClick={() => removeSymbol(i)} className="p-1 rounded text-ink-muted hover:text-red-600 hover:bg-red-50">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        value={s.meaning}
+                        onChange={(e) => updateSymbol(i, 'meaning', e.target.value)}
+                        placeholder="Sodium cation — lost 1 electron"
+                        className="w-full rounded-md border border-border bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Key points */}
               <div>
@@ -498,7 +592,7 @@ export function JSONBuilder({ value, onChange, onClose }) {
               <TextAreaRow
                 label="Real-life example"
                 value={meta.real_life_example}
-                onChange={(v) => setMeta((m) => ({ ...m, real_life_example: v }))}
+                onChange={(v) => { clearRaw(); setMeta((m) => ({ ...m, real_life_example: v })); }}
                 placeholder="Table salt on your food is a giant ionic lattice…"
               />
 
@@ -563,25 +657,63 @@ export function JSONBuilder({ value, onChange, onClose }) {
           </div>
         </div>
 
-        {/* Right — live preview */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-4">Live Preview</p>
-          <div className="max-w-2xl">
-            <AnimationPlayer key={animType} animationJson={builtJson} />
+        {/* Right — tabbed preview / raw JSON editor */}
+        <div className="flex-1 overflow-y-auto p-6 flex flex-col">
+          {/* Tab bar */}
+          <div className="flex items-center gap-1 mb-4">
+            {['preview', 'raw'].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setPreviewTab(tab)}
+                className={cn(
+                  'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors',
+                  previewTab === tab
+                    ? 'bg-accent text-white'
+                    : 'text-ink-muted hover:text-ink hover:bg-ink/5'
+                )}
+              >
+                {tab === 'preview' ? 'Preview' : 'Raw JSON'}
+              </button>
+            ))}
+            {/* Validation badge — visible in raw tab */}
+            {previewTab === 'raw' && rawText !== null && (
+              <span className={cn('ml-2 text-xs font-medium', rawError ? 'text-red-600' : 'text-emerald-600')}>
+                {rawError ? `Invalid JSON: ${rawError}` : 'Valid JSON ✓'}
+              </span>
+            )}
           </div>
-          <details className="mt-4">
-            <summary className="text-xs text-ink-muted cursor-pointer hover:text-ink">Show raw JSON</summary>
-            <pre className="mt-2 rounded-xl border border-border bg-surface p-4 text-[11px] text-ink-muted overflow-x-auto font-mono">
-              {JSON.stringify(builtJson, null, 2)}
-            </pre>
-          </details>
+
+          {previewTab === 'preview' ? (
+            <div className="max-w-2xl">
+              <AnimationPlayer key={animType} animationJson={effectiveJson} />
+            </div>
+          ) : (
+            /* FIX (Cause 1): fully editable raw JSON textarea */
+            <div className="flex flex-col flex-1 gap-2">
+              <p className="text-[11px] text-ink-muted">
+                Editing raw JSON overrides the form. Touch any form field to switch back.
+              </p>
+              <textarea
+                value={displayedRaw}
+                onChange={handleRawChange}
+                spellCheck={false}
+                wrap="off"
+                className="flex-1 w-full rounded-xl border border-border bg-surface p-4 text-[11px] text-ink font-mono resize-y whitespace-pre overflow-auto focus:outline-none focus:ring-2 focus:ring-accent/40"
+                style={{ minHeight: 400 }}
+              />
+            </div>
+          )}
         </div>
       </div>
 
       {/* Footer */}
       <div className="border-t border-border px-6 py-3.5 flex justify-end gap-3 bg-surface shrink-0">
         <Button variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" size="sm" onClick={handleSave}>Save to Topic</Button>
+        {/* FIX (Cause 1): disabled while raw JSON is syntactically invalid */}
+        <Button variant="primary" size="sm" onClick={handleSave} disabled={saveDisabled}>
+          Save to Topic
+        </Button>
       </div>
     </div>
   );
