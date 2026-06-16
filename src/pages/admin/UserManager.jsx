@@ -103,6 +103,7 @@ export default function UserManager() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterTab, setFilterTab] = useState('All');
+  const [statusTab, setStatusTab] = useState('active'); // approval_status partition
   const [sortKey, setSortKey] = useState('created_at');
   const [sortAsc, setSortAsc] = useState(false);
   const [confirm, setConfirm] = useState(null); // { user, newRole }
@@ -130,6 +131,7 @@ export default function UserManager() {
   }
 
   const filtered = users
+    .filter((u) => u.approval_status === statusTab)
     .filter((u) => {
       const plan = getCurrentPlan(u.subscriptions);
       if (filterTab === 'Premium') return plan !== 'free';
@@ -182,6 +184,23 @@ export default function UserManager() {
             className="pl-9 pr-4 py-2 rounded-xl border border-border bg-canvas text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent/40 w-64"
           />
         </div>
+        {/* Approval-status partition — reuse the ApprovalQueue green/warm palette */}
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setStatusTab('active')}
+            className={cn('px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors', statusTab === 'active' ? 'bg-premium text-white shadow-soft' : 'bg-ink/5 text-ink-muted hover:text-ink')}
+          >
+            Active
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusTab('rejected')}
+            className={cn('px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors', statusTab === 'rejected' ? 'bg-accent-warm text-white shadow-soft' : 'bg-ink/5 text-ink-muted hover:text-ink')}
+          >
+            Rejected
+          </button>
+        </div>
         <div className="flex gap-1.5">
           {FILTER_TABS.map((tab) => (
             <button
@@ -228,7 +247,14 @@ export default function UserManager() {
                           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white text-xs font-semibold">
                             {getInitials(u.full_name)}
                           </span>
-                          <span className="font-medium text-ink">{u.full_name ?? '—'}</span>
+                          <span className="min-w-0">
+                            <span className="block font-medium text-ink truncate">{u.full_name ?? '—'}</span>
+                            {statusTab === 'rejected' && (
+                              <span className="block text-xs italic text-accent-warm/90">
+                                Rejected — {u.rejection_reason?.trim() || 'No reason provided'}
+                              </span>
+                            )}
+                          </span>
                         </div>
                       </td>
                       <td className="py-2.5 px-4 text-ink-muted">{u.email}</td>

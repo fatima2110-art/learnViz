@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { Building2, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import RecentAcademies from '@/components/admin/RecentAcademies';
+import { cn } from '@/lib/cn';
 
 // Academies — interim list page.
 // Full academy management (edit, browse classes, see students) ships in a
 // later step. For now this lists every academy with the same suspend /
 // reactivate affordances the dashboard preview offers.
 export default function AcademiesPage() {
+  const [statusTab, setStatusTab] = useState('active');
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
@@ -53,6 +57,34 @@ export default function AcademiesPage() {
         </div>
       </div>
 
+      {/* Approval-status tabs — reuse the ApprovalQueue green/warm palette */}
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() => setStatusTab('active')}
+          className={cn(
+            'px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors',
+            statusTab === 'active'
+              ? 'bg-premium text-white shadow-soft'
+              : 'bg-ink/5 text-ink-muted hover:text-ink',
+          )}
+        >
+          Active
+        </button>
+        <button
+          type="button"
+          onClick={() => setStatusTab('rejected')}
+          className={cn(
+            'px-3 py-1.5 rounded-full text-xs font-display font-semibold transition-colors',
+            statusTab === 'rejected'
+              ? 'bg-accent-warm text-white shadow-soft'
+              : 'bg-ink/5 text-ink-muted hover:text-ink',
+          )}
+        >
+          Rejected
+        </button>
+      </div>
+
       <div
         style={{
           background: 'white',
@@ -61,7 +93,7 @@ export default function AcademiesPage() {
           overflow: 'hidden',
         }}
       >
-        <RecentAcademies limit={100} />
+        <RecentAcademies limit={100} approvalStatus={statusTab} />
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export async function listRecentAcademies({ limit = 10 } = {}) {
     .from('academies')
     .select(`
       id, name, city, status, suspension_reason, suspended_at, created_at,
-      owner:users!academies_owner_user_id_fkey ( id, full_name, email )
+      owner:users!academies_owner_user_id_fkey ( id, full_name, email, approval_status, rejection_reason )
     `)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -85,9 +85,9 @@ export async function listPendingPaymentAcademies() {
     .select(`
       id, name, city, contact_email, contact_phone, created_at,
       payment_screenshot_path,
-      owner:users!academies_owner_user_id_fkey ( id, full_name, email )
+      owner:users!academies_owner_user_id_fkey!inner ( id, full_name, email )
     `)
-    .eq('approval_status', 'pending_payment')
+    .eq('owner.approval_status', 'pending_payment')
     .order('created_at', { ascending: false });
   return { data: data ?? [], error };
 }

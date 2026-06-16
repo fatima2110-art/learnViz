@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
 // ───────────────
 // Read-only-ish list of academies, newest first. Suspend / reactivate are the
 // only mutations exposed here — full edit lives on a future Academies page.
-export default function RecentAcademies({ limit = 10 }) {
+export default function RecentAcademies({ limit = 10, approvalStatus = null }) {
   const [rows, setRows]       = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyIds, setBusyIds] = useState(() => new Set());
@@ -84,12 +84,20 @@ export default function RecentAcademies({ limit = 10 }) {
   }
 
   if (loading) return <SkeletonList />;
-  if (!rows.length) return <EmptyState />;
+
+  // On the Academies page we partition by the OWNER user's approval_status
+  // (the canonical column — academies link to users via owner_user_id). On the
+  // dashboard (no approvalStatus prop) the full list is shown unchanged.
+  const visibleRows = approvalStatus
+    ? rows.filter((a) => a.owner?.approval_status === approvalStatus)
+    : rows;
+
+  if (!visibleRows.length) return <EmptyState />;
 
   return (
     <>
       <ul className="divide-y divide-border">
-        {rows.map((a) => (
+        {visibleRows.map((a) => (
           <li key={a.id} className="px-5 py-4 first:pt-5 last:pb-5">
             <div className="flex items-start gap-3">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
@@ -126,6 +134,12 @@ export default function RecentAcademies({ limit = 10 }) {
                 {a.status === 'suspended' && a.suspension_reason && (
                   <p className="mt-1.5 text-xs text-accent-warm/90 italic">
                     Reason: {a.suspension_reason}
+                  </p>
+                )}
+
+                {approvalStatus === 'rejected' && (
+                  <p className="mt-1.5 text-xs text-accent-warm/90 italic">
+                    Rejected — {a.owner?.rejection_reason?.trim() || 'No reason provided'}
                   </p>
                 )}
               </div>
