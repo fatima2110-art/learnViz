@@ -56,7 +56,8 @@
       "Bash(grep -E '\\\\.\\(jsx?|tsx?\\)$')",
       "Bash(grep -rniE \"serviceWorker|registerSW|vite-plugin-pwa|VitePWA|workbox\" src vite.config.* package.json)",
       "Bash(ls public *)",
-      "Bash(cat src/main.jsx)"
+      "Bash(cat src/main.jsx)",
+      "Bash(supabase functions *)"
     ],
     "additionalDirectories": [
       "e:\\Simulation Project"

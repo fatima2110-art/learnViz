@@ -9,8 +9,12 @@
 //   4. Look up secret_keys row (service_role bypasses RLS).
 //   5. Branch on status: active → proceed, revoked → 'key_revoked', else
 //      'invalid_key'.
-//   6. Look up the paired secret_key_auth row (synthetic email + password).
-//   7. Call supabase.auth.signInWithPassword on a fresh anon-key client.
+//   6. Resolve the student's real auth account (secret_keys.student_user_id →
+//      users.email) and gate on approval_status='active' (block suspended).
+//   7. Mint a session WITHOUT a password: admin generateLink (magiclink) →
+//      verifyOtp on a fresh anon-key client → a normal user session for that
+//      real account. This is the UNIFIED path for BOTH individual and academy
+//      students; secret_key_auth (email+password) is no longer used.
 //   8. Return the resulting session tokens to the browser.
 //
 // HTTP status convention:
@@ -178,88 +182,75 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'invalid_key' });
   }
 
-  // 4b. Block login if the student's user row is not active. Academies hand
-  //     out a key the moment they enroll a student, but the student can't use
-  //     it until the academy owner explicitly approves them.
-  //
-  //     account_pending   — academy enrolled but hasn't approved yet
-  //     account_suspended — access revoked (by academy_owner) or super_admin
-  //
-  //     student_user_id should always be set for academy-issued keys (the
-  //     enroll-student edge function stamps it at creation). If it's somehow
-  //     NULL we fall through to invalid_key rather than leaking the state.
-  if (keyRow.student_user_id) {
-    const { data: studentRow, error: studentErr } = await admin
-      .from('users')
-      .select('status')
-      .eq('id', keyRow.student_user_id)
-      .maybeSingle();
-
-    if (studentErr) {
-      console.error('[login-with-secret-key] users lookup failed:', studentErr.message);
-      return json({ error: 'server_error' }, 500);
-    }
-    if (!studentRow) {
-      // Key has a pointer but no matching user row — treat as invalid_key
-      // rather than leaking the internal inconsistency.
-      console.error(
-        '[login-with-secret-key] orphan secret_key — user row missing for',
-        keyRow.student_user_id,
-      );
-      return json({ error: 'invalid_key' });
-    }
-    if (studentRow.status === 'pending_approval') {
-      return json({ error: 'account_pending' });
-    }
-    if (studentRow.status === 'suspended') {
-      return json({ error: 'account_suspended' });
-    }
-    // anything else is treated as active and we fall through to sign-in
-  }
-
-  // 5. Fetch the synthetic credentials.
-  const { data: authRow, error: authErr } = await admin
-    .from('secret_key_auth')
-    .select('auth_email, auth_password_hash')
-    .eq('secret_key_id', keyRow.id)
-    .maybeSingle();
-
-  if (authErr) {
-    console.error('[login-with-secret-key] secret_key_auth lookup failed:', authErr.message);
-    return json({ error: 'server_error' }, 500);
-  }
-  if (!authRow) {
-    // Key exists and is active, but no companion auth row. This means the
-    // academy_owner provisioning step never completed — surface as
-    // invalid_key so we don't leak internal state to the caller.
-    console.error('[login-with-secret-key] secret_key_auth row missing for key', keyRow.id);
+  // 4b. Resolve the student's REAL auth account. Unified path: every key
+  //     (individual or academy) maps to a real auth.users row via
+  //     secret_keys.student_user_id. We do NOT use secret_key_auth or any
+  //     password — we mint a session for that account by its real email.
+  if (!keyRow.student_user_id) {
+    // A key bound to no user can't log anyone in. Don't leak internal state.
+    console.error('[login-with-secret-key] key has no student_user_id:', keyRow.id);
     return json({ error: 'invalid_key' });
   }
 
-  // 6. Sign in via Supabase Auth using a separate anon-key client. We use
-  //    a non-service-role client here so the returned session is a normal
-  //    user session, not anything privileged.
+  const { data: studentRow, error: studentErr } = await admin
+    .from('users')
+    .select('email, status, approval_status')
+    .eq('id', keyRow.student_user_id)
+    .maybeSingle();
+
+  if (studentErr) {
+    console.error('[login-with-secret-key] users lookup failed:', studentErr.message);
+    return json({ error: 'server_error' }, 500);
+  }
+  if (!studentRow || !studentRow.email) {
+    console.error('[login-with-secret-key] no user/email for', keyRow.student_user_id);
+    return json({ error: 'invalid_key' });
+  }
+
+  // Gate: a hard suspend always blocks; otherwise the account must be approved
+  // via the canonical approval_status='active' gate. (Anything else —
+  // pending_payment / rejected — is "not approved yet".)
+  if (studentRow.status === 'suspended') {
+    return json({ error: 'account_suspended' });
+  }
+  if (studentRow.approval_status !== 'active') {
+    return json({ error: 'account_pending' });
+  }
+
+  // 5. Mint a session WITHOUT a password. Admin generates a magic-link token
+  //    for the user's real email; we then verify it on a non-privileged anon
+  //    client to exchange it for a normal user session. generateLink does NOT
+  //    send an email — it just returns the token.
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: 'magiclink',
+    email: studentRow.email,
+  });
+  if (linkErr || !linkData?.properties?.hashed_token) {
+    console.error(
+      '[login-with-secret-key] generateLink failed:',
+      linkErr?.message ?? 'no hashed_token returned',
+    );
+    return json({ error: 'server_error' }, 500);
+  }
+
   const auth = createClient(SUPABASE_URL, ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: signInData, error: signInErr } = await auth.auth.signInWithPassword({
-    email: authRow.auth_email,
-    password: authRow.auth_password_hash,
+  const { data: signInData, error: verifyErr } = await auth.auth.verifyOtp({
+    token_hash: linkData.properties.hashed_token,
+    type: 'magiclink',
   });
 
-  if (signInErr || !signInData?.session) {
-    // The most likely cause: the auth.users row was deleted out from under
-    // the secret_key_auth row, leaving them out of sync. Surface as
-    // invalid_key to the caller; log internally for ops to triage.
+  if (verifyErr || !signInData?.session) {
     console.error(
-      '[login-with-secret-key] signInWithPassword failed:',
-      signInErr?.message ?? 'no session returned',
+      '[login-with-secret-key] verifyOtp failed:',
+      verifyErr?.message ?? 'no session returned',
     );
     return json({ error: 'invalid_key' });
   }
 
-  // 7. Return only the fields the client needs to call setSession.
+  // 6. Return only the fields the client needs to call setSession.
   //    DO NOT log this object — it contains tokens.
   const s = signInData.session;
   return json({
