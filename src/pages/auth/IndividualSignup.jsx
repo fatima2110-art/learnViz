@@ -16,6 +16,7 @@ const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 
 const INITIAL = {
   fullName: '',
+  fatherName: '',
   email: '',
   password: '',
   confirmPassword: '',
@@ -116,6 +117,7 @@ export default function IndividualSignup() {
 
     const { error, needsEmailConfirmation } = await signUpIndividual({
       fullName: fields.fullName,
+      fatherName: fields.fatherName,
       email:    fields.email,
       password: fields.password,
       phone:    fields.phone,
@@ -152,7 +154,7 @@ export default function IndividualSignup() {
         {t('individualSignup.subtitle')}
       </motion.p>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <motion.div variants={authItemVariants}>
           <Field
             id="fullName"
@@ -163,6 +165,19 @@ export default function IndividualSignup() {
             error={errors.fullName}
             icon={User}
             autoComplete="name"
+          />
+        </motion.div>
+
+        <motion.div variants={authItemVariants}>
+          <Field
+            id="fatherName"
+            label="Father's Name"
+            placeholder="Bilal Ahmad"
+            value={fields.fatherName}
+            onChange={(v) => set('fatherName', v)}
+            icon={User}
+            autoComplete="off"
+            required
           />
         </motion.div>
 
@@ -327,7 +342,7 @@ function SectionLabel({ icon: Icon, label }) {
 }
 
 function Field({
-  id, label, type = 'text', placeholder, value, onChange, error, autoComplete, icon: Icon,
+  id, label, type = 'text', placeholder, value, onChange, error, autoComplete, icon: Icon, required = false,
 }) {
   return (
     <div>
@@ -345,6 +360,7 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
+          required={required}
           className={cn(
             'w-full rounded-xl border bg-surface text-sm text-ink placeholder:text-ink-muted/60',
             'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-colors',

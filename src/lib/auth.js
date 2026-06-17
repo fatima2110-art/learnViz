@@ -376,6 +376,7 @@ export async function signUpInstitute({
 // function deliberately does not touch secret_keys / secret_key_auth.
 export async function signUpIndividual({
   fullName,
+  fatherName,
   email,
   password,
   phone,
@@ -423,6 +424,7 @@ export async function signUpIndividual({
     id: userId,
     email,
     full_name: fullName,
+    father_name: fatherName,
     phone: phone || null,
     role: 'student',
     grade,
