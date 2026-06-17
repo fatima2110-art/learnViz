@@ -13,7 +13,11 @@ import {
   Triangle,
   BookOpen,
   Library,
+  KeyRound,
+  Copy,
+  Check,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useSubjects } from '@/hooks/useSubjects';
 import { useProgress } from '@/hooks/useProgress';
@@ -51,6 +55,47 @@ export default function Dashboard() {
   const profile = useAuthStore((s) => s.profile);
   const classLevel = useAuthStore((s) => s.profile?.class_level ?? null);
   const { t } = useLanguage();
+
+  // Secret key — the dashboard is the only place an approved student receives
+  // it. Readable under the student_read_own_key RLS policy (student_user_id =
+  // auth.uid()). Stored raw 16 chars; formatted to XXXX-XXXX-XXXX-XXXX below.
+  const [secretKey, setSecretKey] = useState(null);
+  const [keyLoading, setKeyLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const uid = profile?.id;
+    if (!uid) { setKeyLoading(false); return undefined; }
+    let cancelled = false;
+    setKeyLoading(true);
+    supabase
+      .from('secret_keys')
+      .select('key')
+      .eq('student_user_id', uid)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSecretKey(data?.key ?? null);
+        setKeyLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [profile?.id]);
+
+  const formattedKey = secretKey
+    ? secretKey.replace(/(.{4})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4')
+    : null;
+
+  function copyKey() {
+    if (!formattedKey) return;
+    navigator.clipboard?.writeText(formattedKey)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
+  }
 
   const { subjects, loading: subjectsLoading } = useSubjects();
   const { progressMap, loading: progressLoading } = useProgress();
@@ -192,6 +237,72 @@ export default function Dashboard() {
         <p style={{ color: '#8B89A8', fontSize: '14px', marginTop: '4px', fontWeight: 500 }}>
           {t('dashboard.readyToExplore')}
         </p>
+      </div>
+
+      {/* Secret key — prominent, copy-able. Only place the student receives it. */}
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #F3EEFF, #FFFFFF)',
+          border: '1.5px solid #C4AFFF',
+          borderRadius: '18px',
+          padding: '18px 20px',
+          marginBottom: '28px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+          <KeyRound size={18} color="#5B3FA0" strokeWidth={2.2} />
+          <span style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FA0' }}>Your Secret Key</span>
+        </div>
+
+        {keyLoading ? (
+          <div style={{ fontSize: '13px', color: '#9CA3AF', fontWeight: 500 }}>Loading…</div>
+        ) : secretKey ? (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <code
+                style={{
+                  fontFamily: 'JetBrains Mono, monospace',
+                  fontSize: '22px',
+                  fontWeight: 700,
+                  letterSpacing: '2px',
+                  color: '#2D2B55',
+                  background: 'white',
+                  border: '1.5px solid #E0D6FF',
+                  borderRadius: '12px',
+                  padding: '10px 16px',
+                }}
+              >
+                {formattedKey}
+              </code>
+              <button
+                type="button"
+                onClick={copyKey}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: copied ? '#3A9E6E' : '#7B5EA7',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '10px 16px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {copied ? <><Check size={15} /> Copied!</> : <><Copy size={15} /> Copy</>}
+              </button>
+            </div>
+            <p style={{ fontSize: '12px', color: '#8B89A8', marginTop: '10px', fontWeight: 500 }}>
+              Sign in any time using your email &amp; password, or this secret key, at the VisioLab login.
+            </p>
+          </>
+        ) : (
+          <p style={{ fontSize: '13px', color: '#9CA3AF', fontWeight: 500 }}>
+            Your secret key will appear here once your account is approved.
+          </p>
+        )}
       </div>
 
       <div
