@@ -1,45 +1,12 @@
-import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, UserCheck, Building2, Users, BookOpen, BarChart2,
+  LayoutDashboard, Building2, Users, BookOpen, BarChart2,
   LogOut, ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { supabase } from '@/lib/supabase';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
-
-// ── Pending-approval count, polled so the badge stays roughly live ─────────
-
-function usePendingStudentCount() {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchCount() {
-      const { count: c, error } = await supabase
-        .from('users')
-        .select('id', { count: 'exact', head: true })
-        .eq('role', 'student')
-        .is('academy_id', null)
-        .eq('status', 'pending_approval');
-      if (cancelled) return;
-      if (error) return; // silent — sidebar isn't the place to surface DB errors
-      setCount(c ?? 0);
-    }
-
-    fetchCount();
-    const interval = setInterval(fetchCount, 60_000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
-
-  return count;
-}
 
 // ── NavLink with optional badge ────────────────────────────────────────────
 
@@ -94,7 +61,6 @@ export default function AdminSidebar() {
   const navigate = useNavigate();
   const profile  = useAuthStore((s) => s.profile);
   const signOut  = useAuthStore((s) => s.signOut);
-  const pendingCount = usePendingStudentCount();
 
   async function handleSignOut() {
     const { error } = await signOut();
@@ -119,14 +85,6 @@ export default function AdminSidebar() {
       <nav className="flex-1 overflow-y-auto p-2.5 space-y-0.5">
         <AdminNavLink to="/admin/dashboard" icon={LayoutDashboard}>
           Dashboard
-        </AdminNavLink>
-
-        <AdminNavLink
-          to="/admin/pending-students"
-          icon={UserCheck}
-          badge={pendingCount}
-        >
-          Pending Students
         </AdminNavLink>
 
         <AdminNavLink to="/admin/academies" icon={Building2}>

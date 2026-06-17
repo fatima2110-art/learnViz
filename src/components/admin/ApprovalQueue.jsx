@@ -23,7 +23,8 @@ import { cn } from '@/lib/cn';
 //
 // Approve / Reject call the optional onApprove(row) / onReject(row) props. Those
 // are stubbed for now; the actual moderation mutations are wired in the next step.
-export default function ApprovalQueue() {
+// filter: 'all' | 'academy' | 'student' — which account types this queue shows.
+export default function ApprovalQueue({ filter = 'all' }) {
   const { t } = useLanguage();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,8 +34,8 @@ export default function ApprovalQueue() {
   const fetchRows = useCallback(async () => {
     setLoading(true);
     const [academies, students] = await Promise.all([
-      listPendingPaymentAcademies(),
-      listPendingPaymentStudents(),
+      filter === 'student' ? Promise.resolve({ data: [], error: null }) : listPendingPaymentAcademies(),
+      filter === 'academy' ? Promise.resolve({ data: [], error: null }) : listPendingPaymentStudents(),
     ]);
 
     const err = academies.error || students.error;
@@ -82,7 +83,7 @@ export default function ApprovalQueue() {
     );
     setRows(merged);
     setLoading(false);
-  }, [t]);
+  }, [t, filter]);
 
   useEffect(() => {
     fetchRows();
