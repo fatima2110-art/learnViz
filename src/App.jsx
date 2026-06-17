@@ -35,7 +35,6 @@ import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
 
 import AdminDashboard from '@/pages/admin/AdminDashboard';
-import PendingStudentsPage from '@/pages/admin/PendingStudentsPage';
 import AcademiesPage from '@/pages/admin/AcademiesPage';
 
 import AcademyLayout from '@/pages/academy/AcademyLayout';
@@ -170,7 +169,6 @@ export default function App() {
             >
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/admin/pending-students" element={<PendingStudentsPage />} />
               <Route path="/admin/academies" element={<AcademiesPage />} />
               <Route path="/admin/content/subjects" element={<SubjectManager />} />
               <Route path="/admin/content/chapters" element={<ChapterManager />} />

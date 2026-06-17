@@ -9,12 +9,13 @@ import { supabase } from '@/lib/supabase';
 // ── KPI counts ───────────────────────────────────────────────────────────────
 
 export async function getPendingStudentCount() {
+  // Mirrors the dashboard "Pending Students" section (listPendingPaymentStudents):
+  // individual students gated on the canonical approval_status='pending_payment'.
   const { count, error } = await supabase
     .from('users')
     .select('id', { count: 'exact', head: true })
     .eq('role', 'student')
-    .is('academy_id', null)
-    .eq('status', 'pending_approval');
+    .eq('approval_status', 'pending_payment');
   return { count: count ?? 0, error };
 }
 
