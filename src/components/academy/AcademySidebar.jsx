@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, GraduationCap, Users, UserCheck, KeyRound, Settings,
-  LogOut, ExternalLink, Building2,
+  LogOut, ExternalLink, Building2, UserPlus,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -135,8 +135,12 @@ export default function AcademySidebar() {
           Classes
         </AcademyNavLink>
 
-        <AcademyNavLink to="/academy/students" icon={Users}>
-          Students
+        <AcademyNavLink to="/academy/enroll" icon={UserPlus}>
+          Enroll Students
+        </AcademyNavLink>
+
+        <AcademyNavLink to="/academy/my-students" icon={Users}>
+          My Students
         </AcademyNavLink>
 
         <AcademyNavLink

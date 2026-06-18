@@ -40,7 +40,8 @@ import AcademiesPage from '@/pages/admin/AcademiesPage';
 import AcademyLayout from '@/pages/academy/AcademyLayout';
 import AcademyDashboard from '@/pages/academy/AcademyDashboard';
 import ClassesPage from '@/pages/academy/ClassesPage';
-import StudentsPage from '@/pages/academy/StudentsPage';
+import EnrollStudentsPage from '@/pages/academy/EnrollStudentsPage';
+import MyStudentsPage from '@/pages/academy/MyStudentsPage';
 import AcademyPendingStudentsPage from '@/pages/academy/AcademyPendingStudentsPage';
 import SecretKeysPage from '@/pages/academy/SecretKeysPage';
 import SettingsPage from '@/pages/academy/SettingsPage';
@@ -153,7 +154,8 @@ export default function App() {
               <Route path="/academy" element={<AcademyDashboard />} />
               <Route path="/academy/dashboard" element={<AcademyDashboard />} />
               <Route path="/academy/classes" element={<ClassesPage />} />
-              <Route path="/academy/students" element={<StudentsPage />} />
+              <Route path="/academy/enroll" element={<EnrollStudentsPage />} />
+              <Route path="/academy/my-students" element={<MyStudentsPage />} />
               <Route path="/academy/pending-students" element={<AcademyPendingStudentsPage />} />
               <Route path="/academy/secret-keys" element={<SecretKeysPage />} />
               <Route path="/academy/settings" element={<SettingsPage />} />

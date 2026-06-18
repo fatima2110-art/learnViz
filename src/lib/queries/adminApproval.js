@@ -135,6 +135,50 @@ export async function rejectAccount(targetUserId, reason) {
   return { error };
 }
 
+// ── Academy enrollment batches (migrations 015 / 016) ────────────────────────
+// A batch = one academy submission (one payment screenshot, one approval
+// decision) grouping N students. super_admin RLS (is_admin()) grants full read.
+
+export async function listPendingBatches() {
+  const { data, error } = await supabase
+    .from('enrollment_batches')
+    .select(`
+      id, academy_id, student_count, payment_proof_path, created_at,
+      academy:academies ( id, name )
+    `)
+    .eq('approval_status', 'pending_payment')
+    .order('created_at', { ascending: false });
+  return { data: data ?? [], error };
+}
+
+// The students belonging to one batch — shown in the expandable batch row.
+export async function listBatchStudentsForAdmin(batchId) {
+  const { data, error } = await supabase
+    .from('users')
+    .select(`
+      id, full_name, email, grade, city,
+      academy_class:academy_classes ( id, name, grade )
+    `)
+    .eq('batch_id', batchId)
+    .eq('role', 'student')
+    .order('full_name', { ascending: true });
+  return { data: data ?? [], error };
+}
+
+// approve_batch returns the roster [{ student_id, full_name, secret_key }].
+export async function approveBatch(batchId) {
+  const { data, error } = await supabase.rpc('approve_batch', { p_batch_id: batchId });
+  return { data: data ?? [], error };
+}
+
+export async function rejectBatch(batchId, reason) {
+  const { error } = await supabase.rpc('reject_batch', {
+    p_batch_id: batchId,
+    p_reason: reason,
+  });
+  return { error };
+}
+
 // ── Moderation actions ───────────────────────────────────────────────────────
 
 export async function approveStudent(studentId, adminId) {

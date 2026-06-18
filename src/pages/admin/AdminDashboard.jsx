@@ -12,6 +12,7 @@ import {
 } from '@/lib/queries/adminApproval';
 import RecentAcademies from '@/components/admin/RecentAcademies';
 import ApprovalQueue from '@/components/admin/ApprovalQueue';
+import BatchApprovalQueue from '@/components/admin/BatchApprovalQueue';
 
 // ── KPI configuration ───────────────────────────────────────────────────────
 
@@ -234,6 +235,11 @@ export default function AdminDashboard() {
       {/* ── Pending students (individual learners awaiting payment approval) ── */}
       <PanelCard title="Pending Students">
         <ApprovalQueue filter="student" />
+      </PanelCard>
+
+      {/* ── Academy enrollment batches (owner-submitted, lump-sum payment) ── */}
+      <PanelCard title="Academy Enrollment Batches">
+        <BatchApprovalQueue />
       </PanelCard>
 
       {/* ── Recent academies ── */}
