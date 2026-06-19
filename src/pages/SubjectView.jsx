@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FlaskConical, Atom, Leaf, Triangle, Library, CheckCircle2, Check } from 'lucide-react';
+import { FlaskConical, Atom, Leaf, Triangle, Library, CheckCircle2, Check, ArrowLeft } from 'lucide-react';
 import { getSubjectById } from '@/lib/queries/subjects';
 import { useChaptersBySubject } from '@/hooks/useChapters';
 import { useProgress } from '@/hooks/useProgress';
@@ -66,8 +66,37 @@ function SubjectViewInner({ subject }) {
   );
   const overallPct = totalTopics > 0 ? Math.round((completedCount / totalTopics) * 100) : 0;
 
+  function handleBack() {
+    // Prefer real history; fall back to the dashboard if landed here directly.
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/dashboard');
+  }
+
   return (
     <div>
+      <button
+        type="button"
+        onClick={handleBack}
+        className="edu-card"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          background: 'white',
+          border: '1.5px solid #EDEDF5',
+          borderRadius: '10px',
+          padding: '7px 13px 7px 10px',
+          marginBottom: '16px',
+          cursor: 'pointer',
+          fontSize: '13px',
+          fontWeight: 700,
+          color: s.text,
+        }}
+      >
+        <ArrowLeft size={16} strokeWidth={2.2} />
+        {t('subjectView.back')}
+      </button>
+
       <div
         style={{
           background: s.bg,

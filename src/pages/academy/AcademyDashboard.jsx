@@ -268,10 +268,10 @@ export default function AcademyDashboard() {
             accent="linear-gradient(135deg, #7B5EA7, #A78BFA)"
           />
           <QuickAction
-            to="/academy/students"
+            to="/academy/enroll"
             icon={UserPlus}
             title="Enroll a student"
-            description="Issue a secret key so a student can join."
+            description="Add students for super admin approval."
             accent="linear-gradient(135deg, #0F766E, #14B8A6)"
           />
         </div>

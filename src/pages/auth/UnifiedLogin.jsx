@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Mail, KeyRound, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { Logo } from '@/components/Logo';
+import { Navbar } from '@/components/layout/Navbar';
 import { AuthIllustration } from '@/components/auth/AuthIllustration';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -64,7 +64,11 @@ export default function UnifiedLogin() {
   }
 
   return (
-    <div className="min-h-screen flex bg-canvas">
+    <div className="min-h-screen flex flex-col bg-canvas">
+      {/* Global navbar — consistent across every page */}
+      <Navbar />
+
+      <div className="flex flex-1">
       {/* Branding column — left on desktop, hidden on mobile */}
       <aside className="hidden lg:block lg:w-1/2 border-r border-border">
         <BrandingPanel t={t} />
@@ -72,11 +76,6 @@ export default function UnifiedLogin() {
 
       {/* Form column */}
       <main className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
-        <div className="flex items-center justify-between lg:hidden">
-          <Logo variant="full" size="md" />
-        </div>
-        <Logo variant="full" size="lg" className="hidden lg:flex mb-8" />
-
         <motion.div
           variants={containerStagger}
           initial="hidden"
@@ -149,6 +148,7 @@ export default function UnifiedLogin() {
           © {new Date().getFullYear()} Code Nexus Ltd. · PTB Visual Learning
         </footer>
       </main>
+      </div>
     </div>
   );
 }

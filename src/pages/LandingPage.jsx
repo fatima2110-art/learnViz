@@ -11,6 +11,13 @@ import {
   Film,
   TrendingUp,
   BookOpen,
+  UserPlus,
+  Upload,
+  Clock,
+  KeyRound,
+  Building2,
+  LayoutDashboard,
+  Users,
 } from 'lucide-react';
 import HeroSceneFallback from '@/components/landing/HeroSceneFallback';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -126,7 +133,7 @@ function Hero() {
   const { t } = useLanguage();
   function handleHowItWorks(e) {
     e.preventDefault();
-    document.getElementById('what-you-learn')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   return (
@@ -355,7 +362,7 @@ const SUBJECTS = [
     Icon: Sprout,
     name: 'Biology',
     meta: 'Coming soon',
-    status: 'In progress',
+    status: 'Active',
     topics: ['Cell Biology', 'Tissues', 'Life Systems', 'Biodiversity'],
     to: '#',
     disabled: true,
@@ -370,7 +377,7 @@ const SUBJECTS = [
     Icon: Calculator,
     name: 'Mathematics',
     meta: 'Coming soon',
-    status: 'In progress',
+    status: 'Active',
     topics: ['Algebra', 'Geometry', 'Trigonometry', 'Statistics'],
     to: '#',
     disabled: true,
@@ -608,6 +615,129 @@ function FeatureCard({ Icon, iconBg, iconColor, glow, linkColor, title, desc }) 
   );
 }
 
+/* ────────────────────────────────────────────────────────────
+ * How it works — the flow for each user type
+ * ──────────────────────────────────────────────────────────── */
+
+function FlowCard({ accent, bg, border, title, steps }) {
+  return (
+    <motion.div
+      variants={itemVariants}
+      className="flex flex-col rounded-[18px] p-6 h-full"
+      style={{ background: bg, border: `1.5px solid ${border}` }}
+    >
+      <div
+        className="font-sora text-[17px] font-extrabold mb-5"
+        style={{ color: accent }}
+      >
+        {title}
+      </div>
+      <ol className="flex flex-col gap-4 list-none m-0 p-0">
+        {steps.map((step, i) => {
+          const StepIcon = step.Icon;
+          const isLast = i === steps.length - 1;
+          return (
+            <li key={step.label} className="relative flex items-start gap-3.5">
+              {/* Connector line */}
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-[17px] top-[36px] bottom-[-16px] w-[2px] rounded-full"
+                  style={{ background: border }}
+                />
+              )}
+              <span
+                className="relative z-[1] inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                style={{ background: 'white', border: `1.5px solid ${border}`, color: accent }}
+              >
+                <StepIcon size={16} strokeWidth={2} />
+              </span>
+              <div className="pt-1.5">
+                <span className="text-[13.5px] font-semibold leading-snug" style={{ color: '#3A3A4E' }}>
+                  {step.label}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </motion.div>
+  );
+}
+
+function HowItWorks() {
+  const { t } = useLanguage();
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
+
+  const studentSteps = [
+    { Icon: UserPlus, label: t('howItWorks.student1') },
+    { Icon: Upload, label: t('howItWorks.student2') },
+    { Icon: Clock, label: t('howItWorks.student3') },
+    { Icon: KeyRound, label: t('howItWorks.student4') },
+    { Icon: BookOpen, label: t('howItWorks.student5') },
+  ];
+  const academySteps = [
+    { Icon: Building2, label: t('howItWorks.academy1') },
+    { Icon: Upload, label: t('howItWorks.academy2') },
+    { Icon: Clock, label: t('howItWorks.academy3') },
+    { Icon: LayoutDashboard, label: t('howItWorks.academy4') },
+    { Icon: Users, label: t('howItWorks.academy5') },
+  ];
+
+  return (
+    <section ref={ref} id="how-it-works" className="py-16 px-6 bg-white relative">
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="text-center mb-10 max-w-[640px] mx-auto"
+      >
+        <motion.span
+          variants={itemVariants}
+          className="inline-block bg-brand-100 text-brand-700 text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
+        >
+          {t('howItWorks.badge')}
+        </motion.span>
+        <motion.h2
+          variants={itemVariants}
+          className="font-sora text-[30px] font-black tracking-[-0.04em] text-brand-900 mb-3 leading-[1.1]"
+        >
+          {t('howItWorks.title')}
+        </motion.h2>
+        <motion.p
+          variants={itemVariants}
+          className="text-[15px] text-gray-500 leading-[1.7] max-w-[520px] mx-auto"
+        >
+          {t('howItWorks.subtitle')}
+        </motion.p>
+      </motion.div>
+
+      <motion.div
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+        variants={containerVariants}
+        className="max-w-[860px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-6"
+      >
+        <FlowCard
+          title={t('howItWorks.studentTitle')}
+          steps={studentSteps}
+          accent="#5B3FA0"
+          bg="#F6F1FF"
+          border="#C4AFFF"
+        />
+        <FlowCard
+          title={t('howItWorks.academyTitle')}
+          steps={academySteps}
+          accent="#276649"
+          bg="#EEFBF4"
+          border="#88DDAF"
+        />
+      </motion.div>
+    </section>
+  );
+}
+
 function Features() {
   const { t } = useLanguage();
   const ref = useRef(null);
@@ -738,6 +868,7 @@ export default function LandingPage() {
       <Hero />
       <StatsBand />
       <SubjectsGrid />
+      <HowItWorks />
       <Features />
       <CTA />
     </>

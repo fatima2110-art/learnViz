@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Logo } from '@/components/Logo';
+import { Navbar } from '@/components/layout/Navbar';
 import { AuthIllustration } from '@/components/auth/AuthIllustration';
 
 const containerVariants = {
@@ -23,28 +23,32 @@ export const authItemVariants = {
 
 export function AuthLayout({ children }) {
   return (
-    <div className="min-h-screen flex bg-canvas">
-      {/* Form column */}
-      <div className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
-        <Logo variant="full" size="lg" className="mb-8 mx-auto" />
-        <main className="flex flex-1 items-center">
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="mx-auto w-full max-w-md"
-          >
-            {children}
-          </motion.div>
-        </main>
-        <footer className="mt-8 text-xs text-ink-muted">
-          © {new Date().getFullYear()} Code Nexus Ltd. · PTB Visual Learning
-        </footer>
-      </div>
+    <div className="min-h-screen flex flex-col bg-canvas">
+      {/* Global navbar — consistent across every page */}
+      <Navbar />
 
-      {/* Illustration column */}
-      <div className="hidden lg:block lg:w-1/2 border-l border-border">
-        <AuthIllustration />
+      <div className="flex flex-1">
+        {/* Form column */}
+        <div className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
+          <main className="flex flex-1 items-center">
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="mx-auto w-full max-w-md"
+            >
+              {children}
+            </motion.div>
+          </main>
+          <footer className="mt-8 text-xs text-ink-muted">
+            © {new Date().getFullYear()} Code Nexus Ltd. · PTB Visual Learning
+          </footer>
+        </div>
+
+        {/* Illustration column */}
+        <div className="hidden lg:block lg:w-1/2 border-l border-border">
+          <AuthIllustration />
+        </div>
       </div>
     </div>
   );

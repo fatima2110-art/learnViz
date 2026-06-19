@@ -6,6 +6,7 @@ import {
 import Papa from 'papaparse';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
+import { useLanguage } from '@/i18n/LanguageProvider';
 import {
   listClassesForBatch,
   uploadBatchPaymentProof,
@@ -41,6 +42,7 @@ function blankRow(extra = {}) {
 }
 
 export default function EnrollStudentsPage() {
+  const { t } = useLanguage();
   const academy   = useAuthStore((s) => s.academy);
   const profile   = useAuthStore((s) => s.profile);
   const academyId = academy?.id ?? null;
@@ -255,10 +257,7 @@ export default function EnrollStudentsPage() {
       return;
     }
 
-    toast.success(
-      `Batch submitted for approval (${data.student_count} student${data.student_count === 1 ? '' : 's'}). ` +
-        'Keys will be issued once the admin approves.',
-    );
+    toast.success(t('enroll.submitSuccess'));
     setRows([]);
     setSingle(blankRow());
     setPaymentFile(null);

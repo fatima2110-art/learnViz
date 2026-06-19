@@ -47,6 +47,25 @@ export async function listClassesForBatch(academyId) {
   return { data: data ?? [], error };
 }
 
+// ── Pending students (submitted, awaiting super_admin approval) ───────────────
+// Read-only for the academy owner — super_admin is the approval gate. RLS
+// (academy_owner_select_students, migration 015) scopes this to the owner's
+// academy automatically.
+export async function listPendingBatchStudents(academyId) {
+  const { data, error } = await supabase
+    .from('users')
+    .select(`
+      id, full_name, email, city, grade, created_at,
+      academy_class:academy_classes ( id, name, grade )
+    `)
+    .eq('academy_id', academyId)
+    .eq('role', 'student')
+    .eq('approval_status', 'pending_payment')
+    .not('batch_id', 'is', null)
+    .order('created_at', { ascending: false });
+  return { data: data ?? [], error };
+}
+
 // ── My Students (batch-enrolled) ──────────────────────────────────────────────
 // One row per academy-enrolled student with their class, batch approval status,
 // and secret key (visible only once active — generate_student_secret_key links

@@ -9,12 +9,14 @@ import { supabase } from '@/lib/supabase';
 // ── Dashboard KPIs ──────────────────────────────────────────────────────────
 
 export async function getActiveStudentCount(academyId) {
+  // Canonical gate is approval_status (migration 008). Academy-enrolled students
+  // default to status='active', so only approval_status reflects real activation.
   const { count, error } = await supabase
     .from('users')
     .select('id', { count: 'exact', head: true })
     .eq('academy_id', academyId)
     .eq('role', 'student')
-    .eq('status', 'active');
+    .eq('approval_status', 'active');
   return { count: count ?? 0, error };
 }
 
@@ -24,7 +26,7 @@ export async function getPendingStudentCount(academyId) {
     .select('id', { count: 'exact', head: true })
     .eq('academy_id', academyId)
     .eq('role', 'student')
-    .eq('status', 'pending_approval');
+    .eq('approval_status', 'pending_payment');
   return { count: count ?? 0, error };
 }
 

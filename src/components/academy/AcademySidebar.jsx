@@ -24,7 +24,7 @@ function usePendingStudentCount(academyId) {
         .select('id', { count: 'exact', head: true })
         .eq('academy_id', academyId)
         .eq('role', 'student')
-        .eq('status', 'pending_approval');
+        .eq('approval_status', 'pending_payment');
       if (cancelled || error) return;
       setCount(c ?? 0);
     }

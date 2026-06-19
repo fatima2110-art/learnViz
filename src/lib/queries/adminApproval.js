@@ -94,11 +94,15 @@ export async function listPendingPaymentAcademies() {
 }
 
 export async function listPendingPaymentStudents() {
+  // Individual learners only. Academy-enrolled students carry a batch_id and are
+  // approved as a unit via the "Academy Enrollment Batches" queue, so we exclude
+  // them here to avoid showing (and approving) them twice.
   const { data, error } = await supabase
     .from('users')
     .select('id, full_name, email, grade, city, phone, created_at, payment_screenshot_path')
     .eq('role', 'student')
     .eq('approval_status', 'pending_payment')
+    .is('batch_id', null)
     .order('created_at', { ascending: false });
   return { data: data ?? [], error };
 }
