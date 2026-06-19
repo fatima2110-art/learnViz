@@ -64,7 +64,7 @@ export default function UnifiedLogin() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas">
+    <div className="min-h-screen flex flex-col bg-brand-50">
       {/* Global navbar — consistent across every page */}
       <Navbar />
 
@@ -80,7 +80,7 @@ export default function UnifiedLogin() {
           variants={containerStagger}
           initial="hidden"
           animate="visible"
-          className="mx-auto w-full max-w-md flex-1 flex flex-col justify-center py-10"
+          className="mx-auto my-auto w-full max-w-md rounded-3xl border border-border bg-surface p-6 shadow-lift sm:p-8"
         >
           <motion.header variants={fadeInUp} className="mb-8">
             <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">

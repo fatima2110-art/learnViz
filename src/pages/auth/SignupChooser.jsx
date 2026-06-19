@@ -1,31 +1,33 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Building2, GraduationCap, ArrowRight } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Building2, GraduationCap } from 'lucide-react';
 import { AuthLayout, authItemVariants } from '@/components/auth/AuthLayout';
+import InstituteSignup from '@/pages/auth/InstituteSignup';
+import IndividualSignup from '@/pages/auth/IndividualSignup';
 import { useLanguage } from '@/i18n/LanguageProvider';
+import { cn } from '@/lib/cn';
 
 // SignupChooser
 // ─────────────
-// First step of the sign-up flow, reached from the "Sign Up" link on the login
-// page. Lets the visitor pick how they'll use VisioLab, then routes to the
-// matching signup form. UI + routing only — no account logic lives here.
+// First step of the sign-up flow. Mirrors the Login page's pattern: ONE container
+// with two toggle tabs at the top (Institute / Individual) and the matching form
+// rendered immediately below — no extra click to reveal it. The forms themselves
+// (InstituteSignup / IndividualSignup) are reused as-is via an `embedded` prop
+// that only drops their standalone chrome (AuthLayout, page header, footer link);
+// all signup logic stays in those components untouched.
+// Label-based variants so "hidden"/"visible"/"exit" propagate to the embedded
+// forms' authItemVariants fields (which have no own initial/animate). Without
+// label propagation the fields stay at opacity:0 and the form looks empty.
+const switchVariants = {
+  hidden:  { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.04 } },
+  exit:    { opacity: 0, y: -8, transition: { duration: 0.15 } },
+};
+
 export default function SignupChooser() {
   const { t } = useLanguage();
-
-  const options = [
-    {
-      to: '/signup/institute',
-      icon: Building2,
-      title: t('signupChooser.instituteTitle'),
-      subtitle: t('signupChooser.instituteSubtitle'),
-    },
-    {
-      to: '/signup/individual',
-      icon: GraduationCap,
-      title: t('signupChooser.individualTitle'),
-      subtitle: t('signupChooser.individualSubtitle'),
-    },
-  ];
+  const [type, setType] = useState('institute'); // 'institute' | 'individual' — UI only
 
   return (
     <AuthLayout>
@@ -38,31 +40,40 @@ export default function SignupChooser() {
         </p>
       </motion.header>
 
-      <div className="space-y-3">
-        {options.map(({ to, icon: Icon, title, subtitle }) => (
-          <motion.div key={to} variants={authItemVariants}>
-            <Link
-              to={to}
-              className="group flex items-start gap-4 rounded-2xl border border-border bg-surface p-5 shadow-soft transition-all hover:border-accent/40 hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-            >
-              <span className="mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent/15">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-base font-semibold tracking-tight text-ink">
-                  {title}
-                </h2>
-                <p className="mt-0.5 text-sm text-ink-muted leading-relaxed">
-                  {subtitle}
-                </p>
-              </div>
-              <ArrowRight
-                className="mt-2 h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-accent"
-                aria-hidden="true"
-              />
-            </Link>
+      {/* Type segmented control — same look as the login method tabs */}
+      <motion.div
+        variants={authItemVariants}
+        role="tablist"
+        aria-label={t('signupChooser.subtitle')}
+        className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-canvas p-1"
+      >
+        <TypeTab
+          icon={Building2}
+          label={t('signupChooser.instituteTitle')}
+          active={type === 'institute'}
+          onClick={() => setType('institute')}
+        />
+        <TypeTab
+          icon={GraduationCap}
+          label={t('signupChooser.individualTitle')}
+          active={type === 'individual'}
+          onClick={() => setType('individual')}
+        />
+      </motion.div>
+
+      {/* The selected form, visible immediately */}
+      <div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={type}
+            variants={switchVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            {type === 'institute' ? <InstituteSignup embedded /> : <IndividualSignup embedded />}
           </motion.div>
-        ))}
+        </AnimatePresence>
       </div>
 
       <motion.p
@@ -78,5 +89,35 @@ export default function SignupChooser() {
         </Link>
       </motion.p>
     </AuthLayout>
+  );
+}
+
+// ── Type tab ──────────────────────────────────────────────────────────────────
+// Visual match to UnifiedLogin's MethodTab (own layoutId so the pills animate
+// independently of the login page).
+function TypeTab({ icon: Icon, label, active, onClick }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'relative flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+        active ? 'text-ink' : 'text-ink-muted hover:text-ink',
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId="signup-type-pill"
+          className="absolute inset-0 rounded-xl bg-surface shadow-soft border border-border"
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        />
+      )}
+      <span className="relative z-10 inline-flex items-center gap-2">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </span>
+    </button>
   );
 }

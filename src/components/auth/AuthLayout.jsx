@@ -23,19 +23,19 @@ export const authItemVariants = {
 
 export function AuthLayout({ children }) {
   return (
-    <div className="min-h-screen flex flex-col bg-canvas">
+    <div className="min-h-screen flex flex-col bg-brand-50">
       {/* Global navbar — consistent across every page */}
       <Navbar />
 
       <div className="flex flex-1">
-        {/* Form column */}
+        {/* Form column — white card pops on the pastel-purple background */}
         <div className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
           <main className="flex flex-1 items-center">
             <motion.div
               variants={containerVariants}
               initial="hidden"
               animate="visible"
-              className="mx-auto w-full max-w-md"
+              className="mx-auto w-full max-w-md rounded-3xl border border-border bg-surface p-6 shadow-lift sm:p-8"
             >
               {children}
             </motion.div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -50,7 +50,7 @@ function buildSchema(t) {
     });
 }
 
-export default function InstituteSignup() {
+export default function InstituteSignup({ embedded = false }) {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -148,17 +148,22 @@ export default function InstituteSignup() {
     navigate('/approval-status', { replace: true });
   }
 
+  const Wrapper = embedded ? Fragment : AuthLayout;
   return (
-    <AuthLayout>
-      <motion.h1
-        variants={authItemVariants}
-        className="font-display text-3xl font-semibold tracking-tight text-ink"
-      >
-        {t('instituteSignup.title')}
-      </motion.h1>
-      <motion.p variants={authItemVariants} className="mt-2 mb-8 text-sm text-ink-muted">
-        {t('instituteSignup.subtitle')}
-      </motion.p>
+    <Wrapper>
+      {!embedded && (
+        <motion.h1
+          variants={authItemVariants}
+          className="font-display text-3xl font-semibold tracking-tight text-ink"
+        >
+          {t('instituteSignup.title')}
+        </motion.h1>
+      )}
+      {!embedded && (
+        <motion.p variants={authItemVariants} className="mt-2 mb-8 text-sm text-ink-muted">
+          {t('instituteSignup.subtitle')}
+        </motion.p>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {/* ── Institute info ── */}
@@ -352,14 +357,16 @@ export default function InstituteSignup() {
         </motion.button>
 
         {/* ── Footer ── */}
-        <motion.p variants={authItemVariants} className="text-center text-sm text-ink-muted">
-          {t('instituteSignup.haveAccount')}{' '}
-          <Link to="/login" className="font-medium text-ink hover:text-accent transition-colors">
-            {t('instituteSignup.signIn')}
-          </Link>
-        </motion.p>
+        {!embedded && (
+          <motion.p variants={authItemVariants} className="text-center text-sm text-ink-muted">
+            {t('instituteSignup.haveAccount')}{' '}
+            <Link to="/login" className="font-medium text-ink hover:text-accent transition-colors">
+              {t('instituteSignup.signIn')}
+            </Link>
+          </motion.p>
+        )}
       </form>
-    </AuthLayout>
+    </Wrapper>
   );
 }
 
