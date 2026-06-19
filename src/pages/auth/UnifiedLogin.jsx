@@ -5,7 +5,7 @@ import { Mail, KeyRound, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { Navbar } from '@/components/layout/Navbar';
-import { AuthIllustration } from '@/components/auth/AuthIllustration';
+import { BrandingPanel } from '@/components/auth/BrandingPanel';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
@@ -395,23 +395,4 @@ function friendlyAuthError(error, t) {
     return t('login.invalidCredentials');
   }
   return error?.message || t('login.genericError');
-}
-
-function BrandingPanel({ t }) {
-  return (
-    <div className="relative h-full w-full overflow-hidden flex flex-col">
-      <div className="flex-1 min-h-0">
-        <AuthIllustration />
-      </div>
-
-      <div className="absolute top-12 left-12 right-12 z-10">
-        <p className="font-display text-3xl leading-tight tracking-tight text-ink">
-          {t('login.tagline')}
-        </p>
-        <p className="font-display text-3xl leading-tight tracking-tight text-accent">
-          {t('login.tagline2')}
-        </p>
-      </div>
-    </div>
-  );
 }

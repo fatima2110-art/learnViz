@@ -149,8 +149,9 @@ export default function InstituteSignup({ embedded = false }) {
   }
 
   const Wrapper = embedded ? Fragment : AuthLayout;
+  const wrapperProps = embedded ? {} : { wide: true };
   return (
-    <Wrapper>
+    <Wrapper {...wrapperProps}>
       {!embedded && (
         <motion.h1
           variants={authItemVariants}
@@ -165,83 +166,88 @@ export default function InstituteSignup({ embedded = false }) {
         </motion.p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {/* ── Institute info ── */}
-        <motion.div variants={authItemVariants}>
+        <motion.div variants={authItemVariants} className="col-span-full">
           <SectionLabel icon={Building2} label={t('instituteSignup.sectionInstitute')} />
-          <div className="mt-3 space-y-4">
-            <Field
-              id="instituteName"
-              label={t('instituteSignup.name')}
-              placeholder={t('instituteSignup.namePlaceholder')}
-              value={fields.instituteName}
-              onChange={(v) => set('instituteName', v)}
-              error={errors.instituteName}
-              autoComplete="organization"
-            />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field
-                id="contactEmail"
-                label={t('instituteSignup.contactEmail')}
-                type="email"
-                placeholder={t('instituteSignup.contactEmailPlaceholder')}
-                value={fields.contactEmail}
-                onChange={(v) => set('contactEmail', v)}
-                error={errors.contactEmail}
-                autoComplete="email"
-              />
-              <Field
-                id="contactPhone"
-                label={t('instituteSignup.phone')}
-                type="tel"
-                placeholder={t('instituteSignup.phonePlaceholder')}
-                value={fields.contactPhone}
-                onChange={(v) => set('contactPhone', v)}
-                error={errors.contactPhone}
-                autoComplete="tel"
-                icon={Phone}
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field
-                id="city"
-                label={t('instituteSignup.city')}
-                placeholder={t('instituteSignup.cityPlaceholder')}
-                value={fields.city}
-                onChange={(v) => set('city', v)}
-                error={errors.city}
-                icon={MapPin}
-              />
-              <div />
-            </div>
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-ink mb-1.5">
-                {t('instituteSignup.description')}{' '}
-                <span className="font-normal text-ink-muted">{t('instituteSignup.optional')}</span>
-              </label>
-              <textarea
-                id="description"
-                rows={2}
-                placeholder={t('instituteSignup.descriptionPlaceholder')}
-                value={fields.description}
-                onChange={(e) => set('description', e.target.value)}
-                className={cn(
-                  'w-full resize-none rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60',
-                  'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-colors',
-                  errors.description ? 'border-accent-warm' : 'border-border',
-                )}
-              />
-              {errors.description && (
-                <p className="mt-1 text-xs text-accent-warm">{errors.description}</p>
-              )}
-            </div>
-          </div>
+        </motion.div>
+
+        <motion.div variants={authItemVariants}>
+          <Field
+            id="instituteName"
+            label={t('instituteSignup.name')}
+            placeholder={t('instituteSignup.namePlaceholder')}
+            value={fields.instituteName}
+            onChange={(v) => set('instituteName', v)}
+            error={errors.instituteName}
+            autoComplete="organization"
+          />
+        </motion.div>
+        <motion.div variants={authItemVariants}>
+          <Field
+            id="contactEmail"
+            label={t('instituteSignup.contactEmail')}
+            type="email"
+            placeholder={t('instituteSignup.contactEmailPlaceholder')}
+            value={fields.contactEmail}
+            onChange={(v) => set('contactEmail', v)}
+            error={errors.contactEmail}
+            autoComplete="email"
+          />
+        </motion.div>
+        <motion.div variants={authItemVariants}>
+          <Field
+            id="contactPhone"
+            label={t('instituteSignup.phone')}
+            type="tel"
+            placeholder={t('instituteSignup.phonePlaceholder')}
+            value={fields.contactPhone}
+            onChange={(v) => set('contactPhone', v)}
+            error={errors.contactPhone}
+            autoComplete="tel"
+            icon={Phone}
+          />
+        </motion.div>
+        <motion.div variants={authItemVariants}>
+          <Field
+            id="city"
+            label={t('instituteSignup.city')}
+            placeholder={t('instituteSignup.cityPlaceholder')}
+            value={fields.city}
+            onChange={(v) => set('city', v)}
+            error={errors.city}
+            icon={MapPin}
+          />
+        </motion.div>
+        <motion.div variants={authItemVariants} className="sm:col-span-2 lg:col-span-2">
+          <label htmlFor="description" className="block text-sm font-medium text-ink mb-1.5">
+            {t('instituteSignup.description')}{' '}
+            <span className="font-normal text-ink-muted">{t('instituteSignup.optional')}</span>
+          </label>
+          <textarea
+            id="description"
+            rows={2}
+            placeholder={t('instituteSignup.descriptionPlaceholder')}
+            value={fields.description}
+            onChange={(e) => set('description', e.target.value)}
+            className={cn(
+              'w-full resize-none rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60',
+              'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-colors',
+              errors.description ? 'border-accent-warm' : 'border-border',
+            )}
+          />
+          {errors.description && (
+            <p className="mt-1 text-xs text-accent-warm">{errors.description}</p>
+          )}
         </motion.div>
 
         {/* ── Admin account ── */}
-        <motion.div variants={authItemVariants}>
+        <motion.div variants={authItemVariants} className="col-span-full mt-1">
           <SectionLabel icon={User} label={t('instituteSignup.sectionAdmin')} />
-          <div className="mt-3 space-y-4">
+        </motion.div>
+        {/* Account fields pair up 2-across so none dangles alone */}
+        <div className="col-span-full grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <motion.div variants={authItemVariants}>
             <Field
               id="ownerFullName"
               label={t('instituteSignup.fullName')}
@@ -251,6 +257,8 @@ export default function InstituteSignup({ embedded = false }) {
               error={errors.ownerFullName}
               autoComplete="name"
             />
+          </motion.div>
+          <motion.div variants={authItemVariants}>
             <Field
               id="adminEmail"
               label={t('instituteSignup.adminEmail')}
@@ -262,33 +270,35 @@ export default function InstituteSignup({ embedded = false }) {
               autoComplete="email"
               icon={Mail}
             />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <PasswordField
-                id="password"
-                label={t('instituteSignup.password')}
-                placeholder={t('instituteSignup.passwordPlaceholder')}
-                value={fields.password}
-                onChange={(v) => set('password', v)}
-                error={errors.password}
-                show={showPassword}
-                onToggle={() => setShowPassword((s) => !s)}
-              />
-              <PasswordField
-                id="confirmPassword"
-                label={t('instituteSignup.confirmPassword')}
-                placeholder={t('instituteSignup.confirmPlaceholder')}
-                value={fields.confirmPassword}
-                onChange={(v) => set('confirmPassword', v)}
-                error={errors.confirmPassword}
-                show={showConfirm}
-                onToggle={() => setShowConfirm((s) => !s)}
-              />
-            </div>
-          </div>
-        </motion.div>
+          </motion.div>
+          <motion.div variants={authItemVariants}>
+            <PasswordField
+              id="password"
+              label={t('instituteSignup.password')}
+              placeholder={t('instituteSignup.passwordPlaceholder')}
+              value={fields.password}
+              onChange={(v) => set('password', v)}
+              error={errors.password}
+              show={showPassword}
+              onToggle={() => setShowPassword((s) => !s)}
+            />
+          </motion.div>
+          <motion.div variants={authItemVariants}>
+            <PasswordField
+              id="confirmPassword"
+              label={t('instituteSignup.confirmPassword')}
+              placeholder={t('instituteSignup.confirmPlaceholder')}
+              value={fields.confirmPassword}
+              onChange={(v) => set('confirmPassword', v)}
+              error={errors.confirmPassword}
+              show={showConfirm}
+              onToggle={() => setShowConfirm((s) => !s)}
+            />
+          </motion.div>
+        </div>
 
         {/* ── Payment proof ── */}
-        <motion.div variants={authItemVariants}>
+        <motion.div variants={authItemVariants} className="col-span-full mt-1">
           <SectionLabel icon={Receipt} label={t('instituteSignup.sectionPayment')} />
           <div className="mt-3">
             <PaymentUpload
@@ -303,7 +313,7 @@ export default function InstituteSignup({ embedded = false }) {
         </motion.div>
 
         {/* ── Terms ── */}
-        <motion.div variants={authItemVariants} className="flex items-start gap-3">
+        <motion.div variants={authItemVariants} className="col-span-full flex items-start gap-3">
           <input
             id="terms"
             type="checkbox"
@@ -322,14 +332,14 @@ export default function InstituteSignup({ embedded = false }) {
             </Link>
           </label>
         </motion.div>
-        {errors.terms && <p className="text-xs text-accent-warm -mt-3">{errors.terms}</p>}
+        {errors.terms && <p className="col-span-full text-xs text-accent-warm -mt-3">{errors.terms}</p>}
 
         {/* ── Submit error ── */}
         {submitError && (
           <motion.p
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-xl border border-accent-warm/30 bg-accent-warm/8 px-4 py-2.5 text-sm text-accent-warm"
+            className="col-span-full rounded-xl border border-accent-warm/30 bg-accent-warm/8 px-4 py-2.5 text-sm text-accent-warm"
           >
             {submitError}
           </motion.p>
@@ -341,7 +351,7 @@ export default function InstituteSignup({ embedded = false }) {
           type="submit"
           disabled={loading}
           className={cn(
-            'w-full flex items-center justify-center gap-2 rounded-xl px-5 py-3',
+            'col-span-full w-full flex items-center justify-center gap-2 rounded-xl px-5 py-3',
             'bg-accent font-display text-sm font-semibold text-white tracking-tight',
             'shadow-soft hover:shadow-lift transition-all duration-200',
             'disabled:opacity-60 disabled:cursor-not-allowed',
@@ -358,7 +368,7 @@ export default function InstituteSignup({ embedded = false }) {
 
         {/* ── Footer ── */}
         {!embedded && (
-          <motion.p variants={authItemVariants} className="text-center text-sm text-ink-muted">
+          <motion.p variants={authItemVariants} className="col-span-full text-center text-sm text-ink-muted">
             {t('instituteSignup.haveAccount')}{' '}
             <Link to="/login" className="font-medium text-ink hover:text-accent transition-colors">
               {t('instituteSignup.signIn')}
@@ -469,7 +479,7 @@ function PaymentUpload({ t, file, preview, error, onPick, onClear }) {
           <img
             src={preview}
             alt={file?.name || 'Payment screenshot preview'}
-            className="max-h-56 w-full object-contain bg-canvas"
+            className="max-h-40 w-full object-contain bg-canvas"
           />
           <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-border">
             <span className="truncate text-xs text-ink-muted">{file?.name}</span>
@@ -495,18 +505,20 @@ function PaymentUpload({ t, file, preview, error, onPick, onClear }) {
         <label
           htmlFor="paymentFile"
           className={cn(
-            'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-surface px-4 py-8 text-center transition-colors',
+            'flex cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-surface px-4 py-3.5 transition-colors',
             'hover:border-accent/50 hover:bg-accent/[0.03]',
             error ? 'border-accent-warm' : 'border-border',
           )}
         >
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
             <ImageUp className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="font-display text-sm font-semibold text-ink">
-            {t('instituteSignup.paymentChoose')}
+          <span className="min-w-0">
+            <span className="block font-display text-sm font-semibold text-ink">
+              {t('instituteSignup.paymentChoose')}
+            </span>
+            <span className="block text-xs text-ink-muted">{t('instituteSignup.paymentHint')}</span>
           </span>
-          <span className="text-xs text-ink-muted">{t('instituteSignup.paymentHint')}</span>
         </label>
       )}
 

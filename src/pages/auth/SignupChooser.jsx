@@ -30,8 +30,8 @@ export default function SignupChooser() {
   const [type, setType] = useState('institute'); // 'institute' | 'individual' — UI only
 
   return (
-    <AuthLayout>
-      <motion.header variants={authItemVariants} className="mb-8">
+    <AuthLayout wide>
+      <motion.header variants={authItemVariants} className="mb-6">
         <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
           {t('signupChooser.title')}
         </h1>
@@ -45,7 +45,7 @@ export default function SignupChooser() {
         variants={authItemVariants}
         role="tablist"
         aria-label={t('signupChooser.subtitle')}
-        className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-canvas p-1"
+        className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-canvas p-1"
       >
         <TypeTab
           icon={Building2}
@@ -78,7 +78,7 @@ export default function SignupChooser() {
 
       <motion.p
         variants={authItemVariants}
-        className="mt-8 pt-6 border-t border-border text-center text-sm text-ink-muted"
+        className="mt-6 pt-5 border-t border-border text-center text-sm text-ink-muted"
       >
         {t('signupChooser.haveAccount')}{' '}
         <Link
