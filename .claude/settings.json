@@ -8,7 +8,9 @@
       "Bash(git stash *)",
       "Bash(git --no-pager diff -- .claude/settings.json)",
       "Bash(git --no-pager stash show -p stash@{0} -- .claude/settings.json)",
-      "Bash(node -e \"const fs=require\\('fs'\\);for\\(const f of ['src/components/auth/AuthLayout.jsx','src/pages/auth/InstituteSignup.jsx','src/pages/auth/IndividualSignup.jsx','src/pages/auth/SignupChooser.jsx']\\){const s=fs.readFileSync\\(f,'utf8'\\);const o=\\(s.match\\(/md:col-span-2/g\\)||[]\\).length;console.log\\(f,'col-span-2:',o\\);}\")"
+      "Bash(node -e \"const fs=require\\('fs'\\);for\\(const f of ['src/components/auth/AuthLayout.jsx','src/pages/auth/InstituteSignup.jsx','src/pages/auth/IndividualSignup.jsx','src/pages/auth/SignupChooser.jsx']\\){const s=fs.readFileSync\\(f,'utf8'\\);const o=\\(s.match\\(/md:col-span-2/g\\)||[]\\).length;console.log\\(f,'col-span-2:',o\\);}\")",
+      "Bash(git restore *)",
+      "Bash(node -e ' *)"
     ]
   }
 }

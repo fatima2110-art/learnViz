@@ -13,6 +13,8 @@ import {
 import RecentAcademies from '@/components/admin/RecentAcademies';
 import ApprovalQueue from '@/components/admin/ApprovalQueue';
 import BatchApprovalQueue from '@/components/admin/BatchApprovalQueue';
+// engine2 (NEW additive section) — self-contained Animations studio.
+import AnimationStudioSection from '@/engine2/admin/AnimationStudioSection';
 
 // ── KPI configuration ───────────────────────────────────────────────────────
 
@@ -246,6 +248,9 @@ export default function AdminDashboard() {
       <PanelCard title="Recent Academy Signups">
         <RecentAcademies limit={5} />
       </PanelCard>
+
+      {/* ── engine2 (NEW additive) — Animations studio section ── */}
+      <AnimationStudioSection />
     </div>
   );
 }

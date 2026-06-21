@@ -34,6 +34,10 @@ import ChapterView from '@/pages/ChapterView';
 import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
 
+// engine2 (NEW additive animation engine) — separate student route, coexists
+// with the existing /topic/:id page above.
+import LearnPage2 from '@/engine2/student/LearnPage2';
+
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import AcademiesPage from '@/pages/admin/AcademiesPage';
 
@@ -117,6 +121,10 @@ export default function App() {
             <Route path="/signup/institute" element={<InstituteSignup />} />
             <Route path="/signup/student" element={<StudentSignup />} />
             <Route path="/signup/individual" element={<IndividualSignup />} />
+
+            {/* engine2 (NEW) — standalone student preview route. Additive; the
+                existing /topic/:id route is untouched. */}
+            <Route path="/learn/:topicId" element={<LearnPage2 />} />
 
             {/* Protected — standalone full-screen pages (no app shell) */}
             <Route path="/academy/welcome" element={<ProtectedRoute><AcademyWelcome /></ProtectedRoute>} />
