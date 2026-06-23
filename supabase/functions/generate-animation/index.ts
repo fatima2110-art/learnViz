@@ -22,8 +22,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+// Fallback chain — tried IN ORDER. If a model is overloaded (503) or rate-limited
+// (429), we retry it a couple of times with backoff, then fall through to the
+// next model. This is what makes the generator survive Gemini "busy" errors.
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
 const GEMINI_TEMPERATURE = 0.3;
+const MAX_ATTEMPTS_PER_MODEL = 2;
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 // ── HTTP helpers ────────────────────────────────────────────────────────────
 
@@ -191,44 +200,91 @@ function buildPrompt(
 
 // ── Gemini call ───────────────────────────────────────────────────────────────
 
-async function callGemini(apiKey: string, prompt: string): Promise<unknown> {
+type GeminiAttempt =
+  | { ok: true; spec: unknown }
+  | { ok: false; status: number; retryable: boolean; detail: string };
+
+// One single call to one model.
+async function callGeminiOnce(
+  apiKey: string,
+  model: string,
+  prompt: string,
+): Promise<GeminiAttempt> {
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=` +
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=` +
     encodeURIComponent(apiKey);
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: GEMINI_TEMPERATURE,
-      },
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: GEMINI_TEMPERATURE,
+        },
+      }),
+    });
+  } catch (e) {
+    // Network/timeout — worth retrying.
+    return { ok: false, status: 0, retryable: true, detail: String((e as Error).message) };
+  }
 
   if (!res.ok) {
     const detail = await res.text();
-    console.error('[generate-animation] Gemini HTTP', res.status, detail);
-    throw new Error(`gemini_http_${res.status}`);
+    return {
+      ok: false,
+      status: res.status,
+      retryable: RETRYABLE_STATUS.has(res.status),
+      detail,
+    };
   }
 
   const data = await res.json();
-  const text: string | undefined =
-    data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
+  const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) {
-    console.error('[generate-animation] Gemini empty response', JSON.stringify(data));
-    throw new Error('gemini_empty');
+    // Empty (e.g. safety block) — a different model may comply, but not worth
+    // retrying the SAME model, so mark non-retryable.
+    return { ok: false, status: 200, retryable: false, detail: 'empty_response' };
   }
 
   try {
-    return JSON.parse(text);
-  } catch (_e) {
-    console.error('[generate-animation] Gemini returned non-JSON:', text.slice(0, 500));
-    throw new Error('gemini_not_json');
+    return { ok: true, spec: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 200, retryable: false, detail: 'not_json' };
   }
+}
+
+// Try each model in the fallback chain; retry retryable failures (503/429/…)
+// with backoff before moving on. Returns the spec AND the model that produced it.
+async function callGemini(
+  apiKey: string,
+  prompt: string,
+): Promise<{ spec: unknown; model: string }> {
+  let lastStatus = 0;
+  let lastDetail = 'unknown';
+
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
+      const r = await callGeminiOnce(apiKey, model, prompt);
+      if (r.ok) return { spec: r.spec, model };
+
+      lastStatus = r.status;
+      lastDetail = (r.detail ?? '').slice(0, 200);
+      console.error(
+        `[generate-animation] ${model} attempt ${attempt} failed: ${r.status} ${lastDetail}`,
+      );
+
+      // Non-retryable on this model → stop retrying it, fall through to next model.
+      if (!r.retryable) break;
+      // Retryable → wait a bit (1.5s, 3s, …) then try again.
+      if (attempt < MAX_ATTEMPTS_PER_MODEL) await sleep(attempt * 1500);
+    }
+  }
+
+  throw new Error(`all_models_failed (last ${lastStatus}: ${lastDetail})`);
 }
 
 // ── Handler ─────────────────────────────────────────────────────────────────
@@ -323,15 +379,16 @@ Deno.serve(async (req: Request) => {
     class_level: subject?.class_level ?? null,
   };
 
-  // 7. Build prompt + call Gemini
+  // 7. Build prompt + call Gemini (with retry + model fallback)
   const prompt = buildPrompt(content, body.previous_error, body.previous_spec);
-  let spec: unknown;
+  let result: { spec: unknown; model: string };
   try {
-    spec = await callGemini(GEMINI_API_KEY, prompt);
+    result = await callGemini(GEMINI_API_KEY, prompt);
   } catch (e) {
     return json({ error: 'generation_failed', detail: String((e as Error).message) }, 502);
   }
 
-  // 8. Return raw spec — caller validates (Zod) and stores.
-  return json({ spec, model: GEMINI_MODEL });
+  // 8. Return raw spec + the model that actually produced it — caller validates
+  //    (Zod) and stores.
+  return json({ spec: result.spec, model: result.model });
 });
