@@ -47,3 +47,6 @@ coverage/
 topics_raw.json
 chapters_raw.json
 explanations_dump.txt
+
+# Local-only Class 10 Biology seed files (run in Supabase, then delete) — never commit the textbook PDF
+book/
