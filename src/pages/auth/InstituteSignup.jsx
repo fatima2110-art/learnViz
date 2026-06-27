@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -8,6 +8,7 @@ import {
 import { z } from 'zod';
 import { signUpInstitute } from '@/lib/auth';
 import { AuthLayout, authItemVariants } from '@/components/auth/AuthLayout';
+import { useMascotMode } from '@/components/auth/mascotMode';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { cn } from '@/lib/cn';
 
@@ -398,6 +399,16 @@ function Field({
 }
 
 function PasswordField({ id, label, placeholder, value, onChange, error, show, onToggle }) {
+  const setMascotMode = useMascotMode();
+  const [focused, setFocused] = useState(false);
+
+  // Mascot covers its eyes while a password field is focused & hidden, peeks
+  // when revealed, and relaxes on blur. No-op when there is no mascot provider.
+  useEffect(() => {
+    setMascotMode(focused ? (show ? 'peek' : 'cover') : 'idle');
+  }, [focused, show, setMascotMode]);
+  useEffect(() => () => setMascotMode('idle'), [setMascotMode]);
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-ink mb-1.5">
@@ -411,6 +422,8 @@ function PasswordField({ id, label, placeholder, value, onChange, error, show, o
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           autoComplete="new-password"
           className={cn(
             'w-full rounded-xl border bg-surface text-sm text-ink placeholder:text-ink-muted/60',
