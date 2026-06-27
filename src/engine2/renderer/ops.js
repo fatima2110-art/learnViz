@@ -56,9 +56,7 @@ function applyOp(states, camera, op) {
       if (states[op.target]) states[op.target].scale = op.to;
       break;
     case 'zoom':
-      camera.cx = op.cx;
-      camera.cy = op.cy;
-      camera.scale = op.scale;
+      // Camera zoom disabled to prevent scaling/cut-off issues
       break;
     default:
       // Unknown op — ignore. Schema validation should prevent this.

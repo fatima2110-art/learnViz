@@ -12,10 +12,8 @@ import { cn } from '@/lib/cn';
 const schema = z
   .object({
     academyName:   z.string().min(2, 'Academy name must be at least 2 characters'),
-    contactEmail:  z.string().email('Enter a valid academy contact email'),
+    contactEmail:  z.string().email('Enter a valid academy email address for login'),
     contactPhone:  z.string().min(10, 'Enter a valid WhatsApp / contact number'),
-    ownerFullName: z.string().min(2, 'Full name must be at least 2 characters'),
-    ownerEmail:    z.string().email('Enter a valid email address for login'),
     password:      z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string(),
     city:          z.string().min(2, 'City is required'),
@@ -35,8 +33,6 @@ const INITIAL = {
   academyName: '',
   contactEmail: '',
   contactPhone: '',
-  ownerFullName: '',
-  ownerEmail: '',
   password: '',
   confirmPassword: '',
   city: '',
@@ -80,9 +76,9 @@ export default function AcademySignup() {
     setSubmitError('');
 
     const { error, needsEmailConfirmation } = await signUpAcademyOwner({
-      ownerEmail:    fields.ownerEmail,
+      ownerEmail:    fields.contactEmail,
       password:      fields.password,
-      ownerFullName: fields.ownerFullName,
+      ownerFullName: fields.academyName,
       academyName:   fields.academyName,
       contactEmail:  fields.contactEmail,
       contactPhone:  fields.contactPhone,
@@ -114,13 +110,13 @@ export default function AcademySignup() {
         Register your academy
       </motion.h1>
       <motion.p variants={authItemVariants} className="mt-2 mb-8 text-sm text-ink-muted">
-        Set up your VisioLab academy in under two minutes. No payment required to start.
+        Set up your LearnVis academy in under two minutes. No payment required to start.
       </motion.p>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {/* ── Academy info ── */}
         <motion.div variants={authItemVariants}>
-          <SectionLabel icon={Building2} label="Academy information" />
+          <SectionLabel icon={Building2} label="Academy details" />
           <div className="mt-3 space-y-4">
             <Field
               id="academyName"
@@ -134,13 +130,14 @@ export default function AcademySignup() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
                 id="contactEmail"
-                label="Contact email"
+                label="Email (used for login)"
                 type="email"
                 placeholder="info@brightfuture.pk"
                 value={fields.contactEmail}
                 onChange={(v) => set('contactEmail', v)}
                 error={errors.contactEmail}
                 autoComplete="email"
+                icon={Mail}
               />
               <Field
                 id="contactPhone"
@@ -166,55 +163,9 @@ export default function AcademySignup() {
               />
               <div />
             </div>
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-ink mb-1.5">
-                Brief description{' '}
-                <span className="font-normal text-ink-muted">(optional)</span>
-              </label>
-              <textarea
-                id="description"
-                rows={2}
-                placeholder="Tell students a little about your academy…"
-                value={fields.description}
-                onChange={(e) => set('description', e.target.value)}
-                className={cn(
-                  'w-full resize-none rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60',
-                  'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-colors',
-                  errors.description ? 'border-accent-warm' : 'border-border',
-                )}
-              />
-              {errors.description && (
-                <p className="mt-1 text-xs text-accent-warm">{errors.description}</p>
-              )}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ── Owner / login details ── */}
-        <motion.div variants={authItemVariants}>
-          <SectionLabel icon={User} label="Your account (academy owner)" />
-          <div className="mt-3 space-y-4">
-            <Field
-              id="ownerFullName"
-              label="Full name"
-              placeholder="Hassan Raza"
-              value={fields.ownerFullName}
-              onChange={(v) => set('ownerFullName', v)}
-              error={errors.ownerFullName}
-              autoComplete="name"
-            />
-            <Field
-              id="ownerEmail"
-              label="Email (used to log in)"
-              type="email"
-              placeholder="hassan@brightfuture.pk"
-              value={fields.ownerEmail}
-              onChange={(v) => set('ownerEmail', v)}
-              error={errors.ownerEmail}
-              autoComplete="email"
-              icon={Mail}
-            />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            
+            {/* ── Security ── */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
               <PasswordField
                 id="password"
                 label="Password"
@@ -235,6 +186,28 @@ export default function AcademySignup() {
                 show={showConfirm}
                 onToggle={() => setShowConfirm((s) => !s)}
               />
+            </div>
+
+            <div>
+              <label htmlFor="description" className="block text-sm font-medium text-ink mb-1.5">
+                Brief description{' '}
+                <span className="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <textarea
+                id="description"
+                rows={2}
+                placeholder="Tell students a little about your academy…"
+                value={fields.description}
+                onChange={(e) => set('description', e.target.value)}
+                className={cn(
+                  'w-full resize-none rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60',
+                  'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-colors',
+                  errors.description ? 'border-accent-warm' : 'border-border',
+                )}
+              />
+              {errors.description && (
+                <p className="mt-1 text-xs text-accent-warm">{errors.description}</p>
+              )}
             </div>
           </div>
         </motion.div>

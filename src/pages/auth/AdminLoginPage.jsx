@@ -129,7 +129,7 @@ export default function AdminLoginPage() {
                 <input
                   id="admin-email"
                   type="email"
-                  placeholder="admin@visiolab.pk"
+                  placeholder="admin@learnvis.pk"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);

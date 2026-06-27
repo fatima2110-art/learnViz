@@ -21,17 +21,33 @@ import { createDraftAnimation } from '@/engine2/data/animationsApi';
  * @param {string} topicId UUID of the topic to generate for
  * @returns {Promise<object>}
  */
-export async function generateAndStoreAnimation(topicId) {
+export async function generateAndStoreAnimation(topicId, opts = {}) {
   if (!topicId) return { error: 'missing_topic_id', stage: 'generate' };
 
   // ── Attempt 1 — generate ──────────────────────────────────────────────────
-  const first = await generateAnimation(topicId);
+  const first = await generateAnimation(topicId, opts);
   if (first.error) {
     return { error: first.error, detail: first.detail, stage: 'generate' };
   }
 
   // ── Attempt 1 — validate ──────────────────────────────────────────────────
-  let result = validateAnimSpec(first.spec);
+  const checkValid = (s) => {
+    if (!s) return { valid: false, errors: 'Empty spec' };
+    if (s.type === 'html_css_js' || s.html !== undefined) {
+      const missing = [];
+      if (typeof s.html !== 'string') missing.push('html must be a string');
+      if (typeof s.css !== 'string') missing.push('css must be a string');
+      if (typeof s.javascript !== 'string' && typeof s.js !== 'string') missing.push('javascript must be a string');
+      return {
+        valid: missing.length === 0,
+        errors: missing.length > 0 ? missing : null,
+        data: s
+      };
+    }
+    return validateAnimSpec(s);
+  };
+
+  let result = checkValid(first.spec);
   let model = first.model;
   let retried = false;
 
@@ -39,6 +55,7 @@ export async function generateAndStoreAnimation(topicId) {
   if (!result.valid) {
     retried = true;
     const second = await generateAnimation(topicId, {
+      ...opts,
       previousError: result.errors,
       previousSpec: first.spec,
     });
@@ -46,7 +63,7 @@ export async function generateAndStoreAnimation(topicId) {
       return { error: second.error, detail: second.detail, stage: 'generate' };
     }
     model = second.model;
-    result = validateAnimSpec(second.spec);
+    result = checkValid(second.spec);
 
     if (!result.valid) {
       // Still invalid after one retry — surface a clear error, store NOTHING.
@@ -59,13 +76,9 @@ export async function generateAndStoreAnimation(topicId) {
     }
   }
 
-  // ── Store the validated spec as a draft ───────────────────────────────────
-  const { data, error } = await createDraftAnimation(topicId, result.data, model);
-  if (error) {
-    return { error: 'store_failed', detail: error.message, stage: 'store', retried };
-  }
-
-  return { data, spec: result.data, model, retried };
+  // Return the validated spec directly without storing it to the database.
+  // The user must explicitly click "Save Draft" or "Publish" in the studio UI to persist it.
+  return { spec: result.data || first.spec, model, retried };
 }
 
 export default generateAndStoreAnimation;

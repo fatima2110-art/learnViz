@@ -66,14 +66,14 @@ export default function AcademyWelcome() {
 
         {/* Greeting */}
         <motion.div variants={item} className="text-center mb-10">
-          <span className="inline-block mb-4 rounded-2xl bg-premium/10 px-4 py-1.5 text-sm font-semibold text-premium">
-            🎉 Academy registered
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-premium bg-premium/10 mb-6">
+            Academy registered
           </span>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
             Welcome, {ownerName}!
           </h1>
           <p className="mt-3 text-base text-ink-muted">
-            <span className="font-medium text-ink">{academyName}</span> is live on VisioLab.
+            <span className="font-medium text-ink">{academyName}</span> is live on LearnVis.
             Here's how to get your students started.
           </p>
         </motion.div>

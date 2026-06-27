@@ -215,7 +215,7 @@ function RejectedBlock({ reason }) {
 
       <motion.div variants={item} className="mt-5">
         <a
-          href="mailto:support@visiolab.pk"
+          href="mailto:support@learnvis.pk"
           className="flex items-center justify-center gap-2 w-full rounded-xl border border-border bg-surface px-5 py-3 text-sm font-medium text-ink shadow-soft hover:shadow-lift hover:border-accent/40 transition-all duration-200"
         >
           <Mail className="h-4 w-4 text-ink-muted" />

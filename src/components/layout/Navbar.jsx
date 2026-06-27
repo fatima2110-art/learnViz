@@ -354,8 +354,16 @@ function MobileDrawer({ open, onClose }) {
                       {t('nav.signIn')}
                     </Button>
                   </Link>
-                  <Link to="/register" onClick={onClose}>
-                    <Button variant="primary" size="sm" className="w-full">
+                  <Link to="/signup" onClick={onClose}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="w-full text-white"
+                      style={{
+                        background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
+                        boxShadow: '0 4px 12px rgba(16,185,129,0.2)',
+                      }}
+                    >
                       {t('nav.getStarted')}
                     </Button>
                   </Link>
@@ -401,14 +409,14 @@ export function Navbar() {
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           borderBottomColor: scrolled
-            ? 'rgba(180,160,240,0.2)'
+            ? 'rgba(16,185,129,0.1)'
             : 'transparent',
           boxShadow: scrolled
-            ? '0 1px 24px rgba(123,94,167,0.08)'
+            ? '0 1px 24px rgba(16,185,129,0.06)'
             : 'none',
         }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-2">
           {/* Left — Logo */}
           <div className="flex items-center">
             <Logo variant="full" size="md" />
@@ -428,8 +436,18 @@ export function Navbar() {
                   <Link to="/login">
                     <Button variant="ghost" size="sm">{t('nav.signIn')}</Button>
                   </Link>
-                  <Link to="/register">
-                    <Button variant="primary" size="sm">{t('nav.getStarted')}</Button>
+                  <Link to="/signup">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="text-white"
+                      style={{
+                        background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
+                        boxShadow: '0 4px 12px rgba(16,185,129,0.2)',
+                      }}
+                    >
+                      {t('nav.getStarted')}
+                    </Button>
                   </Link>
                 </>
               )}

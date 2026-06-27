@@ -44,7 +44,7 @@ export default function CredentialsModal({
   const resolvedAcademyName = academyName ?? storeAcademy?.name ?? 'Your Academy';
   const loginUrl =
     import.meta.env.VITE_LOGIN_URL ??
-    (typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://visiolab.pk/login');
+    (typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://learnvis.pk/login');
 
   const formattedKey = formatKey(key);
   const fullMessage  = buildCredentialMessage({

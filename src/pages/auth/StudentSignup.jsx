@@ -108,7 +108,7 @@ export default function StudentSignup() {
         Create your student account
       </motion.h1>
       <motion.p variants={authItemVariants} className="mt-2 mb-8 text-sm text-ink-muted">
-        Join VisioLab to learn your PTB curriculum visually. Accounts go through
+        Join LearnVis to learn your curriculum visually. Accounts go through
         a quick review before you can start — usually within 24 hours.
       </motion.p>
 

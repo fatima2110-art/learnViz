@@ -295,7 +295,7 @@ export default function Dashboard() {
               </button>
             </div>
             <p style={{ fontSize: '12px', color: '#8B89A8', marginTop: '10px', fontWeight: 500 }}>
-              Sign in any time using your email &amp; password, or this secret key, at the VisioLab login.
+              Sign in any time using your email &amp; password, or this secret key, at the LearnVis login.
             </p>
           </>
         ) : (

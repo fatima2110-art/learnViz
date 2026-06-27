@@ -6,9 +6,9 @@
 
 :root {
   /* Page backgrounds */
-  --bg-page: #F0F4FF;
+  --bg-page: #F8FAFC;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #F8F9FF;
+  --bg-card-hover: #F0FDF4;
 
   /* Subject accent colors */
   --chem-bg: #FFF3E0;
@@ -51,7 +51,7 @@
 
   body {
     @apply text-ink font-sora antialiased;
-    background: linear-gradient(160deg, #EDE4FF 0%, #E8F0FF 40%, #E4FFF4 100%);
+    background: linear-gradient(160deg, #F0FDF4 0%, #F1F5F9 40%, #F8FAFC 100%);
     background-attachment: fixed;
     min-height: 100vh;
     font-feature-settings: 'cv11', 'ss01', 'ss03', 'kern', 'liga', 'calt';
@@ -100,12 +100,12 @@
 .explanation-prose li { margin-bottom: 4px; color: #374151; }
 .explanation-prose table { width: 100%; border-collapse: collapse; margin: 12px 0; }
 .explanation-prose th {
-  background: #F5F0FF;
-  color: #5B3FA0;
+  background: #E6F4EA;
+  color: #059669;
   padding: 8px 12px;
   text-align: left;
   font-weight: 700;
-  border: 1px solid #DDD0FF;
+  border: 1px solid #A7F3D0;
 }
 .explanation-prose td {
   padding: 8px 12px;
@@ -142,7 +142,7 @@
 }
 .card-3d:hover {
   transform: perspective(800px) rotateX(-4deg) rotateY(4deg) translateZ(8px);
-  box-shadow: 0 20px 48px rgba(123, 94, 167, 0.14),
+  box-shadow: 0 20px 48px rgba(16, 185, 129, 0.1),
               0 8px 16px rgba(0, 0, 0, 0.06);
 }
 
@@ -164,7 +164,7 @@
 /* ─── Navbar scroll state ─── */
 .navbar-scrolled {
   background: rgba(255, 255, 255, 0.95) !important;
-  box-shadow: 0 1px 24px rgba(123, 94, 167, 0.08);
+  box-shadow: 0 1px 24px rgba(16, 185, 129, 0.06);
 }
 
 /* ─── Disable 3D tilt on mobile ─── */

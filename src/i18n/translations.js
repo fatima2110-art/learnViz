@@ -52,17 +52,17 @@ export const en = {
   'footer.language': 'Language',
 
   // ── Landing page ──────────────────────────────────────
-  'landing.badge': 'Punjab Textbook Board · Class 9–12',
-  'landing.heroLine1': 'See Science.',
-  'landing.heroLine2': 'Understand it.',
+  'landing.badge': 'Interactive Science Lab · Class 9–12',
+  'landing.heroLine1': 'Master Science Conceptually.',
+  'landing.heroLine2': 'Learn with Interactive Simulations.',
   'landing.subtitle':
-    "Pakistan's first visual learning platform — every chemistry, physics, biology, and math concept rendered as an interactive animation aligned with the PTB curriculum. Don't just read it. See it. Understand it.",
-  'landing.startForFree': 'Start for free',
+    "Pakistan's first visual learning platform rendering physics, chemistry, biology, and mathematics as responsive, hands-on simulations aligned perfectly with the Punjab Textbook Board (PTB) curriculum.",
+  'landing.startForFree': 'Explore Simulations',
   'landing.howItWorks': 'How it works',
   'landing.adminLogin': 'Admin login',
 
   // How it works section
-  'howItWorks.badge': 'How to use VisioLab',
+  'howItWorks.badge': 'How to use LearnVis',
   'howItWorks.title': 'Get started in a few steps',
   'howItWorks.subtitle': 'Two ways to join — as an individual student, or as an academy. Here is the journey for each.',
   'howItWorks.studentTitle': 'Individual Student',
@@ -149,7 +149,7 @@ export const en = {
   'landing.subject.biology': 'Biology',
   'landing.subject.maths': 'Maths',
   'landing.subject.mathematics': 'Mathematics',
-  'landing.whyVisioLab': 'Why VisioLab',
+  'landing.whyVisioLab': 'Why LearnVis',
   'landing.builtForLearn': 'Built for ',
   'landing.builtForLearn2': 'how you actually learn.',
   'landing.builtSubtitle':
@@ -160,9 +160,9 @@ export const en = {
   'landing.featureProgress': 'Smart progress tracking',
   'landing.featureProgressDesc':
     'Real-time analytics for completed topics, learning streaks, chapter coverage, and weak areas — all on one clean dashboard.',
-  'landing.featurePTB': '100% PTB curriculum',
+  'landing.featurePTB': '100% LearnVis curriculum',
   'landing.featurePTBDesc':
-    'Every topic is aligned with the Punjab Textbook Board Class 9–12 curriculum — same chapters, same sequence, same diagrams. Exam-ready.',
+    'Every topic is aligned with the Class 9–12 curriculum — same chapters, same sequence, same diagrams. Exam-ready.',
   'landing.explore': 'Explore',
   'landing.ctaTitle': 'Ready to see science differently?',
   'landing.ctaSubtitle': 'Join students learning through animation, not memorization.',
@@ -461,7 +461,7 @@ export const en = {
   'login.genericError': 'We hit a snag signing you in. Please try again.',
 
   'signupChooser.title': 'Create your account',
-  'signupChooser.subtitle': 'How will you be using VisioLab?',
+  'signupChooser.subtitle': 'How will you be using LearnVis?',
   'signupChooser.instituteTitle': 'Institute',
   'signupChooser.instituteSubtitle': 'For academies & schools registering their organization.',
   'signupChooser.individualTitle': 'Individual Learner',
@@ -522,7 +522,7 @@ export const en = {
   'instituteSignup.genericError': 'Something went wrong. Please try again.',
 
   'individualSignup.title': 'Create your account',
-  'individualSignup.subtitle': 'Join VisioLab to learn your PTB curriculum visually. We activate your account once your payment is verified.',
+  'individualSignup.subtitle': 'Join LearnVis to learn your curriculum visually. We activate your account once your payment is verified.',
   'individualSignup.fullName': 'Full name',
   'individualSignup.fullNamePlaceholder': 'Ayesha Khan',
   'individualSignup.email': 'Email',
@@ -735,12 +735,12 @@ export const ur = {
   'footer.language': 'زبان',
 
   // ── Landing page ──────────────────────────────────────
-  'landing.badge': 'پنجاب ٹیکسٹ بک بورڈ · کلاس ۹–۱۲',
-  'landing.heroLine1': 'سائنس دیکھیں۔',
-  'landing.heroLine2': 'اسے سمجھیں۔',
+  'landing.badge': 'انٹرایکٹو سائنس لیب · کلاس ۹–۱۲',
+  'landing.heroLine1': 'تصورات کے ساتھ سائنس سیکھیں۔',
+  'landing.heroLine2': 'انٹرایکٹو اینیمیشنز کے ساتھ۔',
   'landing.subtitle':
-    'پاکستان کا پہلا بصری تعلیمی پلیٹ فارم — کیمسٹری، فزکس، بیالوجی اور ریاضی کا ہر تصور پی ٹی بی نصاب کے مطابق انٹرایکٹو اینیمیشن میں۔ صرف پڑھیں نہیں۔ دیکھیں۔ سمجھیں۔',
-  'landing.startForFree': 'مفت شروع کریں',
+    'پاکستان کا پہلا بصری تعلیمی پلیٹ فارم جو فزکس، کیمسٹری، بیالوجی اور ریاضی کو پنجاب ٹیکسٹ بک بورڈ (PTB) کے عین مطابق متحرک تجربات کی شکل میں پیش کرتا ہے۔',
+  'landing.startForFree': 'اینیمیشنز دیکھیں',
   'landing.howItWorks': 'یہ کیسے کام کرتا ہے',
   'landing.adminLogin': 'ایڈمن لاگ ان',
 
@@ -832,7 +832,7 @@ export const ur = {
   'landing.subject.biology': 'بیالوجی',
   'landing.subject.maths': 'ریاضی',
   'landing.subject.mathematics': 'ریاضی',
-  'landing.whyVisioLab': 'وزیولیب کیوں',
+  'landing.whyVisioLab': 'LearnVis کیوں',
   'landing.builtForLearn': 'بنایا گیا ',
   'landing.builtForLearn2': 'آپ کے سیکھنے کے انداز کے لیے۔',
   'landing.builtSubtitle':
@@ -1144,7 +1144,7 @@ export const ur = {
   'login.genericError': 'سائن ان کرنے میں دشواری ہوئی۔ دوبارہ کوشش کریں۔',
 
   'signupChooser.title': 'اپنا اکاؤنٹ بنائیں',
-  'signupChooser.subtitle': 'آپ VisioLab کو کیسے استعمال کریں گے؟',
+  'signupChooser.subtitle': 'آپ LearnVis کو کیسے استعمال کریں گے؟',
   'signupChooser.instituteTitle': 'ادارہ',
   'signupChooser.instituteSubtitle': 'اکیڈمیوں اور اسکولوں کے لیے جو اپنا ادارہ رجسٹر کرتے ہیں۔',
   'signupChooser.individualTitle': 'انفرادی طالبعلم',
@@ -1205,7 +1205,7 @@ export const ur = {
   'instituteSignup.genericError': 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
 
   'individualSignup.title': 'اپنا اکاؤنٹ بنائیں',
-  'individualSignup.subtitle': 'اپنا PTB نصاب بصری انداز میں سیکھنے کے لیے VisioLab میں شامل ہوں۔ ادائیگی کی تصدیق کے بعد ہم آپ کا اکاؤنٹ فعال کر دیتے ہیں۔',
+  'individualSignup.subtitle': 'اپنا نصاب بصری انداز میں سیکھنے کے لیے LearnVis میں شامل ہوں۔ ادائیگی کی تصدیق کے بعد ہم آپ کا اکاؤنٹ فعال کر دیتے ہیں۔',
   'individualSignup.fullName': 'پورا نام',
   'individualSignup.fullNamePlaceholder': 'عائشہ خان',
   'individualSignup.email': 'ای میل',

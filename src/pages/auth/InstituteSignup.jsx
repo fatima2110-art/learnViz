@@ -20,8 +20,6 @@ const INITIAL = {
   contactPhone: '',
   city: '',
   description: '',
-  ownerFullName: '',
-  adminEmail: '',
   password: '',
   confirmPassword: '',
   terms: false,
@@ -36,8 +34,6 @@ function buildSchema(t) {
       contactPhone:  z.string().min(10, t('instituteSignup.errPhone')),
       city:          z.string().min(2, t('instituteSignup.errCity')),
       description:   z.string().max(500, t('instituteSignup.errDescription')).optional(),
-      ownerFullName: z.string().min(2, t('instituteSignup.errFullName')),
-      adminEmail:    z.string().email(t('instituteSignup.errAdminEmail')),
       password:      z.string().min(8, t('instituteSignup.errPassword')),
       confirmPassword: z.string(),
       terms: z.literal(true, {
@@ -122,9 +118,9 @@ export default function InstituteSignup({ embedded = false }) {
 
     const { error, needsEmailConfirmation } = await signUpInstitute({
       instituteName: fields.instituteName,
-      adminEmail:    fields.adminEmail,
+      adminEmail:    fields.contactEmail,
       password:      fields.password,
-      ownerFullName: fields.ownerFullName,
+      ownerFullName: fields.instituteName,
       contactEmail:  fields.contactEmail,
       contactPhone:  fields.contactPhone,
       city:          fields.city,
@@ -186,7 +182,7 @@ export default function InstituteSignup({ embedded = false }) {
         <motion.div variants={authItemVariants}>
           <Field
             id="contactEmail"
-            label={t('instituteSignup.contactEmail')}
+            label="Email (used for login)"
             type="email"
             placeholder={t('instituteSignup.contactEmailPlaceholder')}
             value={fields.contactEmail}
@@ -241,36 +237,11 @@ export default function InstituteSignup({ embedded = false }) {
           )}
         </motion.div>
 
-        {/* ── Admin account ── */}
+        {/* ── Security / Password ── */}
         <motion.div variants={authItemVariants} className="col-span-full mt-1">
-          <SectionLabel icon={User} label={t('instituteSignup.sectionAdmin')} />
+          <SectionLabel icon={User} label="Security" />
         </motion.div>
-        {/* Account fields pair up 2-across so none dangles alone */}
         <div className="col-span-full grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <motion.div variants={authItemVariants}>
-            <Field
-              id="ownerFullName"
-              label={t('instituteSignup.fullName')}
-              placeholder={t('instituteSignup.fullNamePlaceholder')}
-              value={fields.ownerFullName}
-              onChange={(v) => set('ownerFullName', v)}
-              error={errors.ownerFullName}
-              autoComplete="name"
-            />
-          </motion.div>
-          <motion.div variants={authItemVariants}>
-            <Field
-              id="adminEmail"
-              label={t('instituteSignup.adminEmail')}
-              type="email"
-              placeholder={t('instituteSignup.adminEmailPlaceholder')}
-              value={fields.adminEmail}
-              onChange={(v) => set('adminEmail', v)}
-              error={errors.adminEmail}
-              autoComplete="email"
-              icon={Mail}
-            />
-          </motion.div>
           <motion.div variants={authItemVariants}>
             <PasswordField
               id="password"

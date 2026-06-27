@@ -32,7 +32,7 @@ export default function BulkApproveModal({
   const resolvedAcademyName = academyName ?? storeAcademy?.name ?? 'Your Academy';
   const loginUrl =
     import.meta.env.VITE_LOGIN_URL ??
-    (typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://visiolab.pk/login');
+    (typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://learnvis.pk/login');
 
   function fullMessageFor(cred) {
     return buildCredentialMessage({
@@ -45,7 +45,7 @@ export default function BulkApproveModal({
 
   function bulkRoster() {
     if (!credentials.length) return '';
-    const header = `${resolvedAcademyName} — VisioLab credentials\nLogin: ${loginUrl}\n\n`;
+    const header = `${resolvedAcademyName} — LearnVis credentials\nLogin: ${loginUrl}\n\n`;
     const body = credentials
       .map(
         (c) =>

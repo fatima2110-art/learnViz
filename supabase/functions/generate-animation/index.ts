@@ -1,21 +1,4 @@
-// ============================================================================
-// supabase/functions/generate-animation/index.ts
-// PTB Visual Learning Platform — engine2 animation spec generator (Gemini)
-// ----------------------------------------------------------------------------
-// Flow (called by a super_admin from the engine2 generator):
-//   1. Authenticate the caller and verify role='super_admin'.
-//   2. Read the target topic's content (title/explanation EN+UR + subject/class).
-//   3. Build a prompt = universal animation-spec rules + a short valid example
-//      + the topic content (+ optional prior validation error for a retry).
-//   4. Call Google Gemini (gemini-2.5-flash, responseMimeType application/json).
-//   5. Return { spec, model } to the caller. The caller validates with the Zod
-//      schema and stores it — this function does NOT validate or write.
-//
-// SECRETS (set in Dashboard → Project Settings → Edge Functions → Secrets, or
-// `Manage secrets` on this function):
-//   GEMINI_API_KEY   — Google AI Studio API key. NEVER shipped to the client.
-//   (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY are provided
-//    automatically by the platform.)
+
 // ============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -49,100 +32,36 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-// ── Prompt building ───────────────────────────────────────────────────────────
-
-// Kept in sync with src/engine2/schema/animSpec.schema.js. The frontend Zod
-// schema remains the single source of truth — if the model drifts, validation
-// catches it and we retry once with the error.
-const SPEC_RULES = `
-You generate ONE JSON animation spec for a science/math topic. Output JSON ONLY
-(no markdown, no commentary). The spec MUST match this exact shape:
+const HTML_CSS_JS_RULES = `
+You generate ONE JSON containing raw HTML, CSS, and JavaScript code for an educational science/math topic animation.
+Output JSON ONLY (no markdown formatting like \`\`\`json, no commentary).
+The JSON MUST match this exact shape:
 
 {
-  "version": "2.0",
+  "type": "html_css_js",
   "meta": { "title": { "en": string, "ur": string } },
-  "canvas": { "width": 800, "height": 450, "bg": "#FBFAF7" },
-  "elements": [ <element>, ... ],   // 4..18 visual objects
-  "steps": [ <step>, ... ]          // 3..10 timeline steps
+  "html": string,        // The HTML elements to go in <body> (excluding <html>, <head>, <body> tags). Must contain the layout and elements of the topic.
+  "css": string,         // CSS stylesheet. Style the layout, components, and animations. Do NOT use Tailwind CSS. You MUST use Bootstrap 5 classes or write custom CSS for rich aesthetics, layouts, and animations. Keep it visually stunning and premium.
+  "javascript": string,  // JavaScript code to control interactivity, event handlers, animations, or dynamic simulations.
+  "narration": { "en": string, "ur": string } // A brief English and Urdu narration/explanation text that summarizes what the animation displays.
 }
 
-ELEMENTS — PRIMITIVES ONLY (no images, no SVG paths, no asset library). Each has
-a unique string "id". Allowed types and their fields:
-  - circle:  { id, type:"circle",  cx, cy, r,  fill?, stroke?, strokeWidth?, opacity? }
-  - ellipse: { id, type:"ellipse", cx, cy, rx, ry, fill?, stroke?, strokeWidth?, opacity? }
-  - rect:    { id, type:"rect",    x, y, width, height, rx?, fill?, stroke?, strokeWidth?, opacity? }
-  - line:    { id, type:"line",    x1, y1, x2, y2, stroke?, strokeWidth?, opacity? }
-  - arrow:   { id, type:"arrow",   x1, y1, x2, y2, stroke?, strokeWidth?, opacity? }
-  - text:    { id, type:"text",    x, y, text:(string OR {en,ur}), fontSize?, fontWeight?, textAnchor?("start"|"middle"|"end"), fill?, opacity? }
-
-COORDINATES: live inside the 800x450 canvas. Keep all shapes well within bounds.
-VISIBILITY: an element's "opacity" is its INITIAL opacity and DEFAULTS TO 0
-(hidden). Reveal an element with a "fadeIn" op in a step. Set "opacity":1 only
-for things that must be on screen from the very first frame.
-
-STEPS — a timeline. Each step:
-  { "narration": { "en": string, "ur": string }, "durationMs": 2000..4000, "ops": [ <op> ] }
-Every step MUST have bilingual narration (en AND ur). Urdu must be real, correct
-Urdu authored for the concept — NEVER transliteration or machine gibberish.
-
-OPS — allowed operations only:
-  - { "op":"fadeIn",    "target": <elementId> }
-  - { "op":"fadeOut",   "target": <elementId> }
-  - { "op":"highlight", "target": <elementId>, "color"?: "#hex" }     // glow
-  - { "op":"move",      "target": <elementId>, "dx": number, "dy": number }  // translate offset from declared position
-  - { "op":"scale",     "target": <elementId>, "to": number }          // scale about own center
-  - { "op":"zoom",      "cx": number, "cy": number, "scale": number }   // camera: re-frame around (cx,cy)
-
 RULES:
-  - Use ONLY the element types and ops above. No other fields, no other ops.
-  - Build the scene progressively: fade elements in across steps; move/scale to
-    show change; use a camera "zoom" to focus on the key detail near the end.
-  - Colors are CSS hex strings. Prefer a clean palette (e.g. accent #3B5BDB,
-    teal #0F766E, warm #E8956E, ink #1A1A1F on the #FBFAF7 canvas).
-
-COVALENT BONDING: if the topic involves covalent bonds, depict SHARED ELECTRONS
-as small circle dots (r ~7, clearly smaller than the atoms). For each bond,
-create a shared PAIR of 2 dots (one originating near each atom), fadeIn them near
-their parent atoms, then "move" both into the bond region between the two atoms,
-and "highlight" the pair to emphasise the electrons are shared.
+- Do NOT include any title headers, explanation text, or custom play/pause/stop/reset buttons inside the HTML. The host container player handles all playback control buttons and headers. The generated HTML should only contain the visual layout and simulation itself.
+- Bootstrap 5 classes are allowed, but do NOT use Tailwind CSS classes.
+- Ensure the animation/simulation is visually stunning, responsive, interactive, and clear for students (grades 9-12).
+- The JavaScript should implement interactive features by letting students click directly on simulated components or use slider controls to modify variables.
+- Do not use emojis in any output of the code.
+- Provide real, correct Urdu translation in the narration and labels.
 `.trim();
 
-const EXAMPLE_SPEC = JSON.stringify({
-  version: '2.0',
-  meta: { title: { en: 'Simple Circuit', ur: 'سادہ برقی دائرہ' } },
-  canvas: { width: 800, height: 450, bg: '#FBFAF7' },
-  elements: [
-    { id: 'battery', type: 'rect', x: 360, y: 330, width: 80, height: 40, rx: 6, fill: '#0F766E' },
-    { id: 'bulb', type: 'circle', cx: 400, cy: 120, r: 36, fill: '#E8956E' },
-    { id: 'wireL', type: 'line', x1: 360, y1: 350, x2: 360, y2: 120, stroke: '#1A1A1F', strokeWidth: 4 },
-    { id: 'wireR', type: 'line', x1: 440, y1: 350, x2: 440, y2: 120, stroke: '#1A1A1F', strokeWidth: 4 },
-    { id: 'label', type: 'text', x: 400, y: 410, text: { en: 'Current flows', ur: 'کرنٹ بہتا ہے' }, fontSize: 20 },
-  ],
-  steps: [
-    {
-      narration: { en: 'A battery is the energy source.', ur: 'بیٹری توانائی کا ذریعہ ہے۔' },
-      durationMs: 2500,
-      ops: [{ op: 'fadeIn', target: 'battery' }],
-    },
-    {
-      narration: { en: 'Wires connect it to the bulb.', ur: 'تاریں اسے بلب سے جوڑتی ہیں۔' },
-      durationMs: 2500,
-      ops: [
-        { op: 'fadeIn', target: 'wireL' },
-        { op: 'fadeIn', target: 'wireR' },
-        { op: 'fadeIn', target: 'bulb' },
-      ],
-    },
-    {
-      narration: { en: 'Current flows and the bulb lights up.', ur: 'کرنٹ بہتا ہے اور بلب روشن ہوتا ہے۔' },
-      durationMs: 3000,
-      ops: [
-        { op: 'highlight', target: 'bulb', color: '#E8956E' },
-        { op: 'fadeIn', target: 'label' },
-        { op: 'zoom', cx: 400, cy: 120, scale: 1.4 },
-      ],
-    },
-  ],
+const EXAMPLE_HTML_CSS_JS = JSON.stringify({
+  type: "html_css_js",
+  meta: { title: { en: "Simple Circuit", ur: "سادہ برقی دائرہ" } },
+  html: '<div class="d-flex flex-column align-items-center justify-content-center p-3"><div class="circuit-container position-relative bg-light border rounded-4" style="width: 320px; height: 220px; box-shadow: 0 8px 32px rgba(16,185,129,0.08);"><div id="bulb" class="position-absolute top-0 start-50 translate-middle-x bg-secondary rounded-circle" style="width: 48px; height: 48px; border: 3px solid #E2E8F0; cursor: pointer; transition: all 0.3s ease;"></div><div id="switch" class="position-absolute bottom-0 start-50 translate-middle-x bg-danger" style="width: 36px; height: 12px; border: 2px solid #E2E8F0; cursor: pointer; transform: rotate(-30deg); transform-origin: left center; transition: all 0.3s ease;"></div><div id="battery" class="position-absolute top-50 start-0 translate-middle-y bg-success text-white px-2 py-0.5 rounded" style="transform: rotate(-90deg); font-size: 10px; font-weight: bold;">BATTERY</div></div></div>',
+  css: '.circuit-container { background-color: #fbfaf7; } .glow { background-color: #ffd700 !important; box-shadow: 0 0 25px #ffd700; border-color: #ffc107 !important; } .closed-switch { transform: rotate(0deg) !important; background-color: #198754 !important; }',
+  javascript: 'const bulb = document.getElementById("bulb"); const sw = document.getElementById("switch"); let isOn = false; function toggle() { isOn = !isOn; if (isOn) { bulb.classList.add("glow"); sw.classList.add("closed-switch"); } else { bulb.classList.remove("glow"); sw.classList.remove("closed-switch"); } } bulb.addEventListener("click", toggle); sw.addEventListener("click", toggle);',
+  narration: { en: "Click the switch or the bulb to close the circuit and watch the current light up the bulb.", ur: "سرکٹ کو بند کرنے اور کرنٹ کے ذریعے بلب کو روشن کرنے کے لیے سوئچ یا بلب پر کلک کریں۔" }
 });
 
 interface TopicContent {
@@ -158,41 +77,50 @@ function buildPrompt(
   topic: TopicContent,
   previousError?: unknown,
   previousSpec?: unknown,
+  customPrompt?: string,
 ): string {
   const parts: string[] = [];
-  parts.push(SPEC_RULES);
-  parts.push('\n--- A SHORT VALID EXAMPLE (shape reference only) ---\n' + EXAMPLE_SPEC);
+  parts.push(HTML_CSS_JS_RULES);
+  parts.push('\n--- A VALID HTML/CSS/JS EXAMPLE ---\n' + EXAMPLE_HTML_CSS_JS);
   parts.push(
     '\n--- TOPIC TO ANIMATE ---\n' +
-      JSON.stringify(
-        {
-          title_en: topic.title,
-          title_ur: topic.title_ur,
-          explanation_en: topic.explanation,
-          explanation_ur: topic.explanation_ur,
-          subject: topic.subject_name ?? null,
-          class_level: topic.class_level ?? null,
-        },
-        null,
-        2,
-      ),
+    JSON.stringify(
+      {
+        title_en: topic.title,
+        title_ur: topic.title_ur,
+        explanation_en: topic.explanation,
+        explanation_ur: topic.explanation_ur,
+        subject: topic.subject_name ?? null,
+        class_level: topic.class_level ?? null,
+      },
+      null,
+      2,
+    ),
   );
+
+  if (customPrompt) {
+    parts.push(
+      '\n--- SUPERADMIN CUSTOM INSTRUCTIONS (PRIORITIZE AND OBEY THESE) ---\n' +
+      'CRITICAL: Animate this concept using custom HTML, CSS, and JS. Obey these instructions:\n' +
+      customPrompt,
+    );
+  }
 
   if (previousError) {
     parts.push(
       '\n--- YOUR PREVIOUS OUTPUT FAILED VALIDATION ---\n' +
-        'It did not match the required schema. Validation errors:\n' +
-        JSON.stringify(previousError, null, 2) +
-        (previousSpec
-          ? '\nThe invalid spec you produced was:\n' + JSON.stringify(previousSpec)
-          : '') +
-        '\nReturn a corrected spec that fixes every error above. JSON ONLY.',
+      'Validation errors:\n' +
+      JSON.stringify(previousError, null, 2) +
+      (previousSpec
+        ? '\nThe invalid response you produced was:\n' + JSON.stringify(previousSpec)
+        : '') +
+      '\nReturn a corrected JSON that matches the HTML, CSS, JS animation schema structure. JSON ONLY.',
     );
   }
 
   parts.push(
-    '\nNow produce the JSON animation spec for the topic above. ' +
-      'Make it scientifically accurate, age-appropriate, and visually clear. JSON ONLY.',
+    '\nNow produce the HTML/CSS/JS animation code JSON for the topic above. ' +
+    'Make it interactive, educational, scientifically accurate, and visually stunning. JSON ONLY.',
   );
 
   return parts.join('\n');
@@ -344,7 +272,13 @@ Deno.serve(async (req: Request) => {
   if (profile.role !== 'super_admin') return json({ error: 'forbidden' }, 403);
 
   // 5. Parse body
-  let body: { topic_id?: unknown; previous_error?: unknown; previous_spec?: unknown };
+  let body: {
+    topic_id?: unknown;
+    previous_error?: unknown;
+    previous_spec?: unknown;
+    custom_prompt?: unknown;
+    topic_content?: unknown;
+  };
   try {
     body = await req.json();
   } catch {
@@ -354,33 +288,43 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'invalid_request' }, 400);
   }
 
-  // 6. Read topic content (+ subject/class context)
-  const { data: topic, error: topicErr } = await admin
-    .from('topics')
-    .select(
-      'id, title, title_ur, explanation, explanation_ur, ' +
+  let content: TopicContent;
+  if (body.topic_content) {
+    content = body.topic_content as TopicContent;
+  } else {
+    // 6. Read topic content (+ subject/class context)
+    const { data: topic, error: topicErr } = await admin
+      .from('topics')
+      .select(
+        'id, title, title_ur, explanation, explanation_ur, ' +
         'chapter:chapters(id, subject:subjects(name, class_level))',
-    )
-    .eq('id', body.topic_id)
-    .maybeSingle();
-  if (topicErr) {
-    console.error('[generate-animation] topic lookup failed:', topicErr.message);
-    return json({ error: 'server_error' }, 500);
-  }
-  if (!topic) return json({ error: 'topic_not_found' }, 404);
+      )
+      .eq('id', body.topic_id)
+      .maybeSingle();
+    if (topicErr) {
+      console.error('[generate-animation] topic lookup failed:', topicErr.message);
+      return json({ error: 'server_error' }, 500);
+    }
+    if (!topic) return json({ error: 'topic_not_found' }, 404);
 
-  const subject = (topic as Record<string, any>).chapter?.subject ?? null;
-  const content: TopicContent = {
-    title: topic.title,
-    title_ur: topic.title_ur,
-    explanation: topic.explanation,
-    explanation_ur: topic.explanation_ur,
-    subject_name: subject?.name ?? null,
-    class_level: subject?.class_level ?? null,
-  };
+    const subject = (topic as Record<string, any>).chapter?.subject ?? null;
+    content = {
+      title: topic.title,
+      title_ur: topic.title_ur,
+      explanation: topic.explanation,
+      explanation_ur: topic.explanation_ur,
+      subject_name: subject?.name ?? null,
+      class_level: subject?.class_level ?? null,
+    };
+  }
 
   // 7. Build prompt + call Gemini (with retry + model fallback)
-  const prompt = buildPrompt(content, body.previous_error, body.previous_spec);
+  const prompt = buildPrompt(
+    content,
+    body.previous_error,
+    body.previous_spec,
+    typeof body.custom_prompt === 'string' ? body.custom_prompt : undefined,
+  );
   let result: { spec: unknown; model: string };
   try {
     result = await callGemini(GEMINI_API_KEY, prompt);

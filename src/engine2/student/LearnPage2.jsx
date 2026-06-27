@@ -91,9 +91,23 @@ export default function LearnPage2() {
 
   // ── Source selection: stored spec (TEMP) or the hardcoded sample ───────────
   const rawSpec = isTopicId ? fetched?.spec : sampleSpec; // TEMP: stored vs sample
-  const result = validateAnimSpec(rawSpec);
+  const isHtml = rawSpec && (rawSpec.type === 'html_css_js' || rawSpec.html !== undefined);
+  
+  let spec = null;
+  let validationError = null;
 
-  if (!result.valid) {
+  if (isHtml) {
+    spec = rawSpec;
+  } else {
+    const result = validateAnimSpec(rawSpec);
+    if (!result.valid) {
+      validationError = result.errors;
+    } else {
+      spec = result.data;
+    }
+  }
+
+  if (validationError) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="rounded-2xl border border-accent-warm/40 bg-accent-warm/5 p-5">
@@ -101,14 +115,13 @@ export default function LearnPage2() {
             Spec failed validation
           </h1>
           <pre className="mt-3 overflow-auto rounded-lg bg-ink/5 p-3 text-xs text-ink">
-            {JSON.stringify(result.errors, null, 2)}
+            {JSON.stringify(validationError, null, 2)}
           </pre>
         </div>
       </div>
     );
   }
 
-  const spec = result.data;
   const title = spec.meta?.title?.[language] ?? spec.meta?.title?.en ?? 'Animation';
 
   return (

@@ -32,7 +32,7 @@ const SOCIALS = [
 ];
 
 const linkStyle = {
-  color: '#94A3B8',
+  color: '#64748B',
   fontSize: '14px',
   textDecoration: 'none',
   transition: 'color 0.2s',
@@ -40,8 +40,8 @@ const linkStyle = {
 };
 
 function FooterLink({ href, internal, children }) {
-  const onMouseEnter = (e) => (e.currentTarget.style.color = '#F1F5F9');
-  const onMouseLeave = (e) => (e.currentTarget.style.color = '#94A3B8');
+  const onMouseEnter = (e) => (e.currentTarget.style.color = '#0EA5E9');
+  const onMouseLeave = (e) => (e.currentTarget.style.color = '#64748B');
   if (internal) {
     return (
       <Link to={href} style={linkStyle} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
@@ -62,12 +62,12 @@ function FooterColumn({ heading, links }) {
     <div>
       <h3
         style={{
-          color: '#F1F5F9',
+          color: '#0F172A',
           fontWeight: 700,
           fontSize: '12px',
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
-          fontFamily: 'Space Grotesk, sans-serif',
+          fontFamily: 'Plus Jakarta Sans, sans-serif',
         }}
       >
         {heading}
@@ -90,9 +90,9 @@ export function Footer() {
   return (
     <footer
       style={{
-        background: '#0F172A',
-        color: '#94A3B8',
-        borderTop: '1px solid #1E293B',
+        background: '#F8FAFC',
+        color: '#64748B',
+        borderTop: '1px solid #E2E8F0',
       }}
     >
       <div className="mx-auto max-w-6xl px-6 py-10 lg:py-16">
@@ -122,16 +122,16 @@ export function Footer() {
                       justifyContent: 'center',
                       borderRadius: '8px',
                       color: '#64748B',
-                      border: '1px solid #1E293B',
+                      border: '1px solid #E2E8F0',
                       transition: 'color 0.2s, border-color 0.2s',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.color = '#F1F5F9';
-                      e.currentTarget.style.borderColor = '#334155';
+                      e.currentTarget.style.color = '#0EA5E9';
+                      e.currentTarget.style.borderColor = '#BAE6FD';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.color = '#64748B';
-                      e.currentTarget.style.borderColor = '#1E293B';
+                      e.currentTarget.style.borderColor = '#E2E8F0';
                     }}
                   >
                     <Icon className="h-4 w-4" />
@@ -146,90 +146,23 @@ export function Footer() {
           <FooterColumn heading={t('footer.legal')} links={LEGAL_LINKS} />
         </div>
 
-        {/* Contact section */}
-        <div
-          style={{
-            marginTop: '32px',
-            background: '#1E293B',
-            borderRadius: '12px',
-            padding: '16px 20px',
-            display: 'flex',
-            gap: '16px',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ flex: 1, minWidth: '200px' }}>
-            <div
-              style={{
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#F1F5F9',
-                marginBottom: '4px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Mail className="h-3.5 w-3.5" /> {t('footer.contactUs')}
-            </div>
-            <a
-              href="mailto:contact@ptbsciencelab.com"
-              style={{ display: 'block', fontSize: '13px', color: '#A78BFA', textDecoration: 'none' }}
-            >
-              contact@ptbsciencelab.com
-            </a>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const message = e.currentTarget.elements.message?.value?.trim();
-              if (!message) return;
-              window.location.href = `mailto:contact@ptbsciencelab.com?subject=PTB%20Science%20Lab%20message&body=${encodeURIComponent(message)}`;
-            }}
-            style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
-          >
-            <input
-              name="message"
-              placeholder={t('footer.sendUsAMessage')}
-              style={{
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid #334155',
-                fontSize: '13px',
-                minWidth: '220px',
-                outline: 'none',
-                color: '#F1F5F9',
-                background: '#1E293B',
-              }}
-            />
-            <button
-              type="submit"
-              style={{
-                background: '#7B5EA7',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '8px 16px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              {t('footer.send')}
-            </button>
-          </form>
-        </div>
-
         {/* Bottom strip */}
-        <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1px solid #1E293B' }}>
+        <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1px solid #E2E8F0' }}>
           <div
             className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between"
-            style={{ fontSize: '14px', color: '#475569' }}
+            style={{ fontSize: '14px', color: '#64748B' }}
           >
             <p className="text-center sm:text-left">{t('footer.copyright')}</p>
             <p className="text-center">
-              {t('footer.madeInPakistan')} <span aria-hidden="true">🇵🇰</span>
+              Developed by{' '}
+              <a
+                href="https://codenexusltd.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#0EA5E9', fontWeight: 600, textDecoration: 'none' }}
+              >
+                codenexusltd
+              </a>
             </p>
           </div>
         </div>

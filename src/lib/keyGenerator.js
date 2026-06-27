@@ -50,11 +50,11 @@ export function cleanKey(value) {
 export function buildCredentialMessage({ studentName, key, loginUrl, academyName }) {
   const formatted = formatKey(key);
   const greetingName = studentName?.split(' ')[0] ?? 'student';
-  const url = loginUrl ?? 'https://visiolab.pk/login';
+  const url = loginUrl ?? 'https://learnvis.pk/login';
   return (
 `Hi ${greetingName}!
 
-Your VisioLab login is ready${academyName ? ` for ${academyName}` : ''}.
+Your LearnVis login is ready${academyName ? ` for ${academyName}` : ''}.
 
 Secret Key: ${formatted}
 Login: ${url}

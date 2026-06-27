@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
+import { ChevronDown, LogOut, User as UserIcon, LayoutDashboard, BookOpen, TrendingUp, Settings, User } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { Logo } from '@/components/Logo';
-import { Sidebar } from '@/components/layout/Sidebar';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 function getInitials(fullName) {
   if (!fullName) return 'U';
@@ -15,7 +15,7 @@ function getInitials(fullName) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function MobileAvatarMenu() {
+function AvatarMenu() {
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
   const navigate = useNavigate();
@@ -73,7 +73,7 @@ function MobileAvatarMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-border bg-surface shadow-lift"
+            className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-border bg-surface shadow-lift z-[100]"
           >
             <div className="border-b border-border px-4 py-3">
               <p className="truncate text-sm font-medium text-ink">
@@ -104,110 +104,51 @@ function MobileAvatarMenu() {
   );
 }
 
-function MobileTopBar({ onOpenDrawer }) {
-  return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/95 backdrop-blur-md px-4 lg:hidden">
-      <button
-        type="button"
-        onClick={onOpenDrawer}
-        aria-label="Open menu"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-      <Logo />
-      <MobileAvatarMenu />
-    </header>
-  );
-}
-
-function MobileDrawer({ open, onClose }) {
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!open) return undefined;
-    function onKey(e) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
-
-  // Close drawer when route changes.
-  const lastPathRef = useRef(location.pathname);
-  useEffect(() => {
-    if (lastPathRef.current !== location.pathname) {
-      lastPathRef.current = location.pathname;
-      if (open) onClose();
-    }
-  }, [location.pathname, open, onClose]);
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
-            aria-hidden="true"
-          />
-          <motion.div
-            key="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation"
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-y-0 left-0 z-50 flex w-64 lg:hidden"
-          >
-            <div className="relative flex w-full flex-col">
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close menu"
-                className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <Sidebar onNavigate={onClose} />
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-}
-
 export function AppLayout() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { t } = useLanguage();
+
+  const NAV_ITEMS = [
+    { to: '/dashboard', key: 'sidebar.dashboard', Icon: LayoutDashboard, end: true },
+    { to: '/dashboard#subjects', key: 'sidebar.mySubjects', Icon: BookOpen },
+    { to: '/progress', key: 'sidebar.progress', Icon: TrendingUp },
+    { to: '/settings', key: 'sidebar.settings', Icon: Settings },
+    { to: '/profile', key: 'sidebar.profile', Icon: User },
+  ];
 
   return (
-    <div className="min-h-screen">
-      {/* Desktop sidebar — fixed left rail */}
-      <div className="hidden lg:block fixed inset-y-0 left-0 z-20">
-        <Sidebar />
-      </div>
-
-      {/* Mobile top bar */}
-      <MobileTopBar onOpenDrawer={() => setDrawerOpen(true)} />
-
-      {/* Mobile drawer */}
-      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+    <div className="min-h-screen flex flex-col bg-canvas">
+      {/* Horizontal Header */}
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/95 backdrop-blur-md px-6 shadow-soft">
+        <div className="flex items-center gap-6">
+          <Logo />
+          <nav className="flex items-center gap-1 md:gap-2">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
+                    isActive
+                      ? 'bg-accent/10 text-accent font-semibold'
+                      : 'text-ink-muted hover:text-ink hover:bg-ink/5'
+                  )
+                }
+              >
+                <item.Icon className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">{t(item.key)}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center gap-3">
+          <AvatarMenu />
+        </div>
+      </header>
 
       {/* Main content */}
-      <main className="lg:pl-64">
+      <main className="flex-1">
         <div className="mx-auto max-w-7xl px-6 py-8">
           <Outlet />
         </div>

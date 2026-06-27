@@ -4,8 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Mail, KeyRound, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { Navbar } from '@/components/layout/Navbar';
-import { BrandingPanel } from '@/components/auth/BrandingPanel';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
@@ -13,6 +11,7 @@ import { FieldError } from '@/components/ui/FieldError';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { getPostLoginRedirect, isPathAllowedForRole, loginWithSecretKey } from '@/lib/auth';
 import { cn } from '@/lib/cn';
+import { AuthLayout } from '@/components/auth/AuthLayout';
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 12 },
@@ -64,92 +63,74 @@ export default function UnifiedLogin() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-50">
-      {/* Global navbar — consistent across every page */}
-      <Navbar />
+    <AuthLayout>
+      <motion.div
+        variants={containerStagger}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.header variants={fadeInUp} className="mb-8">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+            {t('login.welcomeBack')}
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            {t('login.signInToContinue')}
+          </p>
+        </motion.header>
 
-      <div className="flex flex-1">
-      {/* Branding column — left on desktop, hidden on mobile */}
-      <aside className="hidden lg:block lg:w-1/2 border-r border-border">
-        <BrandingPanel t={t} />
-      </aside>
-
-      {/* Form column */}
-      <main className="flex w-full lg:w-1/2 flex-col px-6 py-8 sm:px-10 lg:px-16">
+        {/* Method segmented control */}
         <motion.div
-          variants={containerStagger}
-          initial="hidden"
-          animate="visible"
-          className="mx-auto my-auto w-full max-w-md rounded-3xl border border-border bg-surface p-6 shadow-lift sm:p-8"
+          variants={fadeInUp}
+          role="tablist"
+          aria-label="Login method"
+          className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-canvas p-1"
         >
-          <motion.header variants={fadeInUp} className="mb-8">
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-              {t('login.welcomeBack')}
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              {t('login.signInToContinue')}
-            </p>
-          </motion.header>
-
-          {/* Method segmented control */}
-          <motion.div
-            variants={fadeInUp}
-            role="tablist"
-            aria-label="Login method"
-            className="mb-6 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-canvas p-1"
-          >
-            <MethodTab
-              icon={Mail}
-              label={t('login.emailMethod')}
-              active={method === 'email'}
-              onClick={() => setMethod('email')}
-            />
-            <MethodTab
-              icon={KeyRound}
-              label={t('login.secretMethod')}
-              active={method === 'secret-key'}
-              onClick={() => setMethod('secret-key')}
-            />
-          </motion.div>
-
-          <motion.div variants={fadeInUp}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={method}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-              >
-                {method === 'email' ? (
-                  <EmailForm t={t} onSuccess={routeAfterLogin} />
-                ) : (
-                  <SecretKeyForm t={t} onSuccess={routeAfterLogin} />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-
-          {/* Sign up */}
-          <motion.div variants={fadeInUp} className="mt-8 pt-6 border-t border-border">
-            <p className="text-sm text-ink-muted text-center">
-              {t('login.noAccount')}{' '}
-              <Link
-                to="/signup"
-                className="font-medium text-accent hover:underline underline-offset-2"
-              >
-                {t('login.signUpStudent')}
-              </Link>
-            </p>
-          </motion.div>
+          <MethodTab
+            icon={Mail}
+            label={t('login.emailMethod')}
+            active={method === 'email'}
+            onClick={() => setMethod('email')}
+          />
+          <MethodTab
+            icon={KeyRound}
+            label={t('login.secretMethod')}
+            active={method === 'secret-key'}
+            onClick={() => setMethod('secret-key')}
+          />
         </motion.div>
 
-        <footer className="mt-8 text-xs text-ink-muted text-center">
-          © {new Date().getFullYear()} Code Nexus Ltd. · PTB Visual Learning
-        </footer>
-      </main>
-      </div>
-    </div>
+        <motion.div variants={fadeInUp}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={method}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+            >
+              {method === 'email' ? (
+                <EmailForm t={t} onSuccess={routeAfterLogin} />
+              ) : (
+                <SecretKeyForm t={t} onSuccess={routeAfterLogin} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+
+        {/* Sign up */}
+        <motion.div variants={fadeInUp} className="mt-8 pt-6 border-t border-border">
+          <p className="text-sm text-ink-muted text-center">
+            {t('login.noAccount')}{' '}
+            <Link
+              to="/signup"
+              className="font-medium text-accent hover:underline underline-offset-2"
+            >
+              {t('login.signUpStudent')}
+            </Link>
+          </p>
+        </motion.div>
+      </motion.div>
+    </AuthLayout>
   );
 }
 

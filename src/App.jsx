@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/components/AuthProvider';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -56,6 +56,8 @@ import UserManager from '@/pages/admin/UserManager';
 import SubscriptionManager from '@/pages/admin/SubscriptionManager';
 import AnalyticsPanel from '@/pages/admin/AnalyticsPanel';
 import GradeRequests from '@/pages/admin/GradeRequests';
+import AnimationStudioPage from '@/pages/admin/AnimationStudioPage';
+import ManageAnimationsPage from '@/pages/admin/ManageAnimationsPage';
 
 // ── Offline banner ────────────────────────────────────────────────────────────
 
@@ -115,7 +117,7 @@ export default function App() {
             {/* Auth pages use their own AuthLayout — no global Navbar/Footer */}
             <Route path="/login" element={<UnifiedLogin />} />
             <Route path="/admin-login" element={<AdminLoginPage />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/register" element={<Navigate to="/signup" replace />} />
             <Route path="/signup" element={<SignupChooser />} />
             <Route path="/signup/academy" element={<AcademySignup />} />
             <Route path="/signup/institute" element={<InstituteSignup />} />
@@ -186,6 +188,8 @@ export default function App() {
               <Route path="/admin/users" element={<UserManager />} />
               <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
               <Route path="/admin/analytics" element={<AnalyticsPanel />} />
+              <Route path="/admin/engine" element={<AnimationStudioPage />} />
+              <Route path="/admin/animations" element={<ManageAnimationsPage />} />
               <Route path="/admin/grade-requests" element={<GradeRequests />} />
             </Route>
 

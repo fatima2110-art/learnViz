@@ -14,12 +14,12 @@ export function useGenerateAnimation() {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
 
-  const generate = useCallback(async (topicId) => {
+  const generate = useCallback(async (topicId, opts = {}) => {
     setLoading(true);
     setError(null);
     setResult(null);
 
-    const res = await generateAndStoreAnimation(topicId);
+    const res = await generateAndStoreAnimation(topicId, opts);
 
     setLoading(false);
     if (res.error) {

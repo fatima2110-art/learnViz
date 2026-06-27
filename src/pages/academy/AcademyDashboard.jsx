@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users, UserCheck, GraduationCap, Activity, Plus, UserPlus,
-  Building2, ArrowRight,
+  Building2, ArrowRight, KeyRound,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -36,9 +36,9 @@ const KPI_CARDS = [
     key: 'classes',
     title: 'Total Classes',
     icon: GraduationCap,
-    color: '#7B5EA7',
-    bg: '#F0EDFF',
-    border: '#DDD0FF',
+    color: '#059669',
+    bg: '#E6F4EA',
+    border: '#A7F3D0',
   },
   {
     key: 'activeThisWeek',
@@ -243,10 +243,11 @@ export default function AcademyDashboard() {
       <div>
         <h2
           style={{
+            fontFamily: 'Plus Jakarta Sans, sans-serif',
             fontWeight: 700,
             fontSize: '14px',
-            color: '#2D2B55',
-            marginBottom: '10px',
+            color: '#0F172A',
+            marginBottom: '14px',
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
           }}
@@ -257,22 +258,36 @@ export default function AcademyDashboard() {
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '12px',
+            gap: '16px',
           }}
         >
           <QuickAction
             to="/academy/classes"
-            icon={Plus}
-            title="Add a class"
-            description="Create a class group for a grade (9–12)."
-            accent="linear-gradient(135deg, #7B5EA7, #A78BFA)"
+            icon={GraduationCap}
+            title="Manage Classes"
+            description="Create and organize class groups for grades 9–12."
+            accent="linear-gradient(135deg, #10B981, #34D399)"
           />
           <QuickAction
             to="/academy/enroll"
             icon={UserPlus}
-            title="Enroll a student"
-            description="Add students for super admin approval."
-            accent="linear-gradient(135deg, #0F766E, #14B8A6)"
+            title="Enroll Student"
+            description="Register new students and upload payment details."
+            accent="linear-gradient(135deg, #0EA5E9, #38BDF8)"
+          />
+          <QuickAction
+            to="/academy/my-students"
+            icon={Users}
+            title="My Students"
+            description="View active student details and copy secret keys."
+            accent="linear-gradient(135deg, #6366F1, #818CF8)"
+          />
+          <QuickAction
+            to="/academy/secret-keys"
+            icon={KeyRound}
+            title="Secret Keys"
+            description="Copy or download credentials for student logins."
+            accent="linear-gradient(135deg, #F59E0B, #FBBF24)"
           />
         </div>
       </div>

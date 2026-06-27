@@ -374,7 +374,7 @@ const MENTORS = [
     pillText: 'text-brand-700',
     Icon: GraduationCap,
     desc:
-      "Academic mentor guiding the pedagogical foundation of VisioLab. Brings research-backed insight into how visual learning shapes long-term understanding in science education.",
+      "Academic mentor guiding the pedagogical foundation of LearnVis. Brings research-backed insight into how visual learning shapes long-term understanding in science education.",
   },
   {
     initials: 'MR',
@@ -386,7 +386,7 @@ const MENTORS = [
     pillText: 'text-[#0F6E56]',
     Icon: Briefcase,
     desc:
-      "Strategic collaborator and founder of Code Nexus, supporting VisioLab with engineering perspective, product mentorship, and a shared belief in building EdTech that matters for Pakistan.",
+      "Strategic collaborator and founder of Code Nexus, supporting LearnVis with engineering perspective, product mentorship, and a shared belief in building EdTech that matters for Pakistan.",
   },
 ];
 

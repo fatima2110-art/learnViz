@@ -52,9 +52,9 @@ const HERO_ORBS = [
     iconSize: 30,
     position: 'left-[4%] bottom-[42%]',
     delay: 0,
-    bg: '#EDE4FF',
-    border: '#C4AFFF',
-    accent: '#5B3FA0',
+    bg: '#E6F4EA',
+    border: '#A7F3D0',
+    accent: '#059669',
     opacity: 1,
   },
   {
@@ -108,7 +108,7 @@ function HeroOrb({ Icon, name, size, iconSize, position, delay, bg, border, acce
       whileHover={{ scale: 1.08, transition: { duration: 0.2 } }}
     >
       <div
-        className="flex items-center justify-center rounded-full transition-shadow hover:shadow-[0_14px_36px_rgba(123,94,167,0.28)]"
+        className="flex items-center justify-center rounded-full transition-shadow hover:shadow-[0_14px_36px_rgba(16,185,129,0.25)]"
         style={{
           width: size,
           height: size,
@@ -130,7 +130,8 @@ function HeroOrb({ Icon, name, size, iconSize, position, delay, bg, border, acce
 }
 
 function Hero() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isUrdu = language === 'ur';
   function handleHowItWorks(e) {
     e.preventDefault();
     document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
@@ -141,7 +142,7 @@ function Hero() {
       className="relative overflow-hidden flex flex-col items-center pt-[52px] px-6 pb-16"
       style={{
         minHeight: '640px',
-        background: 'linear-gradient(160deg, #EDE6FF 0%, #E6EEFF 50%, #DFFAF2 100%)',
+        background: 'linear-gradient(160deg, #F0FDF4 0%, #E6F4EA 50%, #F8FAFC 100%)',
       }}
     >
       {/* Background blobs */}
@@ -149,7 +150,7 @@ function Hero() {
         aria-hidden="true"
         className="absolute top-[-100px] right-[-80px] w-[420px] h-[420px] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(167,139,250,0.22) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(56,189,248,0.18) 0%, transparent 70%)',
         }}
         animate={{ scale: [1, 1.08, 1] }}
         transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
@@ -158,7 +159,7 @@ function Hero() {
         aria-hidden="true"
         className="absolute bottom-[-60px] left-[-80px] w-[360px] h-[360px] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(110,231,183,0.18) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(14,165,233,0.15) 0%, transparent 70%)',
         }}
         animate={{ scale: [1, 1.08, 1] }}
         transition={{
@@ -172,7 +173,7 @@ function Hero() {
         aria-hidden="true"
         className="absolute top-[30%] left-[20%] w-[200px] h-[200px] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(253,230,138,0.12) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 70%)',
         }}
       />
 
@@ -186,14 +187,19 @@ function Hero() {
         {/* Badge pill */}
         <motion.div
           variants={itemVariants}
-          className="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur-sm border border-brand-400/30 rounded-full px-3.5 py-1.5"
+          className="inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm border rounded-full px-3.5 py-1.5"
+          style={{ borderColor: 'rgba(16, 185, 129, 0.15)' }}
         >
           <motion.span
-            className="block w-1.5 h-1.5 rounded-full bg-brand-600"
+            className="block w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: '#10B981' }}
             animate={{ opacity: [1, 0.5, 1], scale: [1, 1.4, 1] }}
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <span className="text-[10px] font-bold tracking-[0.1em] uppercase text-brand-700">
+          <span
+            className={`text-[10px] font-bold tracking-[0.1em] uppercase ${isUrdu ? 'font-urdu' : ''}`}
+            style={{ color: '#059669' }}
+          >
             {t('landing.badge')}
           </span>
         </motion.div>
@@ -201,11 +207,20 @@ function Hero() {
         {/* H1 */}
         <motion.h1
           variants={itemVariants}
-          className="font-sora font-black text-brand-900 leading-[1.05] tracking-[-0.05em] mt-4 mb-4"
-          style={{ fontSize: 'clamp(34px, 7vw, 50px)' }}
+          className={`font-black text-brand-900 leading-[1.1] tracking-[-0.03em] mt-4 mb-4 ${
+            isUrdu ? 'font-urdu' : 'font-sora'
+          }`}
+          style={{ fontSize: isUrdu ? 'clamp(28px, 6vw, 42px)' : 'clamp(34px, 7vw, 50px)' }}
         >
           <span className="block">{t('landing.heroLine1')}</span>
-          <span className="block bg-gradient-to-br from-brand-600 via-brand-400 to-brand-300 bg-clip-text text-transparent">
+          <span
+            className="block bg-clip-text text-transparent"
+            style={{
+              background: 'linear-gradient(135deg, #059669 0%, #10B981 50%, #34D399 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
             {t('landing.heroLine2')}
           </span>
         </motion.h1>
@@ -213,7 +228,9 @@ function Hero() {
         {/* Subtitle */}
         <motion.p
           variants={itemVariants}
-          className="text-sm text-gray-500 leading-[1.75] max-w-[460px] mx-auto mb-7"
+          className={`text-gray-500 leading-[1.75] max-w-[460px] mx-auto mb-7 ${
+            isUrdu ? 'font-urdu text-base' : 'text-sm'
+          }`}
         >
           {t('landing.subtitle')}
         </motion.p>
@@ -221,14 +238,17 @@ function Hero() {
         {/* Buttons */}
         <motion.div variants={itemVariants} className="flex gap-3 justify-center flex-wrap">
           <Link
-            to="/register"
-            className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
-            style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
+            to="/signup"
+            className="inline-flex items-center gap-2 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
+            style={{
+              background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
+              boxShadow: '0 6px 20px rgba(16,185,129,0.3)',
+            }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.boxShadow = '0 8px 28px rgba(123,94,167,0.45)';
+              e.currentTarget.style.boxShadow = '0 8px 28px rgba(16,185,129,0.4)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.boxShadow = '0 6px 20px rgba(123,94,167,0.35)';
+              e.currentTarget.style.boxShadow = '0 6px 20px rgba(16,185,129,0.3)';
             }}
           >
             {t('landing.startForFree')} <ArrowRight className="w-4 h-4" />
@@ -236,7 +256,17 @@ function Hero() {
           <button
             type="button"
             onClick={handleHowItWorks}
-            className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60"
+            className="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm border-[1.5px] px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white"
+            style={{
+              color: '#059669',
+              borderColor: 'rgba(16, 185, 129, 0.25)',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.25)';
+            }}
           >
             <PlayCircle className="w-4 h-4" /> {t('landing.howItWorks')}
           </button>
@@ -262,12 +292,12 @@ function Hero() {
         <motion.div
           className="w-px h-8 origin-top"
           style={{
-            background: 'linear-gradient(to bottom, transparent 0%, #C4AFFF 100%)',
+            background: 'linear-gradient(to bottom, transparent 0%, #7DD3FC 100%)',
           }}
           animate={{ scaleY: [0, 1, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         />
-        <span className="text-[9px] tracking-[0.12em] uppercase text-brand-300 font-bold">
+        <span className="text-[9px] tracking-[0.12em] uppercase text-brand-400 font-bold">
           {t('landing.scroll')}
         </span>
       </div>
@@ -298,8 +328,8 @@ function StatsBand() {
         variants={containerVariants}
         className="max-w-[720px] mx-auto mt-4 grid grid-cols-2 sm:grid-cols-4 rounded-[20px] overflow-hidden border border-brand-200/40"
         style={{
-          background: 'linear-gradient(135deg, #F5F0FF 0%, #EEF2FF 100%)',
-          boxShadow: '0 8px 32px rgba(123,94,167,0.1)',
+          background: 'linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)',
+          boxShadow: '0 8px 32px rgba(14,165,233,0.1)',
         }}
       >
         {STATS.map((s, i) => (
@@ -308,7 +338,7 @@ function StatsBand() {
             variants={itemVariants}
             className="py-6 px-4 text-center relative"
             style={{
-              borderRight: i < STATS.length - 1 ? '1px solid rgba(196,175,255,0.35)' : 'none',
+              borderRight: i < STATS.length - 1 ? '1px solid rgba(14,165,233,0.15)' : 'none',
             }}
           >
             <div
@@ -337,11 +367,11 @@ const SUBJECTS = [
     status: 'Active',
     topics: ['Atomic Structure', 'Chemical Bonding', 'Acids & Bases', 'Electrochemistry'],
     to: '/subject/chemistry',
-    bg: '#EDE4FF',
-    border: '#C4AFFF',
-    accent: '#5B3FA0',
-    text: '#3D1F8A',
-    progressEnd: '#A78BFA',
+    bg: '#E6F4EA',
+    border: '#A7F3D0',
+    accent: '#059669',
+    text: '#047857',
+    progressEnd: '#34D399',
   },
   {
     key: 'phys',
@@ -392,54 +422,54 @@ const SUBJECTS = [
 function SubjectCard({ subject }) {
   const {
     Icon, name, meta, status, topics,
-    bg, border, accent, text, progressEnd,
+    accent, to, disabled
   } = subject;
 
   return (
     <motion.div
-      whileHover={{
-        y: -8,
-        rotateX: -4,
-        rotateY: 2,
-        boxShadow: '0 20px 48px rgba(0,0,0,0.12)',
-        transition: { type: 'spring', stiffness: 260, damping: 18 },
+      whileHover={disabled ? {} : {
+        y: -6,
+        boxShadow: '0 12px 30px rgba(14,165,233,0.12)',
+        borderColor: accent,
+        transition: { duration: 0.25, ease: 'easeOut' },
       }}
-      className="relative flex flex-col rounded-[18px] p-5 overflow-hidden h-full cursor-default select-none"
+      className={`relative flex flex-col rounded-2xl p-5 overflow-hidden h-full bg-white border border-slate-200/80 shadow-sm ${disabled ? 'opacity-75 cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
-        background: bg,
-        border: `1.5px solid ${border}`,
         transformStyle: 'preserve-3d',
       }}
     >
-      {/* Decorative glow */}
-      <div
-        aria-hidden="true"
-        className="absolute top-[-30px] right-[-30px] w-[100px] h-[100px] rounded-full pointer-events-none"
-        style={{ background: accent, opacity: 0.15 }}
+      {/* Accent colored top hairline */}
+      <div 
+        className="position-absolute top-0 start-0 end-0 h-[4px]" 
+        style={{ background: accent }}
       />
 
-      <Icon className="w-7 h-7 mb-3" style={{ color: accent }} strokeWidth={1.7} />
-
-      <div className="text-[15px] font-extrabold mb-0.5" style={{ color: text }}>
-        {name}
+      <div className="flex items-center gap-3 mb-3 mt-1">
+        <div 
+          className="d-flex align-items-center justify-content-center rounded-3 p-2" 
+          style={{ background: `${accent}15` }}
+        >
+          <Icon className="w-5 h-5" style={{ color: accent }} strokeWidth={2} />
+        </div>
+        <div>
+          <div className="text-[15px] font-extrabold text-slate-800" style={{ letterSpacing: '-0.01em' }}>
+            {name}
+          </div>
+          <div className="text-[11px] font-semibold text-slate-400">
+            {meta}
+          </div>
+        </div>
       </div>
-      <div
-        className="text-[11px] font-semibold mb-3.5"
-        style={{ color: accent, opacity: 0.65 }}
-      >
-        {meta}
-      </div>
 
-      <ul className="flex flex-col gap-1.5 list-none flex-1">
+      <ul className="flex flex-col gap-2 list-none flex-1 mt-2 mb-4 p-0">
         {topics.map((topic) => (
           <li
             key={topic}
-            className="flex items-center gap-1.5 text-[11px] font-medium"
-            style={{ color: text, opacity: 0.8 }}
+            className="flex items-center gap-2 text-[12px] font-medium text-slate-600"
           >
             <span
               aria-hidden="true"
-              className="inline-block w-1 h-1 rounded-full flex-shrink-0"
+              className="inline-block w-1.5 h-1.5 rounded-full flex-shrink-0"
               style={{ background: accent }}
             />
             {topic}
@@ -447,25 +477,23 @@ function SubjectCard({ subject }) {
         ))}
       </ul>
 
-      <div className="flex items-center mt-auto pt-3.5">
+      <div className="flex items-center justify-between mt-auto border-top pt-3 border-slate-100">
         <span
           className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
           style={{
-            background: border,
-            color: text,
+            background: `${accent}15`,
+            color: accent,
           }}
         >
           {status}
         </span>
+        
+        {!disabled && (
+          <span className="text-[11px] font-bold text-sky-600 d-flex align-items-center gap-1">
+            Explore <ArrowRight size={12} />
+          </span>
+        )}
       </div>
-
-      <div
-        className="h-[3px] rounded-full mt-3"
-        style={{
-          background: `linear-gradient(to right, ${accent} 0%, ${progressEnd} 100%)`,
-          opacity: 0.35,
-        }}
-      />
     </motion.div>
   );
 }
@@ -495,7 +523,8 @@ function SubjectsGrid() {
       >
         <motion.span
           variants={itemVariants}
-          className="inline-block bg-brand-100 text-brand-700 text-[10px] font-bold uppercase tracking-[0.1em] px-3.5 py-1.5 rounded-full"
+          className="inline-block text-[10px] font-bold uppercase tracking-[0.1em] px-3.5 py-1.5 rounded-full"
+          style={{ backgroundColor: '#E6F4EA', color: '#059669' }}
         >
           {t('landing.whatYouLearn')}
         </motion.span>
@@ -517,7 +546,7 @@ function SubjectsGrid() {
         initial="hidden"
         animate={inView ? 'visible' : 'hidden'}
         variants={containerVariants}
-        className="max-w-[720px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+        className="max-w-[1100px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
       >
         {SUBJECTS.map((s) => (
           <motion.div
@@ -695,7 +724,8 @@ function HowItWorks() {
       >
         <motion.span
           variants={itemVariants}
-          className="inline-block bg-brand-100 text-brand-700 text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
+          className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
+          style={{ backgroundColor: '#E6F4EA', color: '#059669' }}
         >
           {t('howItWorks.badge')}
         </motion.span>
@@ -722,9 +752,9 @@ function HowItWorks() {
         <FlowCard
           title={t('howItWorks.studentTitle')}
           steps={studentSteps}
-          accent="#5B3FA0"
-          bg="#F6F1FF"
-          border="#C4AFFF"
+          accent="#059669"
+          bg="#E6F4EA"
+          border="#A7F3D0"
         />
         <FlowCard
           title={t('howItWorks.academyTitle')}
@@ -754,7 +784,7 @@ function Features() {
         className="absolute top-[10%] right-[5%] w-[260px] h-[260px] rounded-full pointer-events-none -z-0"
         style={{
           background:
-            'radial-gradient(circle, rgba(167,139,250,0.10) 0%, transparent 70%)',
+            'radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)',
         }}
       />
 
@@ -766,7 +796,8 @@ function Features() {
       >
         <motion.span
           variants={itemVariants}
-          className="inline-block bg-brand-100 text-brand-700 text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
+          className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-1.5 rounded-full mb-4"
+          style={{ backgroundColor: '#E6F4EA', color: '#059669' }}
         >
           {t('landing.whyVisioLab')}
         </motion.span>
@@ -775,7 +806,7 @@ function Features() {
           className="font-sora text-[40px] font-black tracking-[-0.04em] text-brand-900 mb-3 leading-[1.05]"
         >
           {t('landing.builtForLearn')}
-          <em className="not-italic text-brand-600">{t('landing.builtForLearn2')}</em>
+          <em className="not-italic" style={{ color: '#059669' }}>{t('landing.builtForLearn2')}</em>
         </motion.h2>
         <motion.p
           variants={itemVariants}
@@ -812,14 +843,14 @@ function CTA() {
       ref={ref}
       className="py-12 px-6 text-center relative overflow-hidden"
       style={{
-        background: 'linear-gradient(135deg, #EDE6FF 0%, #E6EEFF 100%)',
+        background: 'linear-gradient(135deg, #E6F4EA 0%, #E6EEFF 100%)',
       }}
     >
       <div
         aria-hidden="true"
         className="absolute top-[-60px] right-[-60px] w-[300px] h-[300px] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(167,139,250,0.2) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)',
         }}
       />
 
@@ -840,15 +871,22 @@ function CTA() {
         </motion.p>
         <motion.div variants={itemVariants} className="flex gap-3 justify-center flex-wrap">
           <Link
-            to="/register"
-            className="inline-flex items-center gap-2 bg-gradient-to-br from-brand-600 to-brand-500 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
-            style={{ boxShadow: '0 6px 20px rgba(123,94,167,0.35)' }}
+            to="/signup"
+            className="inline-flex items-center gap-2 text-white px-7 py-3.5 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 no-underline"
+            style={{
+              background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
+              boxShadow: '0 6px 20px rgba(16,185,129,0.3)',
+            }}
           >
             {t('landing.startForFree')} <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             to="/pricing"
-            className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] border-brand-400/40 text-brand-700 px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white hover:border-brand-400/60 no-underline"
+            className="inline-flex items-center gap-2 bg-white/75 backdrop-blur-sm border-[1.5px] px-5 py-3.5 rounded-xl text-sm font-semibold transition hover:bg-white no-underline"
+            style={{
+              color: '#059669',
+              borderColor: 'rgba(16,185,129,0.25)',
+            }}
           >
             {t('landing.viewPricing')}
           </Link>
