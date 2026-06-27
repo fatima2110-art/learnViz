@@ -160,7 +160,7 @@ const GLYPHS = [
 export default function UnifiedLogin() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const signIn = useAuthStore((s) => s.signIn);
 
   const [pointer, setPointer] = useState(null);
@@ -309,17 +309,24 @@ export default function UnifiedLogin() {
           <span>Visio<span style={{ color:"#7C3AED" }}>Lab</span></span>
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:30 }}>
-          <Link to="/" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>Home</Link>
-          <Link to="/pricing" style={navLink}>Pricing</Link>
-          <Link to="/about" style={navLink}>About</Link>
+          <Link to="/" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>{t("nav.home")}</Link>
+          <Link to="/pricing" style={navLink}>{t("nav.pricing")}</Link>
+          <Link to="/about" style={navLink}>{t("nav.about")}</Link>
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:18 }}>
-          <div style={{ display:"flex", background:"#EFEAFA", borderRadius:10, padding:3, fontSize:13, fontWeight:600 }}>
-            <span style={{ padding:"5px 12px", borderRadius:8, background:"#fff", color:"#7C3AED" }}>EN</span>
-            <span style={{ padding:"5px 12px", color:"#8A7FB0" }}>UR</span>
+          <div role="group" aria-label="Language" style={{ display:"flex", background:"#EFEAFA", borderRadius:10, padding:3, fontSize:13, fontWeight:600 }}>
+            {[{ code:"en", label:"EN" }, { code:"ur", label:"UR" }].map(({ code, label }) => {
+              const active = language === code;
+              return (
+                <button key={code} type="button" aria-pressed={active} onClick={() => setLanguage(code)}
+                  style={{ padding:"5px 12px", borderRadius:8, background: active ? "#fff" : "transparent", color: active ? "#7C3AED" : "#8A7FB0", border:"none", cursor:"pointer", fontWeight:600, fontSize:13, fontFamily:"inherit" }}>
+                  {label}
+                </button>
+              );
+            })}
           </div>
-          <Link to="/login" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>Sign in</Link>
-          <button onClick={() => navigate("/signup")} style={{ background:"#16142B", color:"#fff", border:"none", borderRadius:11, padding:"11px 20px", fontWeight:600, fontSize:14, cursor:"pointer" }}>Get started</button>
+          <Link to="/login" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>{t("nav.signIn")}</Link>
+          <button onClick={() => navigate("/signup")} style={{ background:"#16142B", color:"#fff", border:"none", borderRadius:11, padding:"11px 20px", fontWeight:600, fontSize:14, cursor:"pointer" }}>{t("nav.getStarted")}</button>
         </div>
       </nav>
 
@@ -329,8 +336,8 @@ export default function UnifiedLogin() {
         {/* LEFT */}
         <div style={{ flex:"1 1 440px", position:"relative", minHeight:560 }}>
           <h1 style={{ fontSize:46, fontWeight:800, lineHeight:1.08, margin:0, letterSpacing:"-0.02em" }}>
-            See the science.<br />
-            <span style={{ color:"#7C5CFF" }}>Understand it.</span>
+            {t("login.tagline")}<br />
+            <span style={{ color:"#7C5CFF" }}>{t("login.tagline2")}</span>
           </h1>
 
           <div style={{ position:"relative", height:420, marginTop:6 }}>
@@ -360,12 +367,12 @@ export default function UnifiedLogin() {
         {/* RIGHT — form card */}
         <div style={{ flex:"0 1 440px", minWidth:340 }}>
           <div style={{ background:"#fff", borderRadius:26, padding:"38px 36px", boxShadow:"0 30px 70px -25px rgba(60,45,110,0.35)", border:"1px solid #F0ECF9" }}>
-            <h2 style={{ fontSize:34, fontWeight:800, margin:"0 0 6px", letterSpacing:"-0.02em" }}>Welcome back</h2>
-            <p style={{ color:"#7A7E9C", fontSize:15, margin:"0 0 24px" }}>Sign in to continue learning.</p>
+            <h2 style={{ fontSize:34, fontWeight:800, margin:"0 0 6px", letterSpacing:"-0.02em" }}>{t("login.welcomeBack")}</h2>
+            <p style={{ color:"#7A7E9C", fontSize:15, margin:"0 0 24px" }}>{t("login.signInToContinue")}</p>
 
             {/* TABS */}
             <div style={{ display:"flex", background:"#F4F2FB", borderRadius:14, padding:5, marginBottom:24 }}>
-              {[{ id:"email", label:"Email Login", Icon:Mail }, { id:"secret", label:"Secret Key", Icon:KeyRound }].map((tItem) => {
+              {[{ id:"email", label:t("login.emailMethod"), Icon:Mail }, { id:"secret", label:t("login.secretMethod"), Icon:KeyRound }].map((tItem) => {
                 const active = tab === tItem.id;
                 const Icon = tItem.Icon;
                 return (
@@ -388,14 +395,14 @@ export default function UnifiedLogin() {
             {tab === "email" ? (
               <>
                 <label style={{ display:"flex", alignItems:"center", gap:7, fontSize:14, fontWeight:600, color:"#2A2D52", marginBottom:8 }}>
-                  <Mail size={16} color="#7C3AED" /> Email
+                  <Mail size={16} color="#7C3AED" /> {t("login.email")}
                 </label>
                 <div className="vl-field" style={{ ...fieldBox, marginBottom:20 }}>
-                  <input type="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); if (error) setError(""); }} onKeyDown={onEnter} />
+                  <input type="email" placeholder={t("login.emailPlaceholder")} value={email} onChange={(e) => { setEmail(e.target.value); if (error) setError(""); }} onKeyDown={onEnter} />
                 </div>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-                  <label style={{ fontSize:14, fontWeight:600, color:"#2A2D52" }}>Password</label>
-                  <Link to="/forgot-password" style={{ fontSize:13.5, fontWeight:600, color:"#7C3AED", cursor:"pointer", textDecoration:"none" }}>Forgot password?</Link>
+                  <label style={{ fontSize:14, fontWeight:600, color:"#2A2D52" }}>{t("login.password")}</label>
+                  <Link to="/forgot-password" style={{ fontSize:13.5, fontWeight:600, color:"#7C3AED", cursor:"pointer", textDecoration:"none" }}>{t("login.forgot")}</Link>
                 </div>
                 <div className="vl-field" style={{ ...fieldBox, marginBottom:26 }}>
                   <input type={showSecret ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }} onFocus={() => setFocusSecret(true)} onBlur={() => setFocusSecret(false)} onKeyDown={onEnter} />
@@ -407,7 +414,7 @@ export default function UnifiedLogin() {
             ) : (
               <>
                 <label style={{ display:"flex", alignItems:"center", gap:7, fontSize:14, fontWeight:600, color:"#2A2D52", marginBottom:8 }}>
-                  <KeyRound size={16} color="#7C3AED" /> Secret Key
+                  <KeyRound size={16} color="#7C3AED" /> {t("login.secretKeyLabel")}
                 </label>
                 <div className="vl-field" style={{ ...fieldBox, marginBottom:26 }}>
                   <input type={showSecret ? "text" : "password"} placeholder="XXXX-XXXX-XXXX-XXXX" value={formatKey(secret)} onChange={(e) => { setSecret(cleanKey(e.target.value)); if (error) setError(""); }} onFocus={() => setFocusSecret(true)} onBlur={() => setFocusSecret(false)} onKeyDown={onEnter} style={{ letterSpacing:"0.08em" }} />
@@ -425,13 +432,13 @@ export default function UnifiedLogin() {
               disabled={loading}
               style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"center", gap:8, padding:"15px", borderRadius:14, border:"none", background:"#16142B", color:"#fff", fontWeight:700, fontSize:16, cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.7 : 1, boxShadow:"0 10px 24px rgba(20,18,40,.22)", transition:"transform .15s ease, box-shadow .15s ease" }}
             >
-              {loading ? "Signing in…" : <>Sign in <ArrowRight size={18} /></>}
+              {loading ? `${t("login.signIn")}…` : <>{t("login.signIn")} <ArrowRight size={18} /></>}
             </button>
 
             <div style={{ height:1, background:"#EFECF7", margin:"24px 0 18px" }} />
             <p style={{ textAlign:"center", fontSize:14.5, color:"#7A7E9C", margin:0 }}>
-              Don't have an account?{" "}
-              <Link to="/signup" style={{ color:"#7C3AED", fontWeight:700, cursor:"pointer", textDecoration:"none" }}>Sign up</Link>
+              {t("login.noAccount")}{" "}
+              <Link to="/signup" style={{ color:"#7C3AED", fontWeight:700, cursor:"pointer", textDecoration:"none" }}>{t("login.signUpStudent")}</Link>
             </p>
           </div>
           <p style={{ textAlign:"center", fontSize:13, color:"#9A9EBC", marginTop:18 }}>

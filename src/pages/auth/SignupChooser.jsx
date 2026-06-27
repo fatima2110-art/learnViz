@@ -160,7 +160,7 @@ const GLYPHS = [
 // Visual shell mirrors the login page (robot mascot) but with the form on the
 // LEFT and the mascot on the RIGHT.
 export default function SignupChooser() {
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const [type, setType] = useState("institute"); // 'institute' | 'individual' — UI only
 
@@ -216,17 +216,24 @@ export default function SignupChooser() {
           <span>Visio<span style={{ color:"#7C3AED" }}>Lab</span></span>
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:30 }}>
-          <Link to="/" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>Home</Link>
-          <Link to="/pricing" style={navLink}>Pricing</Link>
-          <Link to="/about" style={navLink}>About</Link>
+          <Link to="/" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>{t("nav.home")}</Link>
+          <Link to="/pricing" style={navLink}>{t("nav.pricing")}</Link>
+          <Link to="/about" style={navLink}>{t("nav.about")}</Link>
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:18 }}>
-          <div style={{ display:"flex", background:"#EFEAFA", borderRadius:10, padding:3, fontSize:13, fontWeight:600 }}>
-            <span style={{ padding:"5px 12px", borderRadius:8, background:"#fff", color:"#7C3AED" }}>EN</span>
-            <span style={{ padding:"5px 12px", color:"#8A7FB0" }}>UR</span>
+          <div role="group" aria-label="Language" style={{ display:"flex", background:"#EFEAFA", borderRadius:10, padding:3, fontSize:13, fontWeight:600 }}>
+            {[{ code:"en", label:"EN" }, { code:"ur", label:"UR" }].map(({ code, label }) => {
+              const active = language === code;
+              return (
+                <button key={code} type="button" aria-pressed={active} onClick={() => setLanguage(code)}
+                  style={{ padding:"5px 12px", borderRadius:8, background: active ? "#fff" : "transparent", color: active ? "#7C3AED" : "#8A7FB0", border:"none", cursor:"pointer", fontWeight:600, fontSize:13, fontFamily:"inherit" }}>
+                  {label}
+                </button>
+              );
+            })}
           </div>
-          <Link to="/login" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>Sign in</Link>
-          <button onClick={() => navigate("/signup")} style={{ background:"#16142B", color:"#fff", border:"none", borderRadius:11, padding:"11px 20px", fontWeight:600, fontSize:14, cursor:"pointer" }}>Get started</button>
+          <Link to="/login" style={{ ...navLink, color:"#1E2147", fontWeight:600 }}>{t("nav.signIn")}</Link>
+          <button onClick={() => navigate("/signup")} style={{ background:"#16142B", color:"#fff", border:"none", borderRadius:11, padding:"11px 20px", fontWeight:600, fontSize:14, cursor:"pointer" }}>{t("nav.getStarted")}</button>
         </div>
       </nav>
 
@@ -277,8 +284,8 @@ export default function SignupChooser() {
         {/* RIGHT — mascot + branding */}
         <div style={{ flex:"1 1 380px", position:"relative", minHeight:560 }}>
           <h1 style={{ fontSize:46, fontWeight:800, lineHeight:1.08, margin:0, letterSpacing:"-0.02em", textAlign:"center" }}>
-            See the science.<br />
-            <span style={{ color:"#7C5CFF" }}>Understand it.</span>
+            {t("login.tagline")}<br />
+            <span style={{ color:"#7C5CFF" }}>{t("login.tagline2")}</span>
           </h1>
 
           <div style={{ position:"relative", height:420, marginTop:6 }}>
