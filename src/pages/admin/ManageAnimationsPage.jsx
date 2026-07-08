@@ -13,6 +13,15 @@ import { supabase } from '@/lib/supabase';
 import { toast } from '@/store/toastStore';
 import { listAnimationsByTopic, publishAnimation } from '@/engine2/data/animationsApi';
 import { AnimPlayer2 } from '@/engine2/renderer/AnimPlayer2';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+
+// Fallback shown if a single animation's spec is too broken to render — keeps
+// the rest of the page alive instead of white-screening.
+const PREVIEW_FALLBACK = (
+  <div className="flex aspect-video w-full items-center justify-center rounded-xl border border-border bg-canvas p-6 text-center text-sm text-ink-muted">
+    This animation couldn’t be previewed — its saved data looks corrupted or is in an old format.
+  </div>
+);
 
 export default function ManageAnimationsPage() {
   const [animations, setAnimations] = useState([]);
@@ -239,7 +248,9 @@ export default function ManageAnimationsPage() {
           {previewSpec ? (
             <div className="space-y-4">
               <div className="aspect-video w-full rounded-xl overflow-hidden border border-border bg-canvas shadow-inner">
-                <AnimPlayer2 spec={previewSpec} />
+                <ErrorBoundary key={previewTitle} fallback={PREVIEW_FALLBACK}>
+                  <AnimPlayer2 spec={previewSpec} />
+                </ErrorBoundary>
               </div>
               <div>
                 <h4 className="text-sm font-bold text-slate-800">{previewTitle}</h4>

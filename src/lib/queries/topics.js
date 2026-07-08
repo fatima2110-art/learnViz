@@ -26,6 +26,28 @@ export async function getTopicsByChapter(chapterId) {
 }
 
 /**
+ * Fetch every topic with just enough context to populate a picker: title,
+ * explanation (used to pre-fill a simulation description), and subject/class
+ * grouping. Ordered by subject then chapter then order_index.
+ * @returns {Promise<{ data: Array<object> | null, error: Error | null }>}
+ */
+export async function getAllTopicsBrief() {
+  const { data, error } = await supabase
+    .from('topics')
+    .select(
+      'id, title, explanation, animation_type, sim_key, order_index, ' +
+        'chapter:chapters(id, title, subject:subjects(id, name, class_level))',
+    )
+    .order('order_index', { ascending: true });
+
+  if (error) {
+    console.error('[queries.topics] getAllTopicsBrief failed:', error.message);
+    return { data: null, error };
+  }
+  return { data, error: null };
+}
+
+/**
  * Fetch a single topic by id, including its animation_json payload and chapter+subject context.
  * @param {string} id UUID of the topic
  * @returns {Promise<{ data: object | null, error: Error | null }>}

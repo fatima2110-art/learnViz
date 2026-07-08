@@ -27,8 +27,16 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
   const [iframeKey, setIframeKey] = useState(0);
   const isHtml = spec && (spec.type === 'html_css_js' || spec.html !== undefined);
 
-  const stepCount = isHtml ? 1 : (spec?.steps?.length || 0);
-  const current = isHtml ? null : spec?.steps?.[step];
+  // Guard against malformed/legacy specs: a non-HTML spec must have a steps
+  // array AND the elements + canvas that computeFrame() needs, or it crashes
+  // (which would take down the whole admin page). Anything short of that falls
+  // through to a friendly "can't preview" state instead.
+  const steps = Array.isArray(spec?.steps) ? spec.steps : [];
+  const isTimeline =
+    !isHtml && steps.length > 0 && Array.isArray(spec?.elements) && !!spec?.canvas;
+
+  const stepCount = isHtml ? 1 : steps.length;
+  const current = isHtml ? null : steps[step];
   const durationMs = current?.durationMs ?? 2500;
 
   // The tween runs for ~65% of the step's hold so motion settles before the
@@ -36,9 +44,9 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
   const transitionSec = Math.min(Math.max((durationMs / 1000) * 0.65, 0.3), 1.4);
 
   const frame = useMemo(() => {
-    if (isHtml) return null;
+    if (isHtml || !isTimeline) return null;
     return computeFrame(spec, step);
-  }, [spec, step, isHtml]);
+  }, [spec, step, isHtml, isTimeline]);
 
   useEffect(() => {
     setStep(0);
@@ -122,13 +130,17 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
             style={{ width: '100%', height: '400px', border: 'none' }}
             sandbox="allow-scripts"
           />
-        ) : (
+        ) : isTimeline ? (
           <AnimStage
             spec={spec}
             frame={frame}
             transitionSec={transitionSec}
             language={language}
           />
+        ) : (
+          <div className="flex min-h-[200px] items-center justify-center px-6 py-12 text-center text-sm text-ink-muted">
+            This animation can’t be previewed — its data is missing or in an unsupported format.
+          </div>
         )}
       </div>
 
@@ -136,7 +148,7 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
       <div className="border-t border-border px-5 py-4">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
           {isUrdu ? 'بیان' : 'Narration'}
-          {!isHtml && (
+          {isTimeline && (
             <span className="ml-2 font-normal normal-case tracking-normal opacity-70">
               {step + 1} / {stepCount}
             </span>
@@ -164,7 +176,7 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
           >
             <RotateCcw className="h-4 w-4" /> Restart Simulation
           </button>
-        ) : (
+        ) : isTimeline ? (
           <>
             <button
               type="button"
@@ -192,7 +204,7 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
 
             {/* Step dots */}
             <div className="ml-auto flex items-center gap-1.5">
-              {spec.steps.map((_, i) => (
+              {steps.map((_, i) => (
                 <button
                   key={i}
                   type="button"
@@ -211,7 +223,7 @@ export function AnimPlayer2({ spec, autoPlay = true, onComplete }) {
               ))}
             </div>
           </>
-        )}
+        ) : null}
       </div>
     </div>
   );

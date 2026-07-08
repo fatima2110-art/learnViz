@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Building2, Users, BookOpen, BarChart2,
-  LogOut, ExternalLink, ChevronDown, User as UserIcon, Clapperboard
+  LogOut, ExternalLink, ChevronDown, User as UserIcon, Clapperboard, FlaskConical
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -105,6 +105,8 @@ export default function AdminLayout() {
     { to: '/admin/users', label: 'Users', icon: Users },
     {to: '/admin/engine', label: 'Engine', icon: Clapperboard},
     {to: '/admin/animations', label: 'Animations', icon: Clapperboard},
+    {to: '/admin/simulations', label: 'Simulations', icon: FlaskConical},
+    {to: '/admin/simulations/new', label: 'Generate Sim', icon: FlaskConical},
     {to: '/admin/analytics', label: 'Analytics', icon: BarChart2},
   ];
 

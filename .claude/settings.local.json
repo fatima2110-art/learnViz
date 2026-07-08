@@ -62,7 +62,10 @@
       "Bash(grep -E \"^\\\\.env$|\\\\.env\\\\.\")",
       "Bash(git fetch *)",
       "Bash(git rev-list *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(git pull *)",
+      "Bash(git checkout *)",
+      "Bash(grep -vE \"^\\\\s*$\")"
     ],
     "additionalDirectories": [
       "e:\\Simulation Project"

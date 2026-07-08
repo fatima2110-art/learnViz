@@ -38,6 +38,11 @@ import NotFound from '@/pages/NotFound';
 // with the existing /topic/:id page above.
 import LearnPage2 from '@/engine2/student/LearnPage2';
 
+// Simulation engine (variable-driven live models) — standalone preview page.
+import SimulationLab from '@/pages/SimulationLab';
+import GenerateSimulationPage from '@/pages/admin/GenerateSimulationPage';
+import ManageSimulationsPage from '@/pages/admin/ManageSimulationsPage';
+
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import AcademiesPage from '@/pages/admin/AcademiesPage';
 
@@ -128,6 +133,16 @@ export default function App() {
                 existing /topic/:id route is untouched. */}
             <Route path="/learn/:topicId" element={<LearnPage2 />} />
 
+            {/* Simulation engine — standalone preview route */}
+            <Route path="/sim/:simId" element={<SimulationLab />} />
+
+            {/* Dev-only: unguarded preview of the sim generator flow so the full
+                authoring loop can be driven without super_admin auth. Stripped
+                from production builds by the import.meta.env.DEV guard. */}
+            {import.meta.env.DEV && (
+              <Route path="/dev/generate-sim" element={<GenerateSimulationPage />} />
+            )}
+
             {/* Protected — standalone full-screen pages (no app shell) */}
             <Route path="/academy/welcome" element={<ProtectedRoute><AcademyWelcome /></ProtectedRoute>} />
             <Route path="/account/suspended" element={<ProtectedRoute><SuspendedAccount /></ProtectedRoute>} />
@@ -190,6 +205,8 @@ export default function App() {
               <Route path="/admin/analytics" element={<AnalyticsPanel />} />
               <Route path="/admin/engine" element={<AnimationStudioPage />} />
               <Route path="/admin/animations" element={<ManageAnimationsPage />} />
+              <Route path="/admin/simulations" element={<ManageSimulationsPage />} />
+              <Route path="/admin/simulations/new" element={<GenerateSimulationPage />} />
               <Route path="/admin/grade-requests" element={<GradeRequests />} />
             </Route>
 
