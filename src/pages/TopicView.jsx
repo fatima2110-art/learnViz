@@ -23,6 +23,8 @@ import { markTopicWatched } from '@/lib/queries/progress';
 import { logEvent } from '@/lib/analytics';
 import { toast } from '@/store/toastStore';
 import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
+import { SimulationFrame } from '@/components/simulation/SimulationFrame';
+import { getPublishedSimulation } from '@/lib/simulations/simulationsApi';
 import { useLanguage } from '@/i18n/LanguageProvider';
 
 const SUBJECT_STYLE = {
@@ -155,6 +157,19 @@ function TopicViewInner({ topic }) {
   const { canView } = useAccess();
   const { progress, refresh: refreshProgress } = useTopicProgress(userId, topic.id);
   const [marking, setMarking] = useState(false);
+
+  // NEW engine: if a published code_payload simulation exists for this topic,
+  // it renders in a sandboxed iframe (below) instead of the old animation_json player.
+  const [sim, setSim] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    getPublishedSimulation(topic.id).then(({ data }) => {
+      if (!cancelled) setSim(data || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [topic.id]);
 
   const subject = topic.chapter?.subject ?? null;
   const chapter = topic.chapter ?? null;
@@ -297,7 +312,7 @@ function TopicViewInner({ topic }) {
               <SubjectIcon size={12} /> {subject.name}
             </span>
           )}
-          {topic.animation_json && (
+          {(topic.animation_json || sim) && (
             <span
               style={{
                 background: '#EDFFF5',
@@ -449,7 +464,42 @@ function TopicViewInner({ topic }) {
         </div>
       )}
 
-      {topic.animation_json && (
+      {sim && (
+        <>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              marginBottom: '8px',
+            }}
+          >
+            <span
+              style={{
+                background: subjectStyle?.bg,
+                color: subjectStyle?.text,
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: '999px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <Film size={12} /> {t('topicView.animatedReaction')}
+            </span>
+            <span style={{ fontSize: '11px', color: '#9CA3AF', marginLeft: 'auto' }}>
+              {t('topicView.interactive')}
+            </span>
+          </div>
+          {allowed && <SimulationFrame code={sim.code_payload} title={topic.title} />}
+        </>
+      )}
+
+      {!sim && topic.animation_json && (
         <>
           <div
             style={{

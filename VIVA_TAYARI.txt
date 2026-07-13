@@ -1,0 +1,711 @@
+================================================================================
+        PTB VISUAL LEARNING PLATFORM — VIVA / DEMO KI MUKAMMAL TAYARI
+================================================================================
+(Roman Urdu + English technical terms. Aaram se padho, samajh lo, phir sir ko
+ confidence se sunao. Har section end-to-end likha hai.)
+
+
+================================================================================
+SECTION 0 — DEMO KAISE DENA HAI (Step by step script)
+================================================================================
+
+Sir ke saamne screen share karke ye tarteeb rakho:
+
+1)  Sab se pehle keh do:
+    "Sir, ye ek Visual Learning Platform hai Punjab Textbook Board ke Class 9-12
+     ke students ke liye. Iska maqsad ye hai ke jo mushkil science aur math ke
+     concepts hain (Physics, Chemistry, Biology, Math, Computer Science), unko
+     sirf text parhne ke bajaye INTERACTIVE animation aur simulation se samjhaya
+     jaye — English aur Urdu dono zabaan mein."
+
+2)  Website chalao (terminal mein):  npm run dev
+    Browser mein khulo: http://localhost:5173
+
+3)  Landing page dikhao — subjects, design, bilingual language toggle (English/Urdu).
+
+4)  Login flow dikhao:
+    - /login par jao. Do role cards dikhengey: Academy Student (secret key se)
+      aur Academy Owner (email/password se).
+    - Card par click karo to ek modal khulta hai. Ye bata do ke ye "role-selector
+      modal overlay" pattern hai.
+    - (Super admin ka alag chupa hua login hai: /admin-login — kisi page par link
+      nahi, sirf URL type karke aata hai. Ye security ke liye hai.)
+
+5)  Student ki taraf jao — koi subject > chapter > topic kholo.
+    - Topic par ANIMATION chalao: Play/Pause, speed (0.5x-2x), timeline, fullscreen
+      dikhao. Bolo: "Ye animation ek JSON se ban rahi hai, code hardcode nahi hai."
+    - Agar interactive sliders hain to woh hilao (force, temperature waghera).
+
+6)  SIMULATION LAB dikhao (/sim/:id):
+    - Torque ya Diffusion simulation kholo.
+    - Slider hilao (Force ya Temperature) — bolo: "Dekhen sir, main value badalti
+      hoon to LIVE physics change hoti hai. Ye pre-recorded video nahi hai, real
+      time calculation ho rahi hai har frame par."
+
+7)  Admin panel dikhao (agar super admin login hai):
+    - /admin — content management (subjects/chapters/topics), users, academies.
+    - Animation Studio / Generate Simulation page — jahan AI se naya animation/
+      simulation banta hai (ye baad mein detail se explain karenge).
+
+8)  Aakhir mein bolo: "Sir, is platform ki khaas baat ye hai ke content (animation
+    aur simulation) AI se generate hota hai, lekin har cheez validate aur sandbox
+    ho ke, aur ek insaan (admin) approve karta hai — tab jaa ke student ko dikhta
+    hai. Main aapko architecture aur code samjha deti hoon."
+
+
+================================================================================
+SECTION 1 — PROJECT KA OVERVIEW AUR TECH STACK
+================================================================================
+
+YE KYA HAI:
+  Ek web application jo Class 9-12 ke Pakistani students ko science/math ke
+  concepts INTERACTIVE animations aur live simulations ke zariye samjhati hai,
+  English aur Urdu dono mein.
+
+TECH STACK (ye zaroor yaad rakho, sir poochenge):
+
+  Frontend (jo browser mein chalta hai):
+    - React 18       -> UI banane ki JavaScript library (components mein)
+    - Vite 5         -> build tool / dev server (fast reload deta hai)
+    - Tailwind CSS 3 -> styling (utility classes se design)
+    - Framer Motion  -> animations (smooth motion, fade, move)
+    - React Router   -> page navigation (URL ke hisaab se page)
+    - Zustand        -> global state (login user, toast messages)
+    - Zod            -> data validation (JSON sahi shape mein hai ya nahi)
+    - Three.js / react-three-fiber -> 3D graphics (jahan zaroorat ho)
+    - KaTeX          -> math equations khoobsurat dikhane ke liye
+    - lucide-react   -> icons
+    - Recharts       -> analytics graphs (admin panel)
+
+  Backend (server side):
+    - Supabase       -> ye ek "Backend-as-a-Service" hai. Isme milta hai:
+                        * PostgreSQL database (data store)
+                        * Authentication (login/signup)
+                        * Row Level Security (RLS) — data ki security
+                        * Edge Functions (chhote server programs — Deno par)
+                        * Storage (files, jaise payment screenshots)
+
+  Language:
+    - JavaScript (.js/.jsx) frontend mein
+    - TypeScript (.ts) edge functions mein (Deno runtime)
+
+KYUN YE STACK:
+  - React + Vite = tez, modern, industry standard.
+  - Supabase = alag se Node.js server banane ki zaroorat nahi. Database + auth +
+    functions sab ek jagah. MVP (minimum viable product) ke liye perfect —
+    kam waqt, kam cost, kam maintenance.
+
+
+TEEN AHEM HISSE (ARCHITECTURE) — sab se important baat:
+
+  Is project mein content ke TEEN engine hain:
+
+  (A) ANIMATION ENGINE (do versions):
+      - Purana / Template engine: JSON mein "steps" hoti hain, har step mein
+        elements ko fadeIn/move/highlight kiya jata hai. Subject ke hisaab se
+        template (Physics/Chemistry/Biology/Math) render karta hai.
+      - engine2 (naya): Ek universal JSON format "AnimSpec v2.0". Ya to SVG
+        elements + timeline ops (declarative), ya phir seedha html_css_js
+        (AI raw HTML/CSS/JS likhta hai jo iframe mein chalta hai).
+
+  (B) SIMULATION ENGINE (live physics):
+      - Yahan pre-drawn steps nahi hoti. AI ek PURE JavaScript "Model class"
+        likhta hai jisme asli physics ka formula hota hai (jaise torque = force x
+        distance). Har frame par step(dt) chalta hai aur naya state banta hai.
+      - Model ka code ek WEB WORKER (alag thread, sandbox) mein chalta hai taake
+        agar code kharab ho to poori website hang/crash na ho.
+      - Model sirf "DATA" return karta hai (circle yahan, line wahan) — drawing
+        ka kaam humara trusted renderer karta hai, AI ka code kabhi canvas ko
+        haath nahi lagata. Ye security ka bohot bada point hai.
+
+  (C) EDGE FUNCTIONS (server programs):
+      - Ye chhote server programs hain (Supabase par deploy). Do kaam:
+        1. Academy student management (enroll, approve, secret-key login).
+        2. AI generation (animation aur simulation banwana Gemini se) — kyunki
+           API key ko browser mein rakhna khatarnaak hai, isliye server par.
+
+
+================================================================================
+SECTION 2 — TEENO ENGINE TAFSEEL SE (Animation + Simulation kaise banti hai)
+================================================================================
+
+--------------------------------------------------------------------------------
+2.1  ANIMATION KAISE CHALTI HAI (Template engine)
+--------------------------------------------------------------------------------
+
+Har topic ke saath database mein ek "animation_json" hota hai. Iska matlab
+animation ka poora blueprint JSON (data) mein likha hota hai — code mein nahi.
+
+Flow:
+  animationJson  ->  <AnimationPlayer>  ->  <TemplateSelector>  ->  sahi Template
+
+  1) AnimationPlayer.jsx  (file: src/components/animation/AnimationPlayer.jsx)
+     - Ye "player" hai — Play/Pause button, speed control (0.5x, 1x, 1.5x, 2x),
+       timeline scrubber (aage/peeche jump), fullscreen, aur interactive sliders.
+     - JSON mein "steps" ki list hoti hai. Player ek timer chalata hai: har step
+       ka apna "duration" hota hai; jab time poora hota hai to agli step par
+       chala jata hai (setTimeout se). Speed se time divide hota hai.
+     - Agar JSON mein "interactive.params" hain (jaise force ka slider), to woh
+       niche sliders ban jate hain aur values template ko pass hoti hain.
+
+  2) TemplateSelector.jsx  (src/components/animation/TemplateSelector.jsx)
+     - Ye ek "router" jaisa hai. JSON ke "type" field ko dekh kar decide karta
+       hai konsa template chalana hai:
+         * chemistry types  -> ChemistryTemplate
+         * math types       -> MathTemplate
+         * physics types    -> PhysicsTemplate
+         * biology types    -> BiologyTemplate
+         * warna (unknown)  -> GenericTemplate
+     - Faida: admin sirf JSON badle to nayi animation ban jati hai, code chhune
+       ki zaroorat nahi.
+
+  3) Templates (src/components/animation/templates/*.jsx)
+     - Har template us step ka data le kar SVG/HTML elements draw karta hai aur
+       Framer Motion se smooth animate karta hai (fade, move, highlight).
+
+YAAD RAKHNE WALA JUMLA:
+  "Animation logic pages mein hardcode nahi hai. Sab kuch JSON se aata hai aur
+   TemplateSelector ke through render hota hai — is liye admin bina code likhe
+   nayi animation bana sakta hai."
+
+
+--------------------------------------------------------------------------------
+2.2  engine2 — NAYA UNIVERSAL ANIMATION ENGINE
+--------------------------------------------------------------------------------
+
+engine2 alag (additive) engine hai — purana engine chhera nahi. Iske do modes:
+
+MODE 1: Declarative SVG timeline (AnimSpec v2.0)
+  - JSON ka format (file: src/engine2/schema/animSpec.schema.js, Zod se validate):
+      version: "2.0"
+      canvas:  { width, height }
+      elements: [ circle / ellipse / rect / line / arrow / text ]  (visual cheezein)
+      steps:    [ { narration:{en,ur}, durationMs, ops:[...] } ]   (timeline)
+  - "ops" = animation instructions: fadeIn, fadeOut, highlight, move, scale, zoom.
+  - Renderer kaise kaam karta hai:
+      * ops.js (src/engine2/renderer/ops.js): PURE math. Step 0 se le kar current
+        step tak saari ops ko "fold" karke ek "frame" banata hai — yani har
+        element ki final haalat (opacity, position, scale, highlight). Koi React
+        nahi, koi side-effect nahi — sirf data in, data out.
+      * AnimStage.jsx (src/engine2/renderer/AnimStage.jsx): us frame ko ek SVG
+        scene mein render karta hai, Framer Motion se smooth transition ke saath.
+        Text bilingual hota hai — Urdu ke liye "font-urdu" class lagti hai.
+
+MODE 2: html_css_js (AI seedha code likhta hai)
+  - Yahan AI (Gemini) ek JSON return karta hai jisme raw "html", "css", aur
+    "javascript" hota hai.
+  - Ye code ek <iframe> ke andar chalta hai (file: AnimPlayer2.jsx). iframe par
+    sandbox="allow-scripts" lagta hai — matlab woh code humari asli website ke
+    data/cookies ko touch nahi kar sakta. Bootstrap 5 CSS iframe mein load hota
+    hai taake design acha lage.
+  - Faida: bilkul koi bhi cheez animate ho sakti hai (circuit, reaction, graph),
+    kyunki AI ke paas poori HTML/CSS/JS ki taqat hai — lekin safely, iframe mein
+    qaid ho ke.
+
+
+--------------------------------------------------------------------------------
+2.3  SIMULATION KAISE CHALTI HAI (LIVE PHYSICS) — sab se impressive hissa
+--------------------------------------------------------------------------------
+
+Farq samjho (sir isko zaroor poochenge):
+  ANIMATION = pehle se tay shuda steps (jaise ek recorded movie ke frames).
+  SIMULATION = LIVE calculation. Koi recording nahi. Student value badalta hai
+               (force, temperature) to physics ka formula har frame par dobara
+               chalta hai aur nateeja apni aankhon ke saamne badalta hai.
+
+Ek "Model" ka universal interface (har simulation ye follow karti hai):
+  constructor(config)  -> initial setup, default values
+  this.params          -> student jo control kar sakta hai { value, min, max, step, label }
+  setParam(key, value) -> slider ki nayi value set karo (min/max ke andar clamp)
+  step(dt)             -> "dt" seconds aage badhao — SAARI physics yahan hoti hai
+  reset()             -> shuruaati haalat par wapas
+  getReadouts()       -> screen par dikhane wale numbers (jaise "Torque = 100 N.m")
+  getState()          -> DRAW karne ka data (shapes: circle, line, rect...)
+
+Misal — TorqueModel (file: src/simulations/models/TorqueModel.js):
+  - params: force (1-100 N) aur momentArm (0.5-3 m).
+  - step(dt): torque = force x momentArm nikalta hai; us se angular speed (omega)
+    nikalta hai; angle ko badhata hai. Yani zyada force ya lamba arm = tezi se
+    ghoomta lever. Ye asli physics ka formula hai (tau = F x d).
+  - getReadouts(): "Torque" aur "Turn speed (rpm)" dikhata hai.
+  - getState(): lever ki lambai aur angle ka data deta hai — LEKIN khud draw
+    nahi karta.
+
+SIMULATION KA SECURITY / RUN FLOW (bohot ahem — ye impress karega):
+
+  AI ka likha hua code seedha nahi chalaya jata. 4 layer ki hifazat hai:
+
+  Layer 1 — STATIC VALIDATION (validateModelCode.js):
+    Code ko CHALANE se PEHLE text ke tor par check karta hai:
+      * Kya "class" defined hai? Kya saari zaroori methods (step, reset,
+        getState...) mojood hain?
+      * Kya koi khatarnaak cheez to nahi? (window, document, fetch, eval,
+        Function, setTimeout, localStorage, import... ye sab BAN hain).
+    Agar kuch bhi ghalat, code reject.
+
+  Layer 2 — WEB WORKER SANDBOX (modelWorker.js + SandboxedModelRunner.js):
+    Jo code pass ho jaye, woh ek Web Worker mein chalta hai. Worker ek ALAG
+    thread hai jiske paas na DOM hai, na window. Agar code infinite loop mein
+    phans jaye ya crash kare, to sirf worker marta hai — poori website chalti
+    rehti hai, UI hang nahi hoti.
+
+  Layer 3 — DECLARATIVE DRAWING (GenericSimulationRenderer.jsx + drawSpec.js):
+    Model ka code kabhi bhi canvas par draw nahi karta. Woh sirf getState() se
+    DATA return karta hai (ek list of shapes: circle x,y,r; line; rect; text...).
+    Humara TRUSTED renderer us data ko canvas par draw karta hai. Style ke liye
+    sirf whitelist ki hui keys (fill, stroke, glow, gradient waghera) allow hain
+    — jo unknown key ho woh ignore. Yani "look" bhi data hai, code nahi.
+
+  Layer 4 — INVARIANT CHECKS + HUMAN APPROVAL:
+    Model ko chala kar physics ke qanoon (invariants) check hote hain (jaise
+    kuch conserve ho raha hai ya nahi). Aur aakhir mein ek INSAAN (super admin)
+    preview dekh kar approve karta hai — tab jaa ke woh simulation database mein
+    save aur students ko live hoti hai.
+
+  YAAD RAKHNE WALA JUMLA:
+    "AI physics likhta hai; hum use text-check karte hain, sandbox (worker) mein
+     chalate hain, sirf declarative data se draw karte hain, invariants check
+     karte hain, aur ek insaan approve karta hai. AI ka code kabhi bharose ke
+     bina live nahi jata."
+
+  Render loop (GenericSimulationRenderer.jsx):
+    - useAnimationFrame se har frame par worker ko tick(dt) bhejta hai.
+    - Ek waqt mein sirf ek tick "in flight" — agar worker busy hai to frame skip
+      (queue nahi karta, warna lag hota).
+    - Jawab aane par canvas dobara draw hota hai; readouts ~5 baar/second update.
+    - Slider badalne par runner.setParam se worker ko nayi value jati hai.
+
+
+================================================================================
+SECTION 3 — FILE BY FILE CODE EXPLANATION
+================================================================================
+(Sir agar kisi file ka poochein to yahan se jawab. Har file ke saamne "iska
+ code kya karta hai" likha hai.)
+
+--- ROOT / CONFIG FILES ---
+
+  package.json        -> project ki dependencies (kaunsi libraries), scripts
+                         (npm run dev/build). Yahan React, Supabase, Zod waghera
+                         list hain.
+  vite.config.js      -> Vite ka config (build tool). "@" ko src folder ka
+                         shortcut banata hai.
+  tailwind.config.js  -> design system: colors (canvas, accent #3B5BDB, subject
+                         colors), fonts (Space Grotesk, Inter, Noto Nastaliq
+                         Urdu), radii, shadows. Blueprint se locked.
+  index.html          -> app ka entry HTML; React yahan mount hota hai.
+  .env                -> secret keys (Supabase URL/key). Git mein NAHI jata.
+
+--- APP ENTRY & ROUTING ---
+
+  src/main.jsx        -> React app ko browser mein "mount" karta hai.
+  src/App.jsx         -> POORI routing yahan hai. Har URL ke saamne kaunsa page
+                         khulega:
+                         * Public: / (landing), /pricing, /about
+                         * Auth: /login, /admin-login, /signup/*
+                         * Student (login zaroori): /dashboard, /subject/:id,
+                           /chapter/:id, /topic/:id
+                         * Academy owner: /academy/*
+                         * Super admin: /admin/*
+                         * engine2 preview: /learn/:topicId
+                         * Simulation preview: /sim/:simId
+                         ProtectedRoute se role check hota hai — ghalat role
+                         wapas bhej diya jata hai.
+
+--- ANIMATION ENGINE (purana/template) ---
+
+  src/components/animation/AnimationPlayer.jsx
+      -> Player UI: play/pause, speed, timeline, fullscreen, sliders. Steps ko
+         timer se aage badhata hai.
+  src/components/animation/TemplateSelector.jsx
+      -> JSON ke "type" par sahi template chunta hai (physics/chem/bio/math/generic).
+  src/components/animation/templates/PhysicsTemplate.jsx (aur Chemistry/Biology/
+      Math/Generic)
+      -> Har type ka apna renderer — step ka data le kar SVG/HTML draw + animate.
+
+--- engine2 (naya animation engine) ---
+
+  src/engine2/schema/animSpec.schema.js
+      -> Zod se JSON ka format define + validate. Agar AI ne ghalat JSON diya to
+         yahan pakra jata hai (aur AI ko error wapas bhej ke theek karwaya jata).
+  src/engine2/renderer/ops.js
+      -> PURE math: steps ki ops ko fold karke har element ki final haalat
+         (frame) banata hai. React nahi, sirf calculation.
+  src/engine2/renderer/AnimStage.jsx
+      -> Frame ko SVG scene mein render karta hai (Framer Motion). Bilingual text.
+  src/engine2/renderer/AnimPlayer2.jsx
+      -> engine2 ka player. Do mode: (a) SVG timeline (AnimStage) ya (b)
+         html_css_js -> iframe (sandbox="allow-scripts") mein chalata hai.
+  src/engine2/student/LearnPage2.jsx
+      -> Student ka preview page (/learn/:topicId). Stored spec ya sample spec
+         load karke player ko deta hai.
+  src/engine2/generator/generateAnimation.js
+      -> Browser side se animation banwane ka function. Gemini ke liye edge
+         function ko call karta hai; Groq (Llama) ke liye seedha API. Prompt
+         banata hai (rules + example + topic).
+  src/engine2/generator/generateAndStore.js / useGenerateAnimation.js
+      -> Generate karke result ko validate + database mein store karne ka flow.
+  src/engine2/admin/AnimationStudioSection.jsx
+      -> Admin UI jahan se animation generate/preview/approve hoti hai.
+  src/engine2/data/animationsApi.js / sampleSpec.js
+      -> Database read/write helpers aur ek nomoona (sample) spec.
+
+--- SIMULATION ENGINE ---
+
+  src/simulations/models/TorqueModel.js / DiffusionModel.js / OsmosisModel.js
+      -> PURE physics classes. Real formulas. step(dt) mein physics, getState()
+         se draw-data. (Ye hand-written examples hain jo AI ke liye "template"
+         ka kaam bhi dete hain.)
+  src/simulations/components/GenericSimulationRenderer.jsx
+      -> Sab se ahem: worker ko chalata hai, getState() ke declarative shapes ko
+         canvas par draw karta hai (sirf whitelist styles), sliders + readouts
+         dikhata hai.
+  src/simulations/components/SimulationCanvas.jsx
+      -> Ek imperative <canvas> wrapper. Retina screens ke liye devicePixelRatio
+         handle karta hai. Parent ref se redraw() bulata hai.
+  src/simulations/components/SimulationControls.jsx
+      -> Sliders, play/pause, reset, aur readouts ka UI.
+  src/simulations/DiffusionSimulation.jsx / OsmosisSimulation.jsx / TorqueSimulation.jsx
+      -> Har simulation ko wrap karne wale page-level components.
+
+--- SIMULATION SECURITY / SANDBOX (src/lib/simulations/) ---
+
+  validateModelCode.js   -> AI code ko CHALANE se pehle text-check (class hai?
+                            methods hain? koi khatarnaak keyword to nahi?).
+  modelWorker.js         -> Web Worker: AI ka model yahin (alag thread) chalta
+                            hai. new Function se class banti hai, "use strict"
+                            se globals block. tick/reset/setParam messages handle.
+  SandboxedModelRunner.js-> Worker ke saath baat-cheet ka typed wrapper
+                            (init/tick/setParam/reset ko promise-based banata).
+  drawSpec.js            -> Allowed shapes (circle/line/rect/arrow/polyline/
+                            polygon/text) aur allowed style keys ki whitelist +
+                            validation.
+  runInvariantChecks.js  -> Model ko chala kar physics ke qanoon verify karta hai.
+  generateSimulation.js  -> Browser side se simulation banwane ka flow (edge
+                            function ko call, phir validate + sandbox test).
+  registry.js            -> Kaunsi simulations mojood hain, unka register.
+
+--- PAGES (src/pages/) ---
+
+  LandingPage.jsx        -> Marketing home page.
+  Dashboard.jsx          -> Student ka main dashboard (subjects, progress).
+  SubjectView / ChapterView / TopicView.jsx -> Content browsing (subject ->
+                            chapter -> topic tak). TopicView par animation chalti.
+  SimulationLab.jsx      -> Simulation preview page (/sim/:id).
+  Pricing.jsx / About.jsx/ Profile / Settings / Progress -> supporting pages.
+  auth/UnifiedLogin.jsx  -> /login — role selector modal (student secret-key /
+                            owner email).
+  auth/AdminLoginPage.jsx-> /admin-login — chupa hua super admin login.
+  auth/*Signup.jsx       -> academy / institute / individual / student signup.
+  academy/*              -> Academy owner ke pages: classes, enroll students,
+                            pending approvals, secret keys, settings, my students.
+  admin/*                -> Super admin panel: dashboard, academies, content CRUD
+                            (SubjectManager/ChapterManager/TopicEditor), users,
+                            subscriptions, analytics, animation studio, manage
+                            simulations, generate simulation.
+
+--- COMPONENTS / LIB / STORE ---
+
+  src/components/AuthProvider.jsx  -> login user ki state poori app ko deta hai.
+  src/components/ProtectedRoute.jsx-> route par role/login check.
+  src/components/layout/*          -> PublicLayout (navbar/footer), AppLayout
+                                      (sidebar), AdminLayout.
+  src/lib/supabase.js              -> Supabase client (database se connection).
+  src/lib/cn.js                    -> Tailwind class merge helper.
+  src/lib/analytics.js             -> page_view waghera events log karta hai.
+  src/lib/keyGenerator.js          -> 16-char secret key banane ka logic.
+  src/store/*                      -> Zustand global state (auth, toast).
+  src/i18n/                        -> Language provider + translations (En/Ur).
+  src/hooks/useAnimationFrame.js   -> har frame par callback chalane ka hook
+                                      (simulation loop ke liye).
+
+--- DATABASE (db/) ---
+
+  db/01_schema.sql aur baaki numbered files -> tables (subjects, chapters,
+      topics, users, academies, secret_keys, subscriptions, analytics_events...)
+      + Row Level Security (RLS) policies. Public tables sab padh sakte, user ka
+      apna data sirf usko, admin ko sab (is_admin() helper se). Bilingual columns:
+      name_ur, title_ur, explanation_ur.
+
+
+================================================================================
+SECTION 4 — EDGE FUNCTIONS (Sir zaroor poochenge: ye kya hain, kyun banaye)
+================================================================================
+
+EDGE FUNCTION KYA HOTA HAI (simple lafzon mein):
+  Edge Function ek chhota sa SERVER PROGRAM hai jo cloud par (Supabase par, jo
+  Deno runtime istemal karta hai) chalta hai. Ye browser mein nahi chalta —
+  server par chalta hai. Jab browser ko koi aisa kaam karna ho jo:
+    (a) SECRET (jaise API key, service-role key) ki zaroorat rakhta ho, ya
+    (b) TRUST/security ka mohtaj ho (jaise kisi ko approve karna),
+  to browser seedha nahi karta — woh edge function ko "call" karta hai, aur
+  edge function safely woh kaam server par karke jawab bhejta hai.
+
+KYUN ISTEMAL KIYE (2 buniyadi wajah):
+  1. SECURITY: Kuch keys aisi hoti hain (Gemini API key, Supabase SERVICE_ROLE
+     key jo saari database security bypass kar deti hai) — inhe browser mein
+     rakhna matlab hacker ko de dena. Isliye ye keys sirf edge function ke andar
+     (server par) rehti hain. Browser sirf function ko call karta hai, key kabhi
+     dekhta nahi.
+  2. TRUSTED LOGIC: Student ko approve karna, secret key banana, session banana —
+     ye kaam agar browser mein karein to koi bhi cheat kar sakta hai. Server par
+     karne se sirf hamara verified code faisla karta hai.
+
+IS PROJECT MEIN 6 EDGE FUNCTIONS HAIN (folder: supabase/functions/):
+
+  (1) generate-animation
+      KAAM: Topic ka content (title, explanation English+Urdu, subject, class)
+            le kar Google Gemini AI se ek animation JSON banwata hai (raw
+            html/css/js format).
+      KAISE:
+        - Caller ko authenticate karta hai (JWT token verify), phir check karta
+          hai ke ye SUPER ADMIN hai (aur koi generate nahi kar sakta).
+        - Ek detailed PROMPT banata hai: rules + ek valid example (simple circuit)
+          + topic ka data.
+        - Gemini ko call karta hai. Agar model "busy" (503) ya rate-limit (429)
+          ho, to RETRY karta hai (thodi der ruk ke), phir doosre model par fall
+          back karta hai. Models ki chain: gemini-2.5-flash -> 2.0-flash ->
+          2.5-flash-lite. Isse reliability barhti hai.
+        - Raw JSON wapas bhejta hai; browser use Zod se validate karke store karta.
+      KHAAS BAAT: temperature 0.3 (thoda creative but controlled). Agar pichli
+        koshish fail hui, to error dobara AI ko bhej ke correction karwata hai
+        (self-correcting loop).
+
+  (2) generate-simulation
+      KAAM: Ek simulation ki spec (physics description, parameters, readouts,
+            invariants) le kar Gemini se ek PURE JavaScript "Model" class ka code
+            banwata hai.
+      KAISE:
+        - Wahi auth + super-admin check.
+        - Prompt mein SAKHT contract deta hai: class ka naam "Model", sirf
+          constructor/params/setParam/step/reset/getReadouts/getState. NO window,
+          NO document, NO fetch, NO DOM. Sirf pure computation. getState() sirf
+          declarative shapes (circle/line/rect...) return kare.
+        - Gemini ka code TEXT ke tor par wapas bhejta hai. Server ise NA store
+          karta hai NA chalata hai. Browser use validate + Web Worker sandbox
+          mein chala kar test karta hai, phir insaan approve karta hai.
+      KHAAS BAAT: temperature 0.2 (bohot kam — kyunki code correct aur
+        deterministic chahiye, creative nahi).
+
+  (3) enroll-student
+      KAAM: Academy owner ek student ko enroll karta hai. Ye function:
+        - Owner ko verify karta hai (role = academy_owner, academy active).
+        - Ek 16-character secret key banata hai (Crockford alphabet, collision
+          retry). Keyspace itna bada (32^16 ~ 10^24) ke do same key banna
+          namumkin ke qareeb.
+        - Ek synthetic auth user banata hai (uuid-based email).
+        - users table mein status = 'pending_approval' daalta hai (abhi login
+          nahi kar sakta jab tak approve na ho).
+        - secret_keys aur secret_key_auth mein entries.
+        - Agar beech mein koi step fail ho, to jo bana tha use DELETE kar deta
+          hai (rollback) — koi adhoora data nahi chhorta.
+      KHAAS: Response mein secret key NAHI aati — key sirf APPROVE hone ke baad
+        dikhti hai.
+
+  (4) approve-student
+      KAAM: Academy owner pending students ko approve karta hai (single ya bulk).
+      KAISE:
+        - Owner + active academy verify.
+        - Har target student check: kya woh isi academy ka hai aur "pending" hai?
+          Bulk mein ALL-OR-NOTHING — agar ek bhi ghalat, poora reject (adhoora
+          state avoid).
+        - Sab ko status='active' kar deta hai (approved_at, approved_by stamp).
+        - Un ki secret keys nikaal kar credentials return karta hai (student ko
+          dene ke liye: key, class, grade).
+
+  (5) enroll-students-batch
+      KAAM: Ek saath bohot saare (200 tak) students enroll karna, ek hi payment
+            screenshot ke sath. Har student ka ASLI email use hota hai.
+      KAISE:
+        - Owner verify (approval_status active).
+        - Sab students pehle VALIDATE (naam, email sahi + unique, class isi
+          academy ki).
+        - Ek enrollment_batch banata hai (pending_payment).
+        - Har student ka real auth user + users row (pending_payment).
+        - Koi bhi step fail = poora rollback (saare bane users delete + batch
+          delete). Keys yahan nahi bante — super admin ke approve karne par
+          batch ke liye ek saath bante hain.
+
+  (6) login-with-secret-key
+      KAAM: Academy student apni 16-char secret key se login karta hai (bina
+            email/password ke).
+      KAISE:
+        - RATE LIMITING: ek IP se 15 minute mein sirf 5 koshish (brute-force se
+          bachao). In-memory map se.
+        - Key ka format check (16 uppercase alphanumeric).
+        - secret_keys mein key dhoondta hai: active -> aage; revoked ->
+          "key_revoked"; warna "invalid_key".
+        - Student ka asli account nikaalta hai; check karta hai ke suspended to
+          nahi, approved hai ya nahi.
+        - PASSWORD ke bina session banata hai: admin ek "magic link" token
+          generate karta hai (email nahi bhejta, sirf token), phir use verify
+          karke ek normal user session bana deta hai. Ye tokens browser ko
+          wapas jaate hain aur student login ho jata hai.
+
+SAB EDGE FUNCTIONS MEIN MUSHTARAK (common) baatein:
+  - CORS headers (browser ko call karne ki ijazat).
+  - OPTIONS request handle (browser pehle "preflight" bhejta hai).
+  - JWT token se caller ki pehchan + role-based authorization.
+  - service_role client jo RLS bypass karta hai — isliye authz MANUALLY dobara
+    check hoti hai (kyunki RLS ki automatic hifazat yahan nahi lagti).
+
+
+================================================================================
+SECTION 5 — "LLM/AI API KYUN USE KI? SEEDHA CODE KYUN NAHI LIKHA?"
+================================================================================
+(Ye sab se ahem sawal hai. Neeche mukammal, mazboot jawab hai. Ise achi tarah
+ samajh lo — sir isi par sab se zyada zor dega.)
+
+JAWAB (bol kar yaad karo):
+
+"Sir, hamara maqsad ye tha ke platform par HAR topic ki apni interactive
+ animation aur live simulation ho. Punjab Textbook ke Class 9-12 mein Physics,
+ Chemistry, Biology, Math, Computer Science ke SAINKARON (hundreds) topics hain.
+
+ Agar hum HAR topic ki animation HAATH se (manually) code karte, to:
+   1. Har ek animation/simulation banane mein ghante lagte — 500+ topics ka
+      matlab mahine/saal ka kaam aur ek poori developer team.
+   2. Naya topic add karne par har baar programmer chahiye hota — platform
+      scale hi nahi karta.
+   3. Domain expert (teacher) jo content jaanta hai, woh code nahi likh sakta —
+      to woh khud content add nahi kar pata.
+
+ Isliye humne ek AI-DRIVEN, JSON-DRIVEN engine banaya:
+   - AI (Google Gemini) topic ka content parh kar animation ka BLUEPRINT (JSON)
+     ya simulation ka physics MODEL likh deta hai — chand seconds mein.
+   - Iska matlab admin sirf topic likhta hai aur ek button dabata hai — animation
+     khud ban jati hai. Ye system SCALABLE hai: 10 topic ho ya 1000, engine wahi.
+
+ LEKIN — aur ye ahem hai — humne AI par ANKHEIN band karke bharosa NAHI kiya.
+ Humne 'human-in-the-loop' aur multi-layer safety banai:
+   1. AI ka output pehle SCHEMA/CODE VALIDATION se guzarta hai (Zod / static
+      code check). Ghalat shape ya khatarnaak keyword = reject.
+   2. Simulation ka AI code ek SANDBOXED WEB WORKER mein chalta hai — website
+      ko touch nahi kar sakta.
+   3. AI ka code sirf DECLARATIVE DATA se draw karta hai, direct canvas access
+      nahi — is liye woh kuch nuqsan-deh nahi kar sakta.
+   4. Physics INVARIANTS check hote hain (formula sahi chal raha hai?).
+   5. Aakhir mein ek INSAAN (super admin) preview dekh kar APPROVE karta hai —
+      tabhi student ko dikhta hai.
+
+ To seedha code na likhne ki wajah ye nahi ke hum code nahi likh sakte — humne
+ khud renderer, validator, sandbox, aur templates HAATH se likhe hain. Balki AI
+ sirf CONTENT (per-topic animation/physics) generate karta hai, jo warna insani
+ tor par scale hi nahi karta. Ye 'best of both worlds' hai: AI ki raftaar +
+ hamare code ki hifazat aur control."
+
+AGAR SIR POOCHE "KOI AUR APPROACH THI?" (alternatives):
+  Haan, teen the — aur hum ne AI+validation is liye chuna:
+
+  A) Har animation HAATH se hardcode karna
+     - Faida: poora control, no AI cost.
+     - Nuqsan: bohot slow, mehanga, scale nahi karta, naye topic par programmer
+       chahiye. 500+ topics practically namumkin.
+
+  B) Pehle se bani 3D libraries / physics engines (jaise PhET, Matter.js)
+     - Faida: tested physics.
+     - Nuqsan: har library ka apna tareeqa, PTB syllabus + Urdu bilingual +
+       custom design se match nahi karta; har topic ke liye phir bhi manual
+       integration.
+
+  C) AI se generate + validate + human approve (HUM NE YE CHUNA)
+     - Faida: tez, scalable, koi bhi topic, bilingual, hamare design system mein.
+     - Nuqsan sambhala: AI ghalti kar sakta hai -> is liye validation + sandbox
+       + invariants + human approval ki layers dali.
+
+AGAR SIR POOCHE "AI SE GALAT/GHALAT PHYSICS AA JAYE TO?":
+  "Isi liye 4 safety layers hain: static validation, worker sandbox, declarative
+   draw whitelist, aur invariant checks. Aur sab se ahem — koi bhi AI output
+   direct live nahi jata, super admin manually preview karke approve karta hai.
+   Agar galat lage to reject ya regenerate (error AI ko wapas bhej ke correction
+   karwana) hota hai."
+
+AGAR SIR POOCHE "KAUNSA AI MODEL, KYUN?":
+  "Google Gemini (2.5-flash, fallback 2.0-flash aur 2.5-flash-lite). Flash models
+   tez aur saste hain, JSON output achi deite hain. Fallback chain isliye ke agar
+   ek model busy ho to doosra chal jaye — reliability ke liye. Ek alternative
+   Groq (Llama 3.3 70b) bhi support kiya hua hai. API key server-side edge
+   function mein mehfooz rehti hai, browser mein nahi."
+
+
+================================================================================
+SECTION 6 — MUMKIN VIVA SAWAL-JAWAB (rapid revision)
+================================================================================
+
+Q: Ye project kis ke liye hai?
+A: Punjab Textbook Board Class 9-12 students ke liye — Physics/Chem/Bio/Math/CS
+   ke concepts interactive animation + simulation se, English aur Urdu mein.
+
+Q: Frontend kis par bana?
+A: React 18 + Vite 5, Tailwind CSS 3, Framer Motion, React Router, Zustand, Zod.
+
+Q: Backend kya hai?
+A: Supabase — PostgreSQL database + Auth + RLS + Edge Functions + Storage. Alag
+   server nahi banaya (MVP ke liye).
+
+Q: Animation aur Simulation mein farq?
+A: Animation = pehle se tay steps (movie ki tarah). Simulation = LIVE physics
+   calculation, har frame par formula chalta hai, student value badle to nateeja
+   badalta hai.
+
+Q: Animation ka data kahan hota hai?
+A: Database mein topic ke saath animation_json (JSONB). Code mein hardcode nahi —
+   TemplateSelector JSON ke "type" se sahi template chunta hai.
+
+Q: Simulation ka AI code safely kaise chalta hai?
+A: 4 layers: (1) static validation, (2) Web Worker sandbox, (3) declarative
+   draw-data whitelist, (4) invariant checks + human approval.
+
+Q: Web Worker kyun?
+A: Alag thread, no DOM/window — code crash ya infinite loop ho to bhi website
+   nahi hangti, UI safe rehti hai.
+
+Q: Edge Function kya hai aur kyun?
+A: Cloud par chhota server program. Secret keys (Gemini/service-role) browser
+   mein nahi rakh sakte, aur trusted logic (approve/login) server par honi
+   chahiye — isliye.
+
+Q: Secret key login kaise kaam karta hai?
+A: 16-char key -> rate-limit + format check -> DB lookup -> student verify ->
+   password ke bina magic-link token se session ban jata hai.
+
+Q: AI kyun, seedha code kyun nahi? (Section 5 dekho — pura jawab)
+A: Scale ke liye. 500+ topics manually namumkin. AI content banata hai, hum
+   validate + sandbox + human-approve karte hain. Raftaar + hifazat dono.
+
+Q: Bilingual (Urdu) kaise handle kiya?
+A: Alag *_ur columns (title_ur, explanation_ur). Urdu text par font-urdu class.
+   Urdu content experts likhte hain — machine translate nahi.
+
+Q: Roles kitne hain?
+A: Teen — Student, Academy Owner, Super Admin. ProtectedRoute + RLS se har role
+   ka apna access.
+
+Q: Data ki security?
+A: Row Level Security (RLS). Public tables sab padh sakte; user ka apna data
+   sirf usko; admin ko sab (is_admin() helper). Edge functions mein service-role
+   RLS bypass karta hai to authz manually check hoti hai.
+
+Q: Agar AI down/busy ho jaye?
+A: Retry with backoff + model fallback chain (2.5-flash -> 2.0-flash ->
+   2.5-flash-lite), aur Groq alternative.
+
+
+================================================================================
+SECTION 7 — AAKHRI TIPS (Demo ke waqt)
+================================================================================
+
+- Confidence rakho. Agar kisi file ka exact line na yaad ho, to concept bata do:
+  "Sir is file ka kaam ye hai..." — sir concept dekhta hai, ratta nahi.
+- Teen jumle har haal mein yaad rakho:
+  1. "Animation JSON-driven hai, code hardcode nahi — isliye admin bina code
+      likhe naya content bana sakta hai."
+  2. "Simulation LIVE physics hai, aur AI ka code sandbox (Web Worker) mein
+      chalta hai — 4 safety layers ke sath."
+  3. "AI content banata hai taake platform scale kare, lekin har cheez validate,
+      sandbox aur human-approve hoti hai."
+- Agar koi cheez na aaye: "Sir main ye check kar ke bata deti hoon" — jhoot mat
+  bolna.
+- Website pehle se chala kar rakho (npm run dev) taake demo mein waqt zaya na ho.
+
+                              --- BEST OF LUCK ---
+================================================================================
