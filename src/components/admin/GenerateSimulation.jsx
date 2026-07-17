@@ -1,286 +1,223 @@
+// ============================================================================
+// components/admin/GenerateSimulation.jsx
+// ----------------------------------------------------------------------------
+// Admin "AI Simulation Generator" (reuses the /admin/simulations/new slot).
+// Two-panel layout: left = controls, main = big live preview. An admin picks a
+// class/subject/topic, generates a self-contained Canvas simulation via the
+// generate-simulation Edge Function, previews it live (rendered EXACTLY as
+// produced), iterates with an Update instruction, and saves the HTML into the
+// existing `simulations` table.
+//
+// Generator state lives in a persistent Zustand store (useSimGeneratorStore), so
+// the form and the generated (unsaved) HTML survive navigation — nothing resets
+// or regenerates on mount. This feature never touches any lesson/guide content.
+// ============================================================================
+
 import { useEffect, useRef, useState } from 'react';
-import {
-  Sparkles, Check, X, Loader2, Plus, Trash2, Save, AlertTriangle,
-  ChevronDown, ChevronRight, ShieldCheck,
-} from 'lucide-react';
+import { Sparkles, Save, Loader2, ImagePlus, RefreshCw, Code2, ExternalLink, FilePlus2, Pencil, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
-import { validateModelCode } from '@/lib/simulations/validateModelCode';
-import { SandboxedModelRunner } from '@/lib/simulations/SandboxedModelRunner';
-import { runInvariantChecks } from '@/lib/simulations/runInvariantChecks';
-import { GenericSimulationRenderer } from '@/simulations/components/GenericSimulationRenderer';
-import { generateSimulation, mockGenerateSimulation } from '@/lib/simulations/generateSimulation';
-import { slugify, isSimKeyTaken, saveGeneratedSim, linkTopicToSim } from '@/lib/simulations/registry';
-import { DRAW_SPEC_VERSION } from '@/lib/simulations/drawSpec';
-import { getAllSubjects, getAllChapters, getAllTopics, getTopicForEdit } from '@/lib/queries/admin';
+import { SimulationFrame } from '@/components/simulation/SimulationFrame';
+import { generateSimulationPayload, suggestRequirements, saveSimulation } from '@/lib/simulations/simulationsApi';
+import { getAllSubjects, getAllChapters, getAllTopics } from '@/lib/queries/admin';
+import { useSimGeneratorStore } from '@/store/simGeneratorStore';
 
-// Safety checks are ALWAYS enabled — the author never has to think about them.
-const ALWAYS_INVARIANTS = ['finite', 'shape_count_constant', 'state_in_bounds', 'params_clamped'];
+const SELECT = 'w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:opacity-50';
 
-// Plain-language names for the safety checks (author never sees the internal ids).
-const CHECK_LABELS = {
-  draw_valid: 'The picture is drawn correctly',
-  finite: 'No broken or runaway numbers',
-  shape_count_constant: 'Nothing randomly appears or vanishes',
-  state_in_bounds: 'Everything stays inside the frame',
-  params_clamped: 'The sliders stay within their limits',
-};
-
-const EXAMPLES = [
-  {
-    label: 'Gas particles in a box',
-    text: 'Lots of tiny particles bounce around inside a box. When the temperature is higher they move faster and spread out more quickly. Students change the temperature and watch how the motion changes.',
-  },
-  {
-    label: 'Projectile / cannonball',
-    text: 'A ball is launched from the ground at an angle and follows a curved path under gravity, landing further away. Students change the launch speed and the angle, and see how far it flies and how high it goes.',
-  },
-  {
-    label: 'Pendulum swing',
-    text: 'A weight hangs from a string and swings back and forth. A longer string swings more slowly. Students change the string length and the starting angle and watch the swing.',
-  },
-];
-
-const emptyParam = () => ({ name: '', low: 0, high: 10 });
+// The Edge Function embeds a `<div id="visiolab-description">` inside the
+// returned HTML (see generate-simulation/index.ts). We pull it out here so
+// the iframe only ever renders the simulation itself, and the description
+// text is kept as its own value — used for the `description` DB column,
+// never re-inserted into student-facing markup.
+function extractDescription(html) {
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const descEl = doc.getElementById('visiolab-description');
+    let description = '';
+    if (descEl) {
+      description = descEl.innerHTML;
+      descEl.remove();
+    }
+    return { html: doc.documentElement.outerHTML, description };
+  } catch {
+    return { html, description: '' };
+  }
+}
 
 export function GenerateSimulation() {
-  // Friendly inputs
-  const [label, setLabel] = useState('');
-  const [description, setDescription] = useState('');
-  const [controls, setControls] = useState([{ name: 'Temperature', low: 1, high: 10 }]);
-  const [useMock, setUseMock] = useState(false);
+  // Persistent generator state (survives navigation).
+  const s = useSimGeneratorStore();
+  const {
+    classLevel, subjectId, chapterId, topicId,
+    details, customPrompt, imageBase64, imageName, modelUrl, llmModel,
+    generatedHtml, baselineHtml, generatedDescription, baselineDescription,
+    savedId, loadedTopicLabel, set, reset,
+  } = s;
 
-  // Topic picker — Class → Subject → Chapter → Topic cascade (like the Engine page)
+  // Transient UI state (fine to reset on unmount).
   const [subjects, setSubjects] = useState([]);
   const [chapters, setChapters] = useState([]);
   const [topics, setTopics] = useState([]);
-  const [classLevel, setClassLevel] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [chapterId, setChapterId] = useState('');
-  const [selectedTopicId, setSelectedTopicId] = useState('');
-
-  // Advanced (hidden by default)
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [simKey, setSimKey] = useState('');
-  const [keyEdited, setKeyEdited] = useState(false);
-  const [readouts, setReadouts] = useState('');
+  const [updateInstruction, setUpdateInstruction] = useState('');
+  const [updateTarget, setUpdateTarget] = useState('both'); // 'both' | 'simulation' | 'description'
+  const [phase, setPhase] = useState('idle'); // idle|suggesting|generating|updating|saving
+  const [banner, setBanner] = useState(null); // {kind,text}
   const [showCode, setShowCode] = useState(false);
+  const fileRef = useRef(null);
+  const busy = phase !== 'idle';
 
-  // Pipeline state
-  const [keyStatus, setKeyStatus] = useState(null);
-  const [code, setCode] = useState('');
-  const [staticResult, setStaticResult] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [phase, setPhase] = useState('idle'); // idle | generating | previewing | checking | ready
-  const [initialSnapshot, setInitialSnapshot] = useState(null);
-  const [previewReady, setPreviewReady] = useState(false);
-  const [checks, setChecks] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [banner, setBanner] = useState(null); // {kind, text}
-
-  const runnerRef = useRef(null);
-
-  useEffect(() => () => runnerRef.current?.terminate(), []);
-
-  // Load subjects once for the cascade.
-  useEffect(() => {
-    let cancelled = false;
-    getAllSubjects().then(({ data }) => { if (!cancelled && data) setSubjects(data); });
-    return () => { cancelled = true; };
-  }, []);
-
-  // Subject → chapters
+  // Dropdown option lists — refetched on mount (does NOT clear the preview).
+  useEffect(() => { getAllSubjects().then(({ data }) => data && setSubjects(data)); }, []);
   useEffect(() => {
     if (!subjectId) { setChapters([]); return; }
     getAllChapters(subjectId).then(({ data }) => setChapters(data || []));
   }, [subjectId]);
-
-  // Chapter → topics
   useEffect(() => {
     if (!chapterId) { setTopics([]); return; }
     getAllTopics(chapterId).then(({ data }) => setTopics(data || []));
   }, [chapterId]);
 
-  const classLevels = [...new Set(subjects.map((s) => s.class_level))].sort((a, b) => a - b);
-  const subjectsForClass = subjects.filter((s) => s.class_level === Number(classLevel));
+  const classLevels = [...new Set(subjects.map((x) => x.class_level))].sort((a, b) => a - b);
+  const subjectsForClass = subjects.filter((x) => x.class_level === Number(classLevel));
+  const subjectName = subjects.find((x) => x.id === subjectId)?.name || '';
+  const topicTitle = topics.find((x) => x.id === topicId)?.title || '';
+  const className = classLevel ? `Class ${classLevel}` : '';
 
-  // Picking a topic fetches its full content and pre-fills name + description.
-  async function handlePickTopic(id) {
-    setSelectedTopicId(id);
-    if (!id) return;
-    const { data: t } = await getTopicForEdit(id);
-    if (!t) return;
-    setLabel(t.title || '');
-    setKeyEdited(false); // let the key re-derive from the new title
-    const explanation = (t.explanation || '').replace(/\s+/g, ' ').trim();
-    setDescription(
-      explanation
-        ? `Create an interactive simulation for the lesson "${t.title}". ${explanation}`
-        : `Create an interactive simulation for the lesson "${t.title}".`,
-    );
+  function onClassChange(v) { set({ classLevel: v, subjectId: '', chapterId: '', topicId: '' }); }
+  function onSubjectChange(v) { set({ subjectId: v, chapterId: '', topicId: '' }); }
+  function onChapterChange(v) { set({ chapterId: v, topicId: '' }); }
+
+  // Selecting a topic no longer reads its DB lesson content into `details`.
+  // `details` is now filled either by the admin typing, or by AI suggestions
+  // (see handleGenerateSuggestions below) — never fetched from the database.
+  function handlePickTopic(id) {
+    set({ topicId: id });
   }
 
-  // Auto-generate a hidden key from the name until the author edits it.
-  useEffect(() => {
-    if (!keyEdited) setSimKey(slugify(label));
-  }, [label, keyEdited]);
-
-  useEffect(() => {
-    if (!simKey) { setKeyStatus(null); return undefined; }
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      const res = await isSimKeyTaken(simKey);
-      if (!cancelled) setKeyStatus(res);
-    }, 400);
-    return () => { cancelled = true; clearTimeout(t); };
-  }, [simKey]);
-
-  function teardownPreview() {
-    runnerRef.current?.terminate();
-    runnerRef.current = null;
-    setPreviewReady(false);
-    setInitialSnapshot(null);
+  function onImageChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) { set({ imageBase64: null, imageName: '' }); return; }
+    const reader = new FileReader();
+    reader.onload = () => set({ imageBase64: reader.result, imageName: file.name });
+    reader.readAsDataURL(file);
+  }
+  function clearImage() {
+    set({ imageBase64: null, imageName: '' });
+    if (fileRef.current) fileRef.current.value = '';
   }
 
-  // Turn friendly controls into the technical param spec (key/label/min/max/step/default).
-  function buildParams() {
-    return controls
-      .filter((c) => c.name.trim())
-      .map((c) => {
-        const min = Number(c.low);
-        const max = Number(c.high);
-        const range = Math.abs(max - min) || 1;
-        const step = range >= 20 ? 1 : range >= 4 ? 0.5 : 0.1;
-        return {
-          name: slugify(c.name).replace(/-/g, '_') || 'value',
-          label: c.name.trim(),
-          min, max, step,
-          default: Math.round(((min + max) / 2) * 100) / 100,
-        };
-      });
-  }
-
-  function buildSpec() {
-    return {
-      label,
-      sim_key: simKey,
-      description,
-      params: buildParams(),
-      readouts: readouts.split('\n').map((s) => s.trim()).filter(Boolean),
-      invariants: [], // safety checks are automatic; nothing for the author to declare
-    };
-  }
-
-  // One button does everything: create → preview → safety-check.
-  async function handleCreate() {
+  // AI-generates the `details` text from the topic title (+ optional image /
+  // whatever's already typed). Purely a generation-input helper — the result
+  // is never saved to the DB and never shown on the student topic page.
+  async function handleGenerateSuggestions() {
+    if (!topicId) { setBanner({ kind: 'error', text: 'Pick a class, subject and topic first.' }); return; }
     setBanner(null);
-    setSaved(false);
-    setChecks(null);
-    teardownPreview();
-    setBusy(true);
-    try {
-      // 1. Generate
-      setPhase('generating');
-      const spec = buildSpec();
-      const res = useMock ? mockGenerateSimulation(spec) : await generateSimulation(spec);
-      if (res.error) {
-        setBanner({ kind: 'error', text: friendlyGenError(res) });
-        return;
-      }
-      const newCode = res.model_code;
-      setCode(newCode);
-
-      // 2. Validate + load into the safe sandbox
-      const check = validateModelCode(newCode);
-      setStaticResult(check);
-      if (!check.ok) {
-        setBanner({ kind: 'error', text: 'The AI produced something that didn’t look right. Please tweak your description and try again, or turn on Demo mode.' });
-        return;
-      }
-      setPhase('previewing');
-      const runner = new SandboxedModelRunner();
-      await runner.init(newCode, { config: {} });
-      const snap = await runner.tick(0);
-      runnerRef.current = runner;
-      setInitialSnapshot(snap);
-      setPreviewReady(true);
-
-      // 3. Auto safety-check
-      setPhase('checking');
-      const result = await runInvariantChecks(runner, {
-        declaredInvariants: ALWAYS_INVARIANTS, steps: 300, dt: 1 / 60,
-      });
-      setChecks(result);
-      setPhase('ready');
-      setBanner(
-        result.pass
-          ? { kind: 'success', text: 'Your simulation is ready. Play with it below — if it looks right, save it.' }
-          : { kind: 'error', text: 'The simulation ran but didn’t pass every safety check. You can adjust your description and create it again.' },
-      );
-    } catch (e) {
-      setBanner({ kind: 'error', text: `Something went wrong while building the simulation: ${e.message}` });
-    } finally {
-      setBusy(false);
-      setPhase((p) => (p === 'ready' ? 'ready' : 'idle'));
-    }
+    setPhase('suggesting');
+    const res = await suggestRequirements({
+      subject: subjectName, className, topic: topicTitle, existingDetails: details, imageBase64,
+    });
+    setPhase('idle');
+    if (res.error) { setBanner({ kind: 'error', text: friendlyErr(res) }); return; }
+    set({ details: res.suggestions });
+    setBanner({ kind: 'success', text: 'AI-suggested details filled in — review before generating.' });
   }
 
-  const canSave = staticResult?.ok && checks?.pass && simKey && !keyStatus?.taken && !saving;
+  async function handleGenerate() {
+    if (!topicId) { setBanner({ kind: 'error', text: 'Pick a class, subject and topic first.' }); return; }
+    setBanner(null);
+    setPhase('generating');
+    const res = await generateSimulationPayload({
+      subject: subjectName, className, topic: topicTitle, details, customPrompt, imageBase64, modelUrl, llmModel,
+    });
+    setPhase('idle');
+    if (res.error) { setBanner({ kind: 'error', text: friendlyErr(res) }); return; }
+    const { html, description } = extractDescription(res.code_payload);
+    set({ generatedHtml: html, generatedDescription: description, baselineHtml: '', baselineDescription: '', savedId: null, loadedTopicLabel: '' });
+    setBanner({ kind: 'success', text: 'Simulation generated. Preview it, refine, or save.' });
+  }
 
-  // Explain WHY save is disabled, so it never just looks broken.
-  const saveBlockReason = (canSave || saved) ? null
-    : !staticResult?.ok ? 'The generated code has problems — generate again.'
-    : !checks ? 'Click “Create simulation” first so it can be checked.'
-    : !checks.pass ? 'Some safety checks didn’t pass — adjust the description and create again.'
-    : !simKey ? 'Give the simulation a name at the top.'
-    : keyStatus?.taken ? `The name “${simKey}” is already used — change the name (Advanced options).`
-    : null;
+  async function handleUpdate() {
+    if (!generatedHtml || !updateInstruction.trim()) return;
+    setBanner(null);
+    setPhase('updating');
+    const res = await generateSimulationPayload({
+      subject: subjectName, className, topic: topicTitle,
+      existingCode: generatedHtml, updateInstruction: updateInstruction.trim(), updateTarget, llmModel,
+    });
+    setPhase('idle');
+    if (res.error) { setBanner({ kind: 'error', text: friendlyErr(res) }); return; }
+    const { html, description } = extractDescription(res.code_payload);
+    set({ generatedHtml: html, generatedDescription: description || generatedDescription });
+    setUpdateInstruction('');
+    setBanner({ kind: 'success', text: 'Update applied.' });
+  }
 
+  // Save (new) OR Republish (overwrite the loaded/last-saved row).
   async function handleSave() {
-    setSaving(true);
+    if (!topicId || !generatedHtml) return;
+    const isRepublish = !!savedId;
     setBanner(null);
-    try {
-      const { error } = await saveGeneratedSim({
-        sim_key: simKey,
-        label,
-        model_code: code,
-        default_params: initialSnapshot?.params || {},
-        declared_invariants: ALWAYS_INVARIANTS,
-        draw_spec_version: DRAW_SPEC_VERSION,
-      });
-      if (error) { setBanner({ kind: 'error', text: `Couldn’t save: ${error.message}` }); return; }
-
-      // If the author started from a topic, attach the sim to it so that lesson plays it.
-      let linkNote = ' It’s now available when adding a topic.';
-      if (selectedTopicId) {
-        const { error: linkErr } = await linkTopicToSim(selectedTopicId, simKey);
-        linkNote = linkErr
-          ? ` Saved, but couldn’t attach it to the topic automatically (${linkErr.message}).`
-          : ' It’s now attached to the selected topic.';
-      }
-      setSaved(true);
-      setBanner({ kind: 'success', text: `Saved “${label}”.${linkNote}` });
-    } finally {
-      setSaving(false);
-    }
+    setPhase('saving');
+    const { data, error } = await saveSimulation({
+      id: savedId, topicId, subjectId, classLevel, codePayload: generatedHtml, description: generatedDescription,
+    });
+    setPhase('idle');
+    if (error) { setBanner({ kind: 'error', text: `Couldn’t save: ${error.message}` }); return; }
+    set({ savedId: data?.id ?? savedId, baselineHtml: generatedHtml, baselineDescription: generatedDescription, loadedTopicLabel: loadedTopicLabel || topicTitle });
+    setBanner({
+      kind: 'success',
+      text: isRepublish ? `Republished “${topicTitle}”.` : `Saved to “${topicTitle}”. Students will see it on that topic.`,
+    });
   }
 
-  const phaseLabel = {
-    generating: 'Creating the simulation…',
-    previewing: 'Loading a safe preview…',
-    checking: 'Checking it’s stable and safe…',
-  }[phase];
+  // Save the current simulation as a NEW row (leaves the original untouched) and
+  // switch editing to the new copy.
+  async function handleSaveAsNew() {
+    if (!topicId || !generatedHtml) return;
+    setBanner(null);
+    setPhase('saving');
+    const { data, error } = await saveSimulation({
+      id: null, topicId, subjectId, classLevel, codePayload: generatedHtml, description: generatedDescription,
+    });
+    setPhase('idle');
+    if (error) { setBanner({ kind: 'error', text: `Couldn’t save: ${error.message}` }); return; }
+    set({ savedId: data?.id ?? null, baselineHtml: generatedHtml, baselineDescription: generatedDescription, loadedTopicLabel: topicTitle });
+    setBanner({ kind: 'success', text: `Saved as a new simulation for “${topicTitle}”. You are now editing the copy.` });
+  }
+
+  function handleNew() {
+    reset();
+    setUpdateInstruction('');
+    setUpdateTarget('both');
+    setBanner(null);
+    setShowCode(false);
+    if (fileRef.current) fileRef.current.value = '';
+  }
+
+  function openInNewTab() {
+    const blob = new Blob([generatedHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Create a Simulation</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Describe the simulation you want in plain English. We build it, show you a live preview, and
-          automatically make sure it’s safe and stable before you save it. No coding needed.
-        </p>
-      </header>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">AI Simulation Generator</h1>
+          <p className="mt-1 text-sm text-ink-muted">Generate an interactive simulation for a topic, preview it live, refine it, and save.</p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={handleNew} disabled={busy}>
+          <FilePlus2 className="h-4 w-4" /> Start new
+        </Button>
+      </div>
+
+      {savedId && (
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-3 py-1 text-xs font-medium text-accent">
+          <Pencil className="h-3.5 w-3.5" /> Editing saved simulation: {loadedTopicLabel || topicTitle || '—'}
+        </div>
+      )}
 
       {banner && (
         <div className={cn(
@@ -291,226 +228,187 @@ export function GenerateSimulation() {
         </div>
       )}
 
-      {/* Step 1 — describe */}
-      <section className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
-        {subjects.length > 0 && (
-          <div className="mb-5 rounded-xl border border-accent/20 bg-accent/5 p-3">
-            <span className="mb-2 block text-sm font-medium text-ink">
-              Start from a topic <span className="font-normal text-ink-muted">(pick a lesson to fill everything in)</span>
-            </span>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <select value={classLevel}
-                onChange={(e) => { setClassLevel(e.target.value); setSubjectId(''); setChapterId(''); setSelectedTopicId(''); }}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm">
-                <option value="">Class…</option>
-                {classLevels.map((c) => <option key={c} value={c}>Class {c}</option>)}
-              </select>
-              <select value={subjectId} disabled={!classLevel}
-                onChange={(e) => { setSubjectId(e.target.value); setChapterId(''); setSelectedTopicId(''); }}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
-                <option value="">Subject…</option>
-                {subjectsForClass.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-              <select value={chapterId} disabled={!subjectId}
-                onChange={(e) => { setChapterId(e.target.value); setSelectedTopicId(''); }}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
-                <option value="">Chapter…</option>
-                {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </select>
-              <select value={selectedTopicId} disabled={!chapterId}
-                onChange={(e) => handlePickTopic(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm disabled:opacity-50">
-                <option value="">Topic…</option>
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}{t.animation_type === 'simulation' ? '  ✓ has sim' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {selectedTopicId && (
-              <span className="mt-2 block text-xs text-ink-muted">
-                Name and description filled in below — review, tweak if needed, then create. Saving will attach the simulation to this topic.
-              </span>
-            )}
-          </div>
-        )}
-
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-ink">What is it called?</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Gas in a Box"
-            className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
-        </label>
-
-        <div className="mt-5">
-          <span className="mb-1 block text-sm font-medium text-ink">Describe what students should see and do</span>
-          <p className="mb-2 text-xs text-ink-muted">
-            Explain it like you would to a student: what’s on screen, what moves, and what changes when they
-            adjust the controls. The more specific, the better.
-          </p>
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            <span className="text-xs text-ink-muted">Need a start? Try:</span>
-            {EXAMPLES.map((ex) => (
-              <button key={ex.label} type="button"
-                onClick={() => { setDescription(ex.text); if (!label) setLabel(ex.label); }}
-                className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-xs text-accent hover:bg-accent/5">
-                {ex.label}
-              </button>
-            ))}
-          </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
-            placeholder="Lots of tiny particles bounce around inside a box. When the temperature is higher they move faster…"
-            className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
-        </div>
-
-        {/* Controls */}
-        <div className="mt-5">
-          <div className="mb-1 flex items-center justify-between">
-            <span className="text-sm font-medium text-ink">What can students change? <span className="font-normal text-ink-muted">(optional)</span></span>
-            <button type="button" onClick={() => setControls((c) => [...c, emptyParam()])}
-              className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-              <Plus className="h-3 w-3" /> Add a control
-            </button>
-          </div>
-          <p className="mb-2 text-xs text-ink-muted">Each control becomes a slider. Give it a name and the lowest / highest value.</p>
-          <div className="space-y-2">
-            {controls.map((c, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input value={c.name} placeholder="Control name (e.g. Temperature)"
-                  onChange={(e) => setControls((arr) => arr.map((x, j) => j === i ? { ...x, name: e.target.value } : x))}
-                  className="flex-1 rounded-lg border border-border bg-canvas px-3 py-1.5 text-sm" />
-                <span className="text-xs text-ink-muted">from</span>
-                <input type="number" value={c.low} title="Lowest value"
-                  onChange={(e) => setControls((arr) => arr.map((x, j) => j === i ? { ...x, low: e.target.value } : x))}
-                  className="w-20 rounded-lg border border-border bg-canvas px-2 py-1.5 text-sm" />
-                <span className="text-xs text-ink-muted">to</span>
-                <input type="number" value={c.high} title="Highest value"
-                  onChange={(e) => setControls((arr) => arr.map((x, j) => j === i ? { ...x, high: e.target.value } : x))}
-                  className="w-20 rounded-lg border border-border bg-canvas px-2 py-1.5 text-sm" />
-                <button type="button" onClick={() => setControls((arr) => arr.filter((_, j) => j !== i))}
-                  className="p-1 text-ink-muted hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+      <div className="flex flex-col gap-6 lg:flex-row">
+        {/* ── Left: controls ── */}
+        <aside className="w-full space-y-4 lg:w-[380px] lg:shrink-0">
+          <section className="rounded-2xl border border-border bg-surface p-5 shadow-soft space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-muted">Class</label>
+                <select className={SELECT} value={classLevel} onChange={(e) => onClassChange(e.target.value)}>
+                  <option value="">Class…</option>
+                  {classLevels.map((c) => <option key={c} value={c}>Class {c}</option>)}
+                </select>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Advanced disclosure */}
-        <div className="mt-5 border-t border-border pt-4">
-          <button type="button" onClick={() => setShowAdvanced((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">
-            {showAdvanced ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            Advanced options (optional)
-          </button>
-          {showAdvanced && (
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-medium text-ink-muted">Internal ID</span>
-                <input value={simKey} onChange={(e) => { setKeyEdited(true); setSimKey(slugify(e.target.value)); }}
-                  className="w-full rounded-xl border border-border bg-canvas px-3 py-2 font-mono text-sm" />
-                {keyStatus?.taken && <span className="mt-1 block text-xs text-red-600">Already used — choose another name.</span>}
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-medium text-ink-muted">Numbers to display (one per line)</span>
-                <textarea value={readouts} onChange={(e) => setReadouts(e.target.value)} rows={2}
-                  placeholder={'Average speed\nParticles on the left'}
-                  className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
-              </label>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-muted">Subject</label>
+                <select className={SELECT} value={subjectId} disabled={!classLevel} onChange={(e) => onSubjectChange(e.target.value)}>
+                  <option value="">Subject…</option>
+                  {subjectsForClass.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-muted">Chapter</label>
+                <select className={SELECT} value={chapterId} disabled={!subjectId} onChange={(e) => onChapterChange(e.target.value)}>
+                  <option value="">Chapter…</option>
+                  {chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-muted">Topic</label>
+                <select className={SELECT} value={topicId} disabled={!chapterId} onChange={(e) => handlePickTopic(e.target.value)}>
+                  <option value="">Topic…</option>
+                  {topics.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+                </select>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Create */}
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button onClick={handleCreate} disabled={busy || !label || !description} size="lg">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {busy ? (phaseLabel || 'Working…') : 'Create simulation'}
-          </Button>
-          <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <input type="checkbox" checked={useMock} onChange={(e) => setUseMock(e.target.checked)} className="h-3.5 w-3.5 accent-accent" />
-            Demo mode (make a sample without AI)
-          </label>
-        </div>
-      </section>
-
-      {/* Step 2 — preview + auto safety result */}
-      {previewReady && (
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold tracking-tight text-ink">Preview — try the sliders</h2>
-            {checks && (
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-                checks.pass ? 'bg-premium/10 text-premium' : 'bg-red-100 text-red-700')}>
-                {checks.pass ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-                {checks.pass ? 'Looks stable and safe' : 'Some safety checks failed'}
-              </span>
-            )}
-          </div>
-          <GenericSimulationRenderer
-            key={code.length + '-' + simKey}
-            runner={runnerRef.current}
-            initialSnapshot={initialSnapshot}
-            onError={(e) => setBanner({ kind: 'error', text: `The simulation hit a problem while running: ${e.message}` })}
-          />
-          {checks && (
-            <ul className="mt-4 grid gap-1 sm:grid-cols-2">
-              {checks.results.map((r) => (
-                <li key={r.id} className="flex items-start gap-2 text-xs">
-                  {r.pass ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-premium" /> : <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />}
-                  <span className={r.pass ? 'text-ink-muted' : 'text-red-600'}>
-                    {CHECK_LABELS[r.id] || r.label}{!r.pass && r.detail ? ` — ${r.detail}` : ''}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* Technical code, tucked away */}
-          <div className="mt-4 border-t border-border pt-3">
-            <button type="button" onClick={() => setShowCode((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">
-              {showCode ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              View the generated code (for developers)
-            </button>
-            {showCode && (
-              <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={12} spellCheck={false}
-                className="mt-2 w-full rounded-xl border border-border bg-canvas p-3 font-mono text-xs leading-relaxed" />
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Step 3 — save */}
-      {previewReady && (
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
-          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-sm font-semibold tracking-tight text-ink">Happy with it?</h2>
-              <p className="text-xs text-ink-muted">
-                {checks?.pass ? 'Save it to use in your topics.' : 'Saving unlocks once all safety checks pass.'}
-              </p>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-sm font-medium text-ink">Details <span className="font-normal text-ink-muted">(optional)</span></label>
+                <button type="button" onClick={handleGenerateSuggestions} disabled={busy || !topicId}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:text-accent/80 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {phase === 'suggesting'
+                    ? <><Loader2 className="h-3 w-3 animate-spin" /> Generating…</>
+                    : <><Sparkles className="h-3 w-3" /> Auto-fill with AI</>}
+                </button>
+              </div>
+              <textarea value={details} onChange={(e) => set({ details: e.target.value })} rows={5}
+                placeholder="Extra requirements for the simulation — what to show and what students control."
+                className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
             </div>
-            <div className="text-right">
-              <Button onClick={handleSave} disabled={!canSave} size="lg">
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-                {saved ? 'Saved' : 'Save simulation'}
-              </Button>
-              {saveBlockReason && (
-                <p className="mt-1.5 max-w-[16rem] text-xs text-ink-muted">{saveBlockReason}</p>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Custom prompt <span className="font-normal text-ink-muted">(optional)</span></label>
+              <textarea value={customPrompt} onChange={(e) => set({ customPrompt: e.target.value })} rows={2}
+                placeholder="Extra styling / behaviour instructions."
+                className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">Reference image <span className="font-normal text-ink-muted">(optional)</span></label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-canvas px-3 py-2 text-sm text-ink-muted hover:border-accent/40">
+                  <ImagePlus className="h-4 w-4" /> Choose
+                  <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onImageChange} />
+                </label>
+                {imageName && (
+                  <span className="inline-flex items-center gap-2 text-xs text-ink-muted">
+                    {imageName}
+                    <button type="button" onClick={clearImage} className="text-red-500 hover:underline">remove</button>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">GLB Model URL <span className="font-normal text-ink-muted">(optional, for 3D simulation)</span></label>
+              <input type="url" value={modelUrl} onChange={(e) => set({ modelUrl: e.target.value })}
+                placeholder="https://.../model.glb"
+                className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium text-ink">AI Model</label>
+              <select className={SELECT} value={llmModel} onChange={(e) => set({ llmModel: e.target.value })}>
+                <option value="">Qwen 3.7 Plus (default)</option>
+                <option value="accounts/fireworks/models/glm-5p2">GLM 5.2</option>
+                <option value="accounts/fireworks/routers/glm-5p2-fast">GLM 5.2 (fast)</option>
+                <option value="accounts/fireworks/models/kimi-k2p7-code">Kimi K2.7 Code</option>
+              </select>
+              <p className="mt-1 text-xs text-ink-muted">Only applies while LLM_PROVIDER=fireworks. Update instructions reuse the same model as the last generation.</p>
+            </div>
+
+            <Button onClick={handleGenerate} disabled={busy || !topicId} size="lg" className="w-full">
+              {phase === 'generating' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {phase === 'generating' ? 'Generating…' : 'Generate Simulation'}
+            </Button>
+          </section>
+
+          {/* Update + Save (only after a simulation exists) */}
+          {generatedHtml && (
+            <section className="rounded-2xl border border-border bg-surface p-5 shadow-soft space-y-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-ink">Update instruction</label>
+                <textarea value={updateInstruction} onChange={(e) => setUpdateInstruction(e.target.value)} rows={3}
+                  placeholder='e.g. "make the bob larger and add a faint trail"'
+                  className="w-full rounded-xl border border-border bg-canvas px-3 py-2 text-sm" />
+                <div className="mt-2">
+                  <label className="mb-1 block text-xs font-medium text-ink-muted">Update target</label>
+                  <select className={SELECT} value={updateTarget} onChange={(e) => setUpdateTarget(e.target.value)}>
+                    <option value="both">Both (simulation + description)</option>
+                    <option value="simulation">Simulation only</option>
+                    <option value="description">Description only</option>
+                  </select>
+                </div>
+                <Button variant="secondary" size="sm" onClick={handleUpdate} disabled={busy || !updateInstruction.trim()} className="mt-2 w-full">
+                  {phase === 'updating' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  Update Simulation
+                </Button>
+              </div>
+              <div className="space-y-2 border-t border-border pt-3">
+                <Button onClick={handleSave} disabled={busy || !topicId} size="lg" className="w-full">
+                  {phase === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : savedId ? <RefreshCw className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+                  {savedId ? 'Republish' : 'Save simulation'}
+                </Button>
+                {savedId && (
+                  <Button variant="secondary" onClick={handleSaveAsNew} disabled={busy || !topicId} className="w-full">
+                    <Copy className="h-4 w-4" /> Save as new
+                  </Button>
+                )}
+              </div>
+            </section>
+          )}
+        </aside>
+
+        {/* ── Main: live preview ── */}
+        <main className="min-w-0 flex-1">
+          <div className="flex h-[76vh] min-h-[520px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-soft">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Preview</span>
+              {generatedHtml && (
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setShowCode((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-ink-muted hover:bg-canvas">
+                    <Code2 className="h-3.5 w-3.5" /> {showCode ? 'Hide code' : 'View code'}
+                  </button>
+                  <button type="button" onClick={openInNewTab}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-ink-muted hover:bg-canvas">
+                    <ExternalLink className="h-3.5 w-3.5" /> Open in new tab
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="relative flex-1">
+              {generatedHtml ? (
+                showCode ? (
+                  <textarea readOnly value={generatedHtml} spellCheck={false}
+                    className="h-full w-full resize-none bg-canvas p-3 font-mono text-[11px] leading-relaxed text-ink" />
+                ) : (
+                  <SimulationFrame key={generatedHtml.length} code={generatedHtml} title={topicTitle} fill />
+                )
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-ink-muted">
+                  <Sparkles className="h-8 w-8 text-accent/50" />
+                  <p className="text-sm">Pick a topic and click <span className="font-semibold text-ink">Generate Simulation</span>.</p>
+                  <p className="text-xs">The live simulation will run here.</p>
+                </div>
               )}
             </div>
           </div>
-        </section>
-      )}
+        </main>
+      </div>
     </div>
   );
 }
 
-function friendlyGenError(res) {
-  if (res.error === 'not_signed_in') return 'Please sign in again, then try creating the simulation.';
-  if (res.error === 'invoke_failed' || res.error === 'missing_gemini_key' || res.error === 'generation_failed') {
-    return 'The AI service isn’t available right now. You can turn on Demo mode to make a sample simulation without AI.';
+function friendlyErr(res) {
+  if (res.error === 'not_signed_in') return 'Please sign in again as super_admin, then try.';
+  if (res.error === 'forbidden' || res.error === 'unauthorized') return 'This action needs a super_admin account.';
+  if (res.error === 'invoke_failed' || res.error === 'generation_failed') {
+    return `The AI service isn’t reachable right now${res.detail ? ` — ${res.detail}` : ''}. Make sure the Edge Function is deployed.`;
   }
-  return `Couldn’t create the simulation${res.detail ? ` — ${res.detail}` : ''}. Try adjusting your description.`;
+  return `Something went wrong${res.detail ? ` — ${res.detail}` : ''}. Try adjusting the details and generating again.`;
 }
 
 export default GenerateSimulation;

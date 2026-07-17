@@ -13,8 +13,6 @@ import {
   Film,
   Star,
   BookOpen,
-  Calculator,
-  Globe,
 } from 'lucide-react';
 import { useTopic, useRelatedTopics, useTopicProgress } from '@/hooks/useTopics';
 import { useAccess } from '@/hooks/useAccess';
@@ -22,7 +20,6 @@ import { useAuthStore } from '@/store/authStore';
 import { markTopicWatched } from '@/lib/queries/progress';
 import { logEvent } from '@/lib/analytics';
 import { toast } from '@/store/toastStore';
-import { AnimationPlayer } from '@/components/animation/AnimationPlayer';
 import { SimulationFrame } from '@/components/simulation/SimulationFrame';
 import { getPublishedSimulation } from '@/lib/simulations/simulationsApi';
 import { useLanguage } from '@/i18n/LanguageProvider';
@@ -42,15 +39,6 @@ function getStyle(name = '') {
   if (k.includes('math')) return SUBJECT_STYLE.mathematics;
   return { bg:'#E8DAFF', border:'#C4AFFF', text:'#5B3FA0', badgeBg:'#C4AFFF', badgeText:'#5B3FA0', bar:'linear-gradient(90deg,#A78BFA,#C4B5FD)', accent:'#7B5EA7', Icon: Library };
 }
-
-const KP_COLORS = [
-  { bg:'#F5F0FF', border:'#DDD0FF', nb:'#DDD0FF', nt:'#5B3FA0' },
-  { bg:'#EDFFF5', border:'#B8EDCF', nb:'#B8EDCF', nt:'#276649' },
-  { bg:'#FFF5F0', border:'#FFD8C8', nb:'#FFD8C8', nt:'#A04030' },
-  { bg:'#F0F8FF', border:'#C0DCFF', nb:'#C0DCFF', nt:'#2A5A8A' },
-  { bg:'#FFFBEE', border:'#FFE9A0', nb:'#FFE9A0', nt:'#92400E' },
-  { bg:'#FFF0F5', border:'#FFD6E7', nb:'#FFD6E7', nt:'#9D174D' },
-];
 
 function PrevNextNav({ chapterId, currentTopicId, currentOrderIndex }) {
   const { topics } = useRelatedTopics(chapterId, currentTopicId, 100);
@@ -312,7 +300,7 @@ function TopicViewInner({ topic }) {
               <SubjectIcon size={12} /> {subject.name}
             </span>
           )}
-          {(topic.animation_json || sim) && (
+          {sim && (
             <span
               style={{
                 background: '#EDFFF5',
@@ -387,83 +375,6 @@ function TopicViewInner({ topic }) {
         </div>
       </div>
 
-      {topic.animation_json?.formula && (
-        <div
-          style={{
-            background: '#FFFBEE',
-            border: '1.5px solid #FFE9A0',
-            borderRadius: '16px',
-            padding: '18px 20px',
-            marginBottom: '14px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '12px',
-            }}
-          >
-            <Calculator size={14} color="#92400E" />
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                color: '#92400E',
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-              }}
-            >
-              {t('topicView.formula')}
-            </span>
-          </div>
-          <div
-            style={{
-              background: '#2D2B55',
-              color: 'white',
-              fontFamily: 'monospace',
-              fontSize: '18px',
-              fontWeight: 700,
-              padding: '10px 22px',
-              borderRadius: '12px',
-              display: 'inline-block',
-              marginBottom: '14px',
-            }}
-          >
-            {topic.animation_json.formula.expression}
-          </div>
-          {Array.isArray(topic.animation_json.formula.symbols) && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              {topic.animation_json.formula.symbols.map(({ sym, meaning }) => (
-                <div
-                  key={sym}
-                  style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}
-                >
-                  <code
-                    style={{
-                      background: '#FFF0C8',
-                      color: '#92400E',
-                      fontFamily: 'monospace',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: '6px',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {sym}
-                  </code>
-                  <span style={{ fontSize: '12px', color: '#6B7280', lineHeight: 1.5 }}>
-                    {meaning}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {sim && (
         <>
           <div
@@ -497,174 +408,6 @@ function TopicViewInner({ topic }) {
           </div>
           {allowed && <SimulationFrame code={sim.code_payload} title={topic.title} />}
         </>
-      )}
-
-      {!sim && topic.animation_json && (
-        <>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '8px',
-            }}
-          >
-            <span
-              style={{
-                background: subjectStyle?.bg,
-                color: subjectStyle?.text,
-                fontSize: '11px',
-                fontWeight: 700,
-                padding: '4px 12px',
-                borderRadius: '999px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <Film size={12} /> {t('topicView.animatedReaction')}
-            </span>
-            <span style={{ fontSize: '11px', color: '#9CA3AF', marginLeft: 'auto' }}>
-              {t('topicView.interactive')}
-            </span>
-          </div>
-          {allowed && (
-            <AnimationPlayer
-              animationJson={topic.animation_json}
-              onComplete={handleMarkComplete}
-              onStart={() => logEvent('animation_started', { topic_id: topic.id })}
-              onReplay={() => logEvent('animation_replayed', { topic_id: topic.id })}
-            />
-          )}
-        </>
-      )}
-
-      {topic.animation_json?.real_life_example && (
-        <div
-          style={{
-            background: '#EDFFF5',
-            borderLeft: '4px solid #6EE7B7',
-            borderRadius: '0 14px 14px 0',
-            padding: '14px 18px',
-            marginTop: '14px',
-            marginBottom: '14px',
-            display: 'flex',
-            gap: '12px',
-            alignItems: 'flex-start',
-          }}
-        >
-          <Globe size={20} color="#065F46" style={{ flexShrink: 0 }} />
-          <div>
-            <div
-              style={{
-                fontSize: '10px',
-                fontWeight: 700,
-                color: '#065F46',
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-                marginBottom: '4px',
-              }}
-            >
-              {t('topicView.realLifeExample')}
-            </div>
-            <p style={{ fontSize: '13px', color: '#065F46', lineHeight: '1.6' }}>
-              {topic.animation_json.real_life_example}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {topic.animation_json?.key_points?.length > 0 && (
-        <div style={{ marginBottom: '20px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '12px',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '14px',
-                fontWeight: 700,
-                color: '#2D2B55',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Star size={15} color="#F59E0B" fill="#F59E0B" /> {t('topicView.keyPoints')}
-            </span>
-            <span
-              style={{
-                background: '#FFFBEE',
-                color: '#92400E',
-                fontSize: '11px',
-                fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: '999px',
-              }}
-            >
-              {topic.animation_json.key_points.length}
-            </span>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '10px',
-            }}
-          >
-            {topic.animation_json.key_points.map((pt, i) => {
-              const c = KP_COLORS[i % KP_COLORS.length];
-              return (
-                <div
-                  key={i}
-                  style={{
-                    background: c.bg,
-                    border: `1.5px solid ${c.border}`,
-                    borderRadius: '14px',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    gap: '10px',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '22px',
-                      height: '22px',
-                      borderRadius: '8px',
-                      background: c.nb,
-                      color: c.nt,
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {i + 1}
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '13px',
-                      color: '#374151',
-                      lineHeight: '1.5',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {pt}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
 
       {chapter && (

@@ -5,22 +5,10 @@ import { Button } from '@/components/ui/Button';
 import { toast } from '@/store/toastStore';
 import { cn } from '@/lib/cn';
 import { supabase } from '@/lib/supabase';
-import { JSONBuilder } from '@/pages/admin/JSONBuilder';
 import {
   getAllSubjects, getAllChapters,
   getAllTopics, getTopicForEdit, createTopic, updateTopic, deleteTopic,
 } from '@/lib/queries/admin';
-
-const ANIMATION_TYPES = ['chemistry', 'math', 'physics', 'biology', 'generic'];
-
-function categoryFromJsonType(jsonType) {
-  if (!jsonType) return 'generic';
-  if (['combustion_reaction', 'acid_base', 'displacement'].includes(jsonType)) return 'chemistry';
-  if (['geometric_proof', 'algebra_step', 'graph_plot'].includes(jsonType)) return 'math';
-  if (['force_simulation', 'wave_motion', 'circuit'].includes(jsonType)) return 'physics';
-  if (['cell_process', 'organ_system', 'life_cycle'].includes(jsonType)) return 'biology';
-  return 'generic';
-}
 
 const EMPTY_FORM = {
   chapter_id: '', title: '', title_ur: '',
@@ -113,14 +101,13 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(mode === 'edit');
   const [uploading, setUploading] = useState(false);
-  const [showJsonBuilder, setShowJsonBuilder] = useState(false);
   const [filterSubject, setFilterSubject] = useState('');
 
   useEffect(() => {
-    const fn = (e) => { if (e.key === 'Escape' && !showJsonBuilder) onClose(); };
+    const fn = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', fn);
     return () => document.removeEventListener('keydown', fn);
-  }, [onClose, showJsonBuilder]);
+  }, [onClose]);
 
   useEffect(() => {
     getAllChapters(filterSubject || null).then(({ data }) => setChapters(data ?? []));
@@ -218,12 +205,6 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
     setSaving(false);
   }
 
-  function handleJsonBuilderSave(json) {
-    const category = categoryFromJsonType(json?.type);
-    setForm((f) => ({ ...f, animation_json: json, animation_type: category }));
-    setShowJsonBuilder(false);
-  }
-
   const f = form;
 
   return (
@@ -293,36 +274,10 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
                 dir="rtl"
               />
 
-              {/* Animation */}
-              <div className="rounded-xl border border-border bg-canvas p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Animation</p>
-                  <Button variant="secondary" size="sm" onClick={() => setShowJsonBuilder(true)}>
-                    Open JSON Builder
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Animation Type">
-                    <select
-                      value={f.animation_type}
-                      onChange={(e) => setForm((x) => ({ ...x, animation_type: e.target.value }))}
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent/40"
-                    >
-                      {ANIMATION_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Duration (seconds)">
-                    <Input type="number" min={10} value={f.duration_secs} onChange={(e) => setForm((x) => ({ ...x, duration_secs: Number(e.target.value) }))} />
-                  </Field>
-                </div>
-                {f.animation_json ? (
-                  <p className="text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-lg">
-                    JSON set — type: <strong>{f.animation_json.type}</strong>, steps: <strong>{f.animation_json.steps?.length ?? 0}</strong>
-                  </p>
-                ) : (
-                  <p className="text-xs text-ink-muted">No animation JSON set yet. Use the JSON Builder above.</p>
-                )}
-              </div>
+              {/* Duration */}
+              <Field label="Duration (seconds)">
+                <Input type="number" min={10} value={f.duration_secs} onChange={(e) => setForm((x) => ({ ...x, duration_secs: Number(e.target.value) }))} />
+              </Field>
 
               {/* Thumbnail */}
               <Field label="Thumbnail">
@@ -361,14 +316,6 @@ function TopicModal({ mode, topicId, subjects, onClose, onSaved }) {
           </div>
         </div>
       </div>
-
-      {showJsonBuilder && (
-        <JSONBuilder
-          value={f.animation_json}
-          onChange={handleJsonBuilderSave}
-          onClose={() => setShowJsonBuilder(false)}
-        />
-      )}
     </>
   );
 }

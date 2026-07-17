@@ -34,14 +34,9 @@ import ChapterView from '@/pages/ChapterView';
 import TopicView from '@/pages/TopicView';
 import NotFound from '@/pages/NotFound';
 
-// engine2 (NEW additive animation engine) — separate student route, coexists
-// with the existing /topic/:id page above.
-import LearnPage2 from '@/engine2/student/LearnPage2';
-
-// Simulation engine (variable-driven live models) — standalone preview page.
-import SimulationLab from '@/pages/SimulationLab';
+// Simulation engine — super_admin generation page (reuses the existing admin slot).
 import GenerateSimulationPage from '@/pages/admin/GenerateSimulationPage';
-import ManageSimulationsPage from '@/pages/admin/ManageSimulationsPage';
+import SavedSimulationsPage from '@/pages/admin/SavedSimulationsPage';
 
 import AdminDashboard from '@/pages/admin/AdminDashboard';
 import AcademiesPage from '@/pages/admin/AcademiesPage';
@@ -61,8 +56,6 @@ import UserManager from '@/pages/admin/UserManager';
 import SubscriptionManager from '@/pages/admin/SubscriptionManager';
 import AnalyticsPanel from '@/pages/admin/AnalyticsPanel';
 import GradeRequests from '@/pages/admin/GradeRequests';
-import AnimationStudioPage from '@/pages/admin/AnimationStudioPage';
-import ManageAnimationsPage from '@/pages/admin/ManageAnimationsPage';
 
 // ── Offline banner ────────────────────────────────────────────────────────────
 
@@ -129,12 +122,6 @@ export default function App() {
             <Route path="/signup/student" element={<StudentSignup />} />
             <Route path="/signup/individual" element={<IndividualSignup />} />
 
-            {/* engine2 (NEW) — standalone student preview route. Additive; the
-                existing /topic/:id route is untouched. */}
-            <Route path="/learn/:topicId" element={<LearnPage2 />} />
-
-            {/* Simulation engine — standalone preview route */}
-            <Route path="/sim/:simId" element={<SimulationLab />} />
 
             {/* Dev-only: unguarded preview of the sim generator flow so the full
                 authoring loop can be driven without super_admin auth. Stripped
@@ -203,9 +190,7 @@ export default function App() {
               <Route path="/admin/users" element={<UserManager />} />
               <Route path="/admin/subscriptions" element={<SubscriptionManager />} />
               <Route path="/admin/analytics" element={<AnalyticsPanel />} />
-              <Route path="/admin/engine" element={<AnimationStudioPage />} />
-              <Route path="/admin/animations" element={<ManageAnimationsPage />} />
-              <Route path="/admin/simulations" element={<ManageSimulationsPage />} />
+              <Route path="/admin/simulations" element={<SavedSimulationsPage />} />
               <Route path="/admin/simulations/new" element={<GenerateSimulationPage />} />
               <Route path="/admin/grade-requests" element={<GradeRequests />} />
             </Route>

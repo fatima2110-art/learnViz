@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Building2, Users, BookOpen, BarChart2,
-  LogOut, ExternalLink, ChevronDown, User as UserIcon, Clapperboard, FlaskConical
+  LogOut, ExternalLink, ChevronDown, User as UserIcon, FlaskConical
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -103,9 +103,7 @@ export default function AdminLayout() {
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/admin/academies', label: 'Academies', icon: Building2 },
     { to: '/admin/users', label: 'Users', icon: Users },
-    {to: '/admin/engine', label: 'Engine', icon: Clapperboard},
-    {to: '/admin/animations', label: 'Animations', icon: Clapperboard},
-    {to: '/admin/simulations', label: 'Simulations', icon: FlaskConical},
+    {to: '/admin/simulations', label: 'Simulations', icon: FlaskConical, end: true},
     {to: '/admin/simulations/new', label: 'Generate Sim', icon: FlaskConical},
     {to: '/admin/analytics', label: 'Analytics', icon: BarChart2},
   ];
@@ -126,6 +124,7 @@ export default function AdminLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 shrink-0',
